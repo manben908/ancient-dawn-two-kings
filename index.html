@@ -390,21 +390,25 @@
   }
   .pool-card:hover:not(.maxed) { border-color: #c9922b; transform: translateY(-1px); }
   .pool-card.spell {
-    border-color: #6b4394;
-    background: linear-gradient(180deg, #faf4ff 0%, #eadcf7 100%);
+    border-color: #7848a8;
+    background: linear-gradient(180deg, #faf3ff 0%, #e5d2f7 100%);
+    box-shadow: inset 0 0 0 1px rgba(242, 201, 107, 0.42), 0 3px 9px rgba(34, 12, 54, 0.34);
   }
   .pool-card.maxed { opacity: 0.44; filter: grayscale(0.55); }
   .pool-art {
     flex: 1; min-height: 0; border-radius: 6px; overflow: hidden;
     border: 1.5px solid #96713c; background: #261910;
     display: flex; align-items: center; justify-content: center; font-size: 26px;
+    position: relative;
   }
   .pool-card.spell .pool-art {
-    background: radial-gradient(circle at 50% 42%, #4a2869 0%, #241136 100%);
-    border-color: #8b5eb8;
+    background: radial-gradient(circle at 50% 42%, #4a2869 0%, #1d0d2e 100%);
+    border-color: #c99c4a;
+    box-shadow: inset 0 0 12px rgba(18, 6, 30, 0.65);
     text-shadow: 0 2px 10px rgba(212, 168, 255, 0.7);
   }
   .pool-art img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .pool-card.spell .pool-art img { object-position: center center; }
   .pool-name { font-size: 11px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pool-sub { font-size: 9.5px; color: var(--ink-soft); text-align: center; white-space: nowrap; font-weight: 700; }
   .cost-orb {
@@ -688,8 +692,9 @@
   }
   .h-card:first-child { margin-left: 0; }
   .h-card.spell {
-    border-color: #6b4196;
-    background: linear-gradient(180deg, #fbf6ff 0%, #e7d8f7 100%);
+    border-color: #7848a8;
+    background: linear-gradient(180deg, #fbf5ff 0%, #e4d1f7 100%);
+    box-shadow: inset 0 0 0 1px rgba(242, 201, 107, 0.48), 0 4px 12px rgba(26, 9, 44, 0.54);
   }
   .h-card.disabled { opacity: 0.56; filter: grayscale(0.45); }
   .h-card.selected {
@@ -701,12 +706,78 @@
     flex: 1; min-height: 0; border-radius: 6px; overflow: hidden;
     border: 1px solid #9e763a; background: #261910;
     display: flex; align-items: center; justify-content: center; font-size: 24px;
+    position: relative;
   }
   .h-card.spell .h-art {
-    background: radial-gradient(circle at 50% 42%, #4e2a70 0%, #241038 100%);
-    border-color: #8b5eb8;
+    background: radial-gradient(circle at 50% 42%, #4e2a70 0%, #1c0c2e 100%);
+    border-color: #c99c4a;
+    box-shadow: inset 0 0 10px rgba(15, 5, 26, 0.62);
   }
   .h-art img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .h-card.spell .h-art img { object-position: center center; }
+
+  /* Ornate Medieval Arcane Sigil (for 6 unillustrated spells & onerror fallback) */
+  .spell-sigil {
+    width: 100%; height: 100%; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(242, 201, 107, 0.22) 0%, rgba(114, 62, 168, 0.36) 44%, rgba(24, 10, 40, 0.96) 100%);
+  }
+  .spell-sigil-ring {
+    position: absolute; width: 72%; aspect-ratio: 1 / 1; max-height: 76%;
+    border-radius: 50%;
+    border: 1.5px solid rgba(242, 201, 107, 0.72);
+    box-shadow: inset 0 0 0 3px rgba(158, 75, 184, 0.34), 0 0 12px rgba(242, 201, 107, 0.28);
+  }
+  .spell-sigil-icon {
+    position: relative; z-index: 1; font-size: clamp(19px, 3dvh, 26px);
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  }
+  .spell-emblem-fallback {
+    display: flex !important; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #552e7d, #1c0c2e) !important;
+    color: #f2c96b; font-size: 22px;
+  }
+  .spell-emblem-fallback::after { content: attr(data-fallback); }
+
+  /* Compact Card Thumbnails inside Overlays (Mulligan / Discard / Pile / Backpack) */
+  .choice-card-row {
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card-mini-thumb {
+    width: 28px; height: 22px; border-radius: 4px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid #967038; background: #261910;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .card-mini-thumb.spell {
+    border-color: #8b5eb8;
+    background: radial-gradient(circle at 50% 45%, #4e2a70, #1f0e30);
+  }
+  .card-mini-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
+  .card-mini-thumb.unit img { object-position: center top; }
+
+  /* BGM Controls */
+  .bgm-btn.on {
+    border-color: #F2C96B; color: #FFE8A6;
+    background: linear-gradient(180deg, #54381a 0%, #33200d 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.28), 0 0 8px rgba(212, 162, 76, 0.32);
+  }
+  .bgm-settings-card {
+    background: linear-gradient(180deg, #fffaf0, #f0e0be);
+    border: 2px solid #ad8a54; border-radius: 10px; padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .bgm-vol-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #3b2612;
+  }
+  .bgm-slider {
+    flex: 1; accent-color: #9E2724; cursor: pointer; height: 6px;
+  }
+  .bgm-track-meta {
+    font-size: 11px; color: #59442E; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+
   .h-name { font-size: 10px; font-weight: 900; text-align: center; color: #24160a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .h-foot { font-family: var(--font-display); font-size: 9px; font-weight: 800; text-align: center; color: #3a2614; background: rgba(34, 21, 9, 0.08); border-radius: 4px; white-space: nowrap; }
 
@@ -722,12 +793,16 @@
   .popover-box h4 { margin: 0 0 4px; font-size: 13.5px; color: #2e1b0c; }
   .popover-card-row { display: flex; gap: 9px; align-items: flex-start; }
   .popover-thumb {
-    width: 54px; height: 54px; border-radius: 8px; overflow: hidden; flex-shrink: 0;
+    width: 60px; height: 54px; border-radius: 8px; overflow: hidden; flex-shrink: 0;
     border: 1.5px solid #9e763a; background: #261910;
     display: flex; align-items: center; justify-content: center; font-size: 26px;
   }
-  .popover-thumb.spell { background: radial-gradient(circle at 50% 42%, #4e2a70, #241038); border-color: #8b5eb8; }
+  .popover-thumb.spell {
+    width: 68px; height: 51px;
+    background: radial-gradient(circle at 50% 42%, #4e2a70, #241038); border-color: #c99c4a;
+  }
   .popover-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .popover-thumb.spell img { object-position: center center; }
 
   .sheet-backdrop {
     position: fixed; inset: 0; z-index: 70; background: rgba(12, 7, 3, 0.48);
@@ -1001,10 +1076,14 @@ window.addEventListener("error", (ev) => {
   }
 });
 
-/* ================= ASSETS (NANO BANANA MEDIEVAL SUITE) ================= */
+/* ================= ASSETS (NANO BANANA MEDIEVAL SUITE + BGM + SPELLS) ================= */
 const ASSETS = {
   bg: "./assets/bg.jpg",
   logo: "./assets/logo.png",
+  bgm: {
+    menu: "./assets/bgm_menu.mp3",
+    battle: "./assets/bgm_battle.mp3"
+  },
   heroes: {
     leo: "./assets/hero_leo.jpg",
     glen: "./assets/hero_glen.jpg",
@@ -1019,6 +1098,24 @@ const ASSETS = {
     hammer: "./assets/unit_hammer.jpg",
     black: "./assets/unit_black.jpg",
     acolyte: "./assets/unit_acolyte.jpg"
+  },
+  spells: {
+    charge: "./assets/spell_charge.jpg",
+    charm: "./assets/spell_charm.jpg",
+    class_change: "./assets/spell_class_change.jpg",
+    death_ward: "./assets/spell_death_ward.jpg",
+    fireball: "./assets/spell_fireball.jpg",
+    guard: "./assets/spell_guard.jpg",
+    hammer_storm: "./assets/spell_hammer_storm.jpg",
+    heal: "./assets/spell_heal.jpg",
+    iron_wall: "./assets/spell_iron_wall.jpg",
+    judgment_bell: "./assets/spell_judgment_bell.jpg",
+    last_stand: "./assets/spell_last_stand.jpg",
+    revive: "./assets/spell_revive.jpg",
+    roar: "./assets/spell_roar.jpg",
+    shield_to_atk: "./assets/spell_shield_to_atk.jpg",
+    trap: "./assets/spell_trap.jpg",
+    underdog: "./assets/spell_underdog.jpg"
   }
 };
 
@@ -3308,6 +3405,227 @@ function cloudModalHTML(m) {
   </div></div>`;
 }
 
+/* ================= MEDIEVAL BGM MANAGER & SPELL ART HELPERS ================= */
+const BGM_STORAGE_KEY = "ancient_dawn_bgm_prefs_v1";
+const BGM_TRACK_LABELS = {
+  menu: "🌙 Moonlight in the Woods（主選單／組牌）",
+  battle: "⚔️ The Conqueror's March（對戰進行中）"
+};
+const bgm = {
+  enabled: true,
+  volume: 0.45,
+  activeKey: null,
+  unlocked: false,
+  players: {},
+  fadeTimer: null
+};
+
+function loadBgmPrefs() {
+  try {
+    const raw = localStorage.getItem(BGM_STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (typeof d.enabled === "boolean") bgm.enabled = d.enabled;
+    if (typeof d.volume === "number" && isFinite(d.volume)) {
+      bgm.volume = Math.max(0, Math.min(1, d.volume));
+    }
+  } catch (e) {}
+}
+function saveBgmPrefs() {
+  try {
+    localStorage.setItem(BGM_STORAGE_KEY, JSON.stringify({
+      enabled: bgm.enabled,
+      volume: bgm.volume
+    }));
+  } catch (e) {}
+}
+loadBgmPrefs();
+
+function bgmTargetKey() {
+  return (ui.screen === "battle" && G) ? "battle" : "menu";
+}
+
+function ensureBgmAudio(key) {
+  if (typeof Audio === "undefined") return null;
+  if (!bgm.players[key]) {
+    const a = new Audio(ASSETS.bgm[key]);
+    a.loop = true;
+    a.preload = "metadata";
+    a.volume = 0;
+    bgm.players[key] = a;
+  }
+  return bgm.players[key];
+}
+
+function stopBgmFade() {
+  if (bgm.fadeTimer) {
+    clearInterval(bgm.fadeTimer);
+    bgm.fadeTimer = null;
+  }
+}
+
+function updateQuickBgmButtons() {
+  if (typeof document === "undefined") return;
+  const btn = document.getElementById("btnBgmQuick");
+  if (btn) {
+    btn.textContent = bgm.enabled ? "🎵" : "🔇";
+    btn.className = "icon-btn bgm-btn" + (bgm.enabled ? " on" : "");
+    btn.title = bgm.enabled
+      ? `背景音樂開啟（${Math.round(bgm.volume * 100)}%，點擊靜音）`
+      : "背景音樂已關閉（點擊開啟）";
+  }
+}
+
+function syncBgmForScreen() {
+  if (window.__SIM_MODE__ || typeof Audio === "undefined") return;
+  const targetKey = bgmTargetKey();
+  const targetVol = bgm.enabled ? bgm.volume : 0;
+
+  if (!bgm.enabled) {
+    stopBgmFade();
+    const playingEntries = Object.entries(bgm.players).filter(([, a]) => a && !a.paused);
+    if (!playingEntries.length) {
+      bgm.activeKey = null;
+      return;
+    }
+    const startVols = playingEntries.map(([, a]) => a.volume);
+    let step = 0;
+    const totalSteps = 6;
+    bgm.fadeTimer = setInterval(() => {
+      step += 1;
+      const t = Math.min(1, step / totalSteps);
+      playingEntries.forEach(([, a], idx) => {
+        try { a.volume = Math.max(0, startVols[idx] * (1 - t)); } catch (e) {}
+      });
+      if (t >= 1) {
+        stopBgmFade();
+        playingEntries.forEach(([, a]) => { try { a.pause(); a.volume = 0; } catch (e) {} });
+        bgm.activeKey = null;
+      }
+    }, 45);
+    return;
+  }
+
+  const incoming = ensureBgmAudio(targetKey);
+  if (!incoming) return;
+
+  if (bgm.activeKey === targetKey) {
+    if (incoming.paused && bgm.unlocked) {
+      incoming.volume = targetVol;
+      const pr = incoming.play();
+      if (pr && typeof pr.catch === "function") pr.catch(() => {});
+    } else if (!bgm.fadeTimer) {
+      try { incoming.volume = targetVol; } catch (e) {}
+    }
+    return;
+  }
+
+  stopBgmFade();
+  const outgoing = bgm.activeKey ? bgm.players[bgm.activeKey] : null;
+  const outStart = outgoing && !outgoing.paused ? outgoing.volume : 0;
+  bgm.activeKey = targetKey;
+
+  if (!bgm.unlocked) return;
+
+  try { incoming.volume = 0; } catch (e) {}
+  const playPromise = incoming.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => { bgm.unlocked = false; });
+  }
+
+  let step = 0;
+  const totalSteps = 13;
+  bgm.fadeTimer = setInterval(() => {
+    step += 1;
+    const t = Math.min(1, step / totalSteps);
+    const liveTarget = bgm.enabled ? bgm.volume : 0;
+    if (outgoing && !outgoing.paused) {
+      try { outgoing.volume = Math.max(0, outStart * (1 - t)); } catch (e) {}
+    }
+    try { incoming.volume = Math.min(liveTarget, liveTarget * t); } catch (e) {}
+    if (t >= 1) {
+      stopBgmFade();
+      if (outgoing && outgoing !== incoming) {
+        try { outgoing.pause(); outgoing.volume = 0; } catch (e) {}
+      }
+    }
+  }, 50);
+}
+
+function bgmUnlockFromGesture(ev) {
+  if (window.__SIM_MODE__ || typeof Audio === "undefined") return;
+  if (ev && ev.target && typeof ev.target.closest === "function" && ev.target.closest("#btnBgmQuick, #btnSetBgm")) return;
+  if (bgm.unlocked && bgm.enabled) {
+    const cur = bgm.players[bgmTargetKey()];
+    if (cur && !cur.paused) return;
+  }
+  bgm.unlocked = true;
+  if (bgm.enabled) {
+    const k = bgmTargetKey();
+    const a = ensureBgmAudio(k);
+    if (a && a.paused) {
+      bgm.activeKey = null;
+      syncBgmForScreen();
+    }
+  }
+}
+
+function toggleBgm() {
+  bgm.enabled = !bgm.enabled;
+  bgm.unlocked = true;
+  saveBgmPrefs();
+  if (bgm.enabled) {
+    bgm.activeKey = null;
+  }
+  syncBgmForScreen();
+  updateQuickBgmButtons();
+  showToast(bgm.enabled ? `🎵 已開啟背景音樂（${bgmTargetKey() === "battle" ? "The Conqueror's March" : "Moonlight in the Woods"}）` : "🔇 已關閉背景音樂");
+}
+
+function setBgmVolume(vol01) {
+  bgm.volume = Math.max(0, Math.min(1, Number(vol01) || 0));
+  saveBgmPrefs();
+  if (bgm.enabled && bgm.activeKey && bgm.players[bgm.activeKey] && !bgm.fadeTimer) {
+    try { bgm.players[bgm.activeKey].volume = bgm.volume; } catch (e) {}
+  }
+  updateQuickBgmButtons();
+}
+
+function bgmQuickBtnHTML() {
+  const title = bgm.enabled
+    ? `背景音樂開啟（${Math.round(bgm.volume * 100)}%，點擊靜音）`
+    : "背景音樂已關閉（點擊開啟）";
+  return `<button class="icon-btn bgm-btn ${bgm.enabled ? "on" : ""}" id="btnBgmQuick" title="${title}">${bgm.enabled ? "🎵" : "🔇"}</button>`;
+}
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  ["pointerdown", "click", "keydown"].forEach(evName => {
+    window.addEventListener(evName, bgmUnlockFromGesture, { capture: true, passive: true });
+  });
+}
+
+function spellArtHTML(id) {
+  const d = SPELL_DEFS[id];
+  const src = ASSETS.spells && ASSETS.spells[id];
+  if (src) {
+    return `<img src="${src}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('spell-emblem-fallback')"/>`;
+  }
+  return `<div class="spell-sigil" aria-hidden="true"><span class="spell-sigil-ring"></span><span class="spell-sigil-icon">${d ? d.icon : "✨"}</span></div>`;
+}
+
+function cardMiniThumbHTML(id) {
+  const d = CARD_DEFS[id];
+  if (!d) return "";
+  if (d.kind === "unit") {
+    return `<span class="card-mini-thumb unit"><img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none'"/></span>`;
+  }
+  const src = ASSETS.spells && ASSETS.spells[id];
+  if (src) {
+    return `<span class="card-mini-thumb spell"><img src="${src}" alt="${d.name}" onerror="this.style.display='none'"/></span>`;
+  }
+  return `<span class="card-mini-thumb spell">${d.icon || "✨"}</span>`;
+}
+
 /* ================= RENDERING ================= */
 function render() {
   if (ui.screen === "battle" && !G) ui.screen = "menu";
@@ -3319,6 +3637,7 @@ function render() {
   if (ui.screen === "menu") { app.innerHTML = menuHTML(); bindMenu(); }
   else if (ui.screen === "builder") { app.innerHTML = builderHTML(); bindBuilder(); }
   else { app.innerHTML = battleHTML(); bindBattle(); }
+  if (!window.__SIM_MODE__) syncBgmForScreen();
 }
 
 function menuHTML() {
@@ -3376,6 +3695,7 @@ function menuHTML() {
       <div class="menu-top-actions">
         ${playerBadgeHTML()}
         <button class="btn-chronicle" id="btnOpenCloud" title="開啟戰績殿堂與 Google Sheet 連結設定">📜 <span class="hide-sm">戰績殿堂 / Google Sheet</span><span class="show-sm">戰績</span></button>
+        ${bgmQuickBtnHTML()}
         <button class="icon-btn" id="btnOpenWiki" title="戰場圖鑑與百科">📖<span class="hide-sm"> 圖鑑</span></button>
         <button class="icon-btn" id="btnOpenSettings" title="設定與回歸測試">⚙️<span class="hide-sm"> 設定</span></button>
       </div>
@@ -3405,9 +3725,9 @@ function builderHTML() {
     return `<div class="pool-card ${isSp?"spell":""} ${maxed?"maxed":""}" data-add="${id}">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>
       <div class="count-badge">${cnt}/${lim}</div>
-      <div class="pool-art" data-fallback="⚔️">${isSp ? d.icon : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
+      <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
       <div class="pool-name">${d.name}</div>
-      <div class="pool-sub">${isSp ? "奧術魔法" : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
+      <div class="pool-sub">${isSp ? (d.maxCopies === 1 ? "✦ 特魔限1" : "✦ 奧術魔法") : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
       <button class="info-mini" data-cinfo="${id}" title="詳情">i</button>
     </div>`;
   }).join("");
@@ -3435,6 +3755,7 @@ function builderHTML() {
         <span class="counter-pill ${st.spells<=10?"ok":"bad"}">魔 ${st.spells}≤10</span>
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
+        ${bgmQuickBtnHTML()}
         <button class="btn-gold" id="btnDeckSlots">💾 卡組${ui.savedDecks.length ? `(${ui.savedDecks.length})` : ""}</button>
         <button class="btn-secondary" id="btnPresetDeck">預組</button>
         <button class="btn-secondary" id="btnClearDeck">清空</button>
@@ -3590,9 +3911,9 @@ function battleHTML() {
     const hBonus = (!isSp && HEROES[p.heroId].unit === id) ? `<span class="hand-bonus-tag">👑加成</span>` : (p.heroId === "vera" && (id === "fireball" || id === "trap" || id === "prayer" || id === "judgment_bell" || id === "death_ward")) ? `<span class="hand-bonus-tag">👑×2傷</span>` : (id === "acolyte" || id === "hero_sword" || id === "hammer_storm" || id === "charm" || id === "iron_wall" ? `<span class="hand-bonus-tag">專屬</span>` : (id === "judgment_bell" || id === "last_stand" || id === "death_ward") ? `<span class="hand-bonus-tag">特魔</span>` : "");
     return `<div class="h-card ${isSp?"spell":""} ${sel?"selected":""} ${!ok?"disabled":""}" data-hand="${idx}" style="z-index:${idx+1};">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>${hBonus}
-      <div class="h-art" data-fallback="⚔️">${isSp ? d.icon : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
+      <div class="h-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
       <div class="h-name">${d.name}</div>
-      <div class="h-foot">${isSp ? "魔法" : `⚔${d.atk} ❤${d.hp}`}</div>
+      <div class="h-foot">${isSp ? "✦ 魔法" : `⚔${d.atk} ❤${d.hp}`}</div>
     </div>`;
   }).join("");
 
@@ -3607,6 +3928,7 @@ function battleHTML() {
         <button class="icon-btn" id="btnBackpack" title="戰術背包">🎒${ui.backpackItems.length?`<span class="unread-dot" style="background:#f2c95d;"></span>`:""}</button>
         <button class="icon-btn" id="btnWiki" title="戰場百科">📖</button>
         <button class="icon-btn" id="btnBattleCloud" title="戰績殿堂 / Google Sheet">🏆<span class="hide-sm">戰績</span></button>
+        ${bgmQuickBtnHTML()}
       </div>
       <div class="b-ticker ${tCls}">${(myTurn && G.mode==="standard" && p.hand.length===0 && p.deck.length===0) ? "⚠️ 手牌與牌庫已空！本回合未擊敗對手將在結束時戰敗" : ui.lastTicker}</div>
       <div style="display:flex;gap:4px;align-items:center;">
@@ -3695,8 +4017,8 @@ function overlaysHTML() {
     const left = Math.min(Math.max(12, pv.x - 120), window.innerWidth - 288);
     const top = Math.min(Math.max(48, pv.y - 10), window.innerHeight - 170);
     const thumb = pv.img
-      ? `<div class="popover-thumb"><img src="${pv.img}" alt="" onerror="this.style.display='none'"/></div>`
-      : pv.icon ? `<div class="popover-thumb spell">${pv.icon}</div>` : "";
+      ? `<div class="popover-thumb ${pv.isSpell ? "spell" : ""}" data-fallback="${pv.icon || "✨"}"><img src="${pv.img}" alt="" onerror="this.style.display='none';this.parentElement.classList.add('spell-emblem-fallback')"/></div>`
+      : pv.icon ? `<div class="popover-thumb spell"><div class="spell-sigil"><span class="spell-sigil-ring"></span><span class="spell-sigil-icon">${pv.icon}</span></div></div>` : "";
     html += `<div class="popover-wrap" id="popoverBackdrop"><div class="popover-box" style="left:${left}px;top:${top}px;">
       ${thumb ? `<div class="popover-card-row">${thumb}<div style="min-width:0;"><h4>${pv.title}</h4><div>${pv.body}</div></div></div>` : `<h4>${pv.title}</h4><div>${pv.body}</div>`}
     </div></div>`;
@@ -3717,7 +4039,7 @@ function overlaysHTML() {
       const counts = {}; s.list.forEach(id => counts[id] = (counts[id]||0) + 1);
       const entries = Object.entries(counts), per = 6, totalP = Math.max(1, Math.ceil(entries.length / per));
       s.page = Math.min(s.page || 0, totalP - 1);
-      const rows = entries.slice(s.page * per, (s.page + 1) * per).map(([id, n]) => `<div class="log-row">${CARD_DEFS[id].name} ×${n}</div>`).join("");
+      const rows = entries.slice(s.page * per, (s.page + 1) * per).map(([id, n]) => `<div class="log-row choice-card-row">${cardMiniThumbHTML(id)}<span>${CARD_DEFS[id].name} ×${n}</span></div>`).join("");
       html += `<div class="sheet-backdrop" id="sheetBackdrop"><div class="sheet-box" onclick="event.stopPropagation()">
         <div class="sheet-head"><h3>${s.title}（${s.list.length}張）</h3><button class="icon-btn" id="btnCloseSheet">✕</button></div>
         <div class="sheet-body">${rows || "<div class='log-row'>目前為空（未觸發蓋卡不顯示）</div>"}</div>
@@ -3725,7 +4047,7 @@ function overlaysHTML() {
       </div></div>`;
     } else if (s.type === "discard") {
       const p = G.players[0], need = Math.max(0, p.hand.length - 7);
-      const rows = p.hand.map((id, idx) => `<button class="choice-btn" data-dsel="${idx}" style="${ui.discardSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${ui.discardSel.has(idx)?"🗑️ ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</button>`).join("");
+      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-dsel="${idx}" style="${ui.discardSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}<span>${ui.discardSel.has(idx)?"🗑️ ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
       html += `<div class="sheet-backdrop"><div class="sheet-box">
         <div class="sheet-head"><h3>手牌超過 7 張：請棄掉 ${need} 張（已選 ${ui.discardSel.size}/${need}）</h3></div>
         <div class="sheet-body" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">${rows}</div>
@@ -3741,7 +4063,7 @@ function overlaysHTML() {
     } else if (m.type === "backpack") {
       const tab = m.tab || "items";
       const body = tab === "items" ? (ui.backpackItems.length
-        ? `<div class="log-row sys">🎁 試玩福利模式（僅供體驗背包連動；正式競技版移除，可在「⚙️設定」關閉）</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><strong>${it.icon} ${it.name}</strong><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
+        ? `<div class="log-row sys">🎁 試玩福利模式（僅供體驗背包連動；正式競技版移除，可在「⚙️設定」關閉）</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><div class="choice-card-row">${cardMiniThumbHTML(it.spellId)}<strong>${it.name}</strong></div><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
         : `<div class="log-row">消耗品背包目前為空（故事／遠征模式將掉落戰術道具）。</div>`)
         : `<div class="log-row"><strong>👑 主將被動：</strong>${HEROES[G.players[0].heroId].passive}</div>
            <div class="log-row"><strong>⚖️ 開局規則：</strong>${G.first===0?"先手：第1回合照常抽牌":"後手：開局獲2枚臨時行動點（平衡49.5/50.5）"}</div>`;
@@ -3774,11 +4096,24 @@ function overlaysHTML() {
         <div class="modal-body">${body}</div>
       </div></div>`;
     } else if (m.type === "settings") {
+      const volPct = Math.round(bgm.volume * 100);
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>⚙️ 設定與測試</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">
+          <div class="bgm-settings-card">
+            <div class="bgm-track-meta">
+              <span>🎼 中世紀背景音樂</span>
+              <span>${BGM_TRACK_LABELS[bgmTargetKey()]}</span>
+            </div>
+            <button class="choice-btn" id="btnSetBgm" style="padding:6px 10px;">${bgm.enabled?"🎵 背景音樂（BGM）：開啟中":"🔇 背景音樂（BGM）：已關閉"}</button>
+            <div class="bgm-vol-row">
+              <span>音量</span>
+              <input class="bgm-slider" id="rngBgmVol" type="range" min="0" max="100" step="5" value="${volPct}" ${!bgm.enabled?"disabled":""} aria-label="背景音樂音量" />
+              <span class="font-display" id="lblBgmVol" style="min-width:38px;text-align:right;">${volPct}%</span>
+            </div>
+          </div>
           <button class="choice-btn" id="btnSetFast">${ui.fastMode?"⚡ 快速模式：開啟（260ms）":"🐢 快速模式：關閉（680ms）"}</button>
-          <button class="choice-btn" id="btnSetMute">${muted?"🔇 音效：靜音中":"🔊 音效：開啟中"}</button>
+          <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（43項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
@@ -3831,7 +4166,7 @@ function overlaysHTML() {
       </div></div>`;
     } else if (m.type === "mulligan") {
       const p = G.players[0];
-      const rows = p.hand.map((id, idx) => `<button class="choice-btn" data-mull="${idx}" style="${ui.mulliganSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${ui.mulliganSel.has(idx)?"🔁 ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</button>`).join("");
+      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-mull="${idx}" style="${ui.mulliganSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}<span>${ui.mulliganSel.has(idx)?"🔁 ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
       html += `<div class="modal-backdrop"><div class="modal-box">
         <div class="modal-head"><h2>🔄 開局換牌（最多 2 張）</h2></div>
         <div class="modal-body">${rows}</div>
@@ -4036,6 +4371,17 @@ function bindOverlays() {
     const p = G.players[0]; Array.from(ui.discardSel).sort((a,b)=>b-a).forEach(i => p.discard.push(p.hand.splice(i,1)[0]));
     finalizeEndTurn(0);
   });
+  const bq = document.getElementById("btnBgmQuick");
+  if (bq) bq.addEventListener("click", (e) => { e.stopPropagation(); toggleBgm(); });
+  const sbSet = document.getElementById("btnSetBgm");
+  if (sbSet) sbSet.addEventListener("click", () => { toggleBgm(); render(); });
+  const rngVol = document.getElementById("rngBgmVol");
+  if (rngVol) rngVol.addEventListener("input", () => {
+    const v = Number(rngVol.value);
+    setBgmVolume(v / 100);
+    const lbl = document.getElementById("lblBgmVol");
+    if (lbl) lbl.textContent = `${v}%`;
+  });
   const sf = document.getElementById("btnSetFast"), sm = document.getElementById("btnSetMute"), str = document.getElementById("btnSetTrial"), st = document.getElementById("btnSetTests"), ssr = document.getElementById("btnSetSurrender"), smn = document.getElementById("btnSetMenu");
   if (sf) sf.addEventListener("click", () => { ui.fastMode = !ui.fastMode; savePrefs(); render(); });
   if (sm) sm.addEventListener("click", () => { muted = !muted; render(); });
@@ -4145,8 +4491,9 @@ function bindBuilder() {
     ui.popover = {
       title: `${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
       body: d.desc,
-      img: d.kind === "unit" ? ASSETS.units[id] : "",
+      img: d.kind === "unit" ? ASSETS.units[id] : (ASSETS.spells[id] || ""),
       icon: d.kind === "spell" ? d.icon : "",
+      isSpell: d.kind === "spell",
       x: r.left, y: r.top
     };
     render();

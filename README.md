@@ -8,9 +8,13 @@
 
 ## ✨ 版本亮點
 
-1. **中世紀羊皮紙與皇家戰桌視覺重製**
-   - 採用 `Cinzel`（中世紀羅馬銘文字體）與 `Noto Serif TC`（典雅宋體／明體）排版，配搭深胡桃木／鍛鐵指揮欄、復古羊皮紙捲軸、古董金銅邊框、紅蠟封章行動鈕與奧術紫法術卡面。
-   - 全套 13 張 Nano Banana 中世紀油畫風美術素材（`./assets/`），全面涵蓋戰桌背景、皇家雙冠徽章、5 位主將肖像與 6 大兵種立繪。
+1. **中世紀羊皮紙、皇家戰桌與雙軌配樂重製**
+   - 採用 `Cinzel`（中世紀羅馬銘文字體）與 `Noto Serif TC`（典雅宋體／明體）排版，配搭深胡桃木／鍛鐵指揮欄、復古羊皮紙捲軸、古董金銅邊框、紅蠟封章行動鈕與奧術紫金法術卡面。
+   - 完整整合 **29 張中世紀美術素材**（`bg.jpg`、`logo.png`、5 位主將肖像、6 大兵種立繪與 16 張獨立切割優化的法術卡插畫；其餘 6 張法術使用典雅奧術徽章框），並全面覆蓋手牌、組牌池、卡面詳情浮窗、換牌／棄牌／牌堆抽屜與戰術背包。
+   - **雙軌中世紀背景音樂（BGM）與平滑淡入淡出**：
+     - 主選單／主將選擇／組牌準備播放 *Moonlight in the Woods*（`assets/bgm_menu.mp3`）
+     - 進入戰鬥自動交叉淡入淡出切換為 *The Conqueror's March*（`assets/bgm_battle.mp3`）
+     - 頂欄皆設有快速音樂開關（`🎵`／`🔇`），設定彈窗內提供獨立 BGM 開關與音量滑桿（設定保存於 `localStorage`，並於首次點擊後自動解鎖播放，回歸自測期間靜音）。
    - 嚴格鎖定 `100dvh` 零捲動單屏戰場體驗，完整支援桌面（`1280×800`）與手機（`390×844`）。
 2. **📜 戰績殿堂與 Google Sheet 雲端後台**
    - 主選單頂欄、戰鬥頂欄與賽後結算畫面皆可一鍵開啟 **「📜 戰績殿堂 / Google Sheet」**（含 **騎士登入與戰績**、**王國排行榜**、**Google Sheet 與後台設定** 三大分頁）。
@@ -35,8 +39,9 @@
 
 已於 `manben908@gmail.com` 建立專屬私人試算表（內含 `Users` 與 `Matches` 工作表，**未對外公開**）：
 
-- **直接開啟試算表**：`https://docs.google.com/spreadsheets/d/1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI/edit`
-- **建立空白副本（`/copy`）**：`https://docs.google.com/spreadsheets/d/1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI/copy`
+- **直接開啟試算表（`AD_game`）**：`https://docs.google.com/spreadsheets/d/1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM/edit`
+- **建立空白副本（`/copy`）**：`https://docs.google.com/spreadsheets/d/1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM/copy`
+- **內建預設 GAS 後台網址**：已預先寫入 `index.html`，開啟網站即可自動連線同步戰績。
 
 ### 3 步驟完成連線
 1. 開啟試算表 → 點選上方 **「擴充功能」→「Apps Script」**。
@@ -54,20 +59,14 @@ ancient-dawn-two-kings/
 ├── index.html          # 中世紀典藏重製版主程式（可直接開啟或部署至 GitHub Pages）
 ├── source_v06.html     # 原始 v0.6 基準版本（保留對照用，未修改）
 ├── README.md           # 本說明文件
-├── assets/             # 全套 13 張 Nano Banana 中世紀油畫風美術資產
+├── assets/             # 中世紀油畫風美術資產（29 張圖像 + 2 首中世紀 BGM）
 │   ├── bg.jpg          # 中世紀戰爭桌面背景
 │   ├── logo.png        # 透明去背雙冠皇家紋章
-│   ├── hero_leo.jpg    # 獅鬃騎士王 雷歐
-│   ├── hero_glen.jpg   # 鐵壁將軍 葛蘭
-│   ├── hero_brown.jpg  # 戰錘領主 布朗
-│   ├── hero_eileen.jpg # 聖光修女 艾琳
-│   ├── hero_vera.jpg   # 暗夜魔女 薇拉
-│   ├── unit_sword.jpg  # 劍士
-│   ├── unit_shield.jpg # 盾牌手
-│   ├── unit_white.jpg  # 白魔法士
-│   ├── unit_hammer.jpg # 鐵錘騎士
-│   ├── unit_black.jpg  # 黑魔導士
-│   └── unit_acolyte.jpg# 信徒
+│   ├── bgm_menu.mp3    # 主選單／組牌配樂（Moonlight in the Woods）
+│   ├── bgm_battle.mp3  # 戰鬥配樂（The Conqueror's March）
+│   ├── hero_*.jpg      # 5 位主將肖像（leo / glen / brown / eileen / vera）
+│   ├── unit_*.jpg      # 6 大兵種立繪（sword / shield / white / hammer / black / acolyte）
+│   └── spell_*.jpg     # 16 張魔法卡專屬插畫（fireball / heal / guard / trap / charge / revive / roar / hammer_storm / charm / iron_wall / shield_to_atk / judgment_bell / class_change / last_stand / underdog / death_ward）
 └── gas/
     ├── Code.gs         # Google Apps Script 後台（ping / login / recordMatch / leaderboard / userHistory）
     └── SETUP.md        # 完整 5 步驟繁體中文部署與排錯指南

@@ -85,3 +85,9 @@ ancient-dawn-two-kings/
 
 - **本機試玩**：於本資料夾啟動任意靜態伺服器（例如 `python3 -m http.server 8080`），在瀏覽器開啟 `http://127.0.0.1:8080/index.html`（直接雙擊開啟 `index.html` 亦可運作，內建 `Code.gs` 離線複製後備機制）。
 - **GitHub Pages**：將 `index.html`、`assets/` 與 `gas/` 推送至倉庫並啟用 GitHub Pages 即可免建置上線，亦支援 `?gas=<你的GAS網址>&sheet=<試算表網址>` 一鍵分享預連線網址。
+
+---
+
+## 📜 關於與版權聲明
+
+《上古曙光 Ancient Dawn: Two Kings》由 Ben Man 主導設計，並與 AI 協作開發；遊戲玩法、規則及數值由作者定版，美術素材及音樂由 AI 生成後經作者篩選及修訂。© 2026 Ben Man. All rights reserved.

@@ -215,8 +215,27 @@
 
   /* ================= START MENU (ZERO SCROLL) ================= */
   .menu-shell {
-    flex: 1; display: flex; flex-direction: column; gap: 8px;
-    padding: 8px 10px; max-width: 1060px; width: 100%; margin: 0 auto; overflow: hidden;
+    flex: 1; display: flex; flex-direction: column; gap: 6px;
+    padding: 7px 10px 5px; max-width: 1060px; width: 100%; margin: 0 auto; overflow: hidden;
+  }
+  .menu-credit {
+    flex-shrink: 0; text-align: center;
+    font-family: var(--font-body);
+    font-size: clamp(9px, 0.72vw, 10.5px); line-height: 1.3;
+    color: #E7D2A4; opacity: 0.82;
+    padding: 1px 8px 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
+    letter-spacing: 0.01em;
+  }
+  .settings-credit {
+    margin-top: 2px; padding: 6px 9px; border-radius: 8px;
+    background: rgba(255, 249, 234, 0.76);
+    border: 1px solid #C4A570;
+    font-size: 10.5px; line-height: 1.42; color: #543D26;
+    flex-shrink: 0;
+  }
+  .settings-credit-title {
+    font-weight: 900; color: #3A2410; margin-bottom: 2px; font-size: 11px;
   }
   .menu-top {
     background: var(--panel-dark);
@@ -1301,7 +1320,8 @@
     .b-side { display: none; }
     .hide-sm { display: none !important; }
     .show-sm { display: inline !important; }
-    .menu-shell { padding: 6px 7px; gap: 6px; }
+    .menu-shell { padding: 5px 7px 4px; gap: 5px; }
+    .menu-credit { font-size: 9px; line-height: 1.28; padding: 0 4px; }
     .menu-top { padding: 5px 8px; gap: 5px; }
     .menu-brand { gap: 6px; }
     .menu-logo-img { width: 34px; height: 34px; }
@@ -4505,6 +4525,7 @@ function menuHTML() {
       </div>
       ${body}
     </div>
+    <footer class="menu-credit" role="contentinfo">《上古曙光 Ancient Dawn: Two Kings》由 Ben Man 主導設計，並與 AI 協作開發；遊戲玩法、規則及數值由作者定版，美術素材及音樂由 AI 生成後經作者篩選及修訂。© 2026 Ben Man. All rights reserved.</footer>
     ${overlaysHTML()}
   </div>`;
 }
@@ -4947,6 +4968,10 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（43項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
+          <div class="settings-credit">
+            <div class="settings-credit-title">📜 關於與版權聲明</div>
+            <div>《上古曙光 Ancient Dawn: Two Kings》由 Ben Man 主導設計，並與 AI 協作開發；遊戲玩法、規則及數值由作者定版，美術素材及音樂由 AI 生成後經作者篩選及修訂。© 2026 Ben Man. All rights reserved.</div>
+          </div>
         </div>
       </div></div>`;
     } else if (m.type === "tests") {

@@ -1,30 +1,33 @@
 /**
- * Ancient Dawn: Two Kings｜上古曙光 v0.6
- * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.1.0
+ * Ancient Dawn: Two Kings｜上古曙光 v0.7
+ * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.2.0
  *
  * 綁定試算表：AD_game（若於副本中執行則自動使用當前綁定的試算表）
  * 預設後備試算表 ID：1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM
  *
  * 支援端點（GET / POST，POST 建議使用 Content-Type: text/plain;charset=utf-8 以避開 CORS preflight）：
- *   - action = "ping"        : 檢查後台連線、功能標記（features: ["decks_v1"]）、試算表資訊與統計數
- *   - action = "login"       : 騎士登入或建立新帳號（支援選填 PIN 碼 SHA-256 保護），同步回傳雲端牌組清單
- *   - action = "recordMatch" : 寫入對戰紀錄並自動更新玩家勝率、連勝、常用主將與積分（含 ScriptLock 防併發）
- *   - action = "leaderboard" : 取得王國排行榜與最新 20 場對戰紀錄
- *   - action = "userHistory" : 取得指定玩家的最新戰績與個人對戰歷史
- *   - action = "getDecks"    : 取得指定玩家的雲端自訂牌組（最多 3 組，按 slot 1..3 排序）
- *   - action = "saveDeck"    : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（含完整規則驗證與 ScriptLock）
- *   - action = "deleteDeck"  : 刪除指定槽位（1..3）的雲端牌組（含 ScriptLock）
+ *   - action = "ping"          : 檢查後台連線、版本（1.2.0）、功能標記（decks_v1, story_v1, scores_v1）與統計數
+ *   - action = "login"         : 騎士／旅人登入或建立帳號（選填 PIN 碼 SHA-256 保護），同步回傳雲端牌組與故事存檔
+ *   - action = "recordMatch"   : 寫入三模式（standard / story / puzzle）對戰紀錄與計分，更新玩家統計與積分（ScriptLock）
+ *   - action = "leaderboard"   : 取得四分頁王國排行榜（overall / standard / story / puzzle）與最新 20 場對戰紀錄
+ *   - action = "userHistory"   : 取得指定玩家的最新戰績、分項總分與個人對戰歷史
+ *   - action = "getDecks"      : 取得指定玩家的雲端自訂牌組（最多 3 組，按 slot 1..3 排序）
+ *   - action = "saveDeck"      : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（支援灰燼箭手限2、雙王互斥 KING_CONFLICT）
+ *   - action = "deleteDeck"    : 刪除指定槽位（1..3）的雲端牌組（ScriptLock）
+ *   - action = "getStorySave"  : 取得指定玩家的故事模式雲端存檔（PIN 驗證）
+ *   - action = "saveStorySave" : 儲存指定玩家的故事模式雲端存檔（自動保留永久解鎖 unlocks 與結局 endingsCleared，ScriptLock）
  */
 
 const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const API_VERSION = VERSION;
-const FEATURES = ["decks_v1"];
+const FEATURES = ["decks_v1", "story_v1", "scores_v1"];
 
 const USERS_SHEET_NAME = "Users";
 const MATCHES_SHEET_NAME = "Matches";
 const DECKS_SHEET_NAME = "Decks";
+const STORY_SAVES_SHEET_NAME = "StorySaves";
 
 const USERS_HEADERS = [
   "userId",
@@ -58,7 +61,10 @@ const MATCHES_HEADERS = [
   "aiHp",
   "firstPlayer",
   "deckName",
-  "ratingDelta"
+  "ratingDelta",
+  "score",
+  "myTurns",
+  "stageInfo"
 ];
 
 const DECKS_HEADERS = [
@@ -72,20 +78,67 @@ const DECKS_HEADERS = [
   "updatedAt"
 ];
 
-const VALID_HEROES = ["leo", "glen", "brown", "eileen", "vera"];
+const STORY_SAVES_HEADERS = [
+  "userId",
+  "nickname",
+  "version",
+  "ngPlus",
+  "chapter",
+  "whitePts",
+  "blackPts",
+  "storyJson",
+  "updatedAt"
+];
+
+const VALID_HEROES = [
+  "leo",
+  "glen",
+  "brown",
+  "eileen",
+  "vera",
+  "sera",
+  "traveler",
+  "boss_black_king",
+  "boss_white_king"
+];
+
+const HERO_MAX_HP = {
+  leo: 7,
+  glen: 7,
+  brown: 10,
+  eileen: 7,
+  vera: 6,
+  sera: 8,
+  traveler: 8,
+  boss_black_king: 10,
+  boss_white_king: 12
+};
+
 const VALID_DIFFICULTIES = ["easy", "normal", "hard"];
-const VALID_MODES = ["standard", "puzzle"];
+const VALID_MODES = ["standard", "story", "puzzle"];
 const VALID_RESULTS = ["win", "loss", "draw"];
 
-const UNIT_IDS = ["sword", "shield", "white", "hammer", "black"];
+const UNIT_IDS = ["sword", "shield", "white", "hammer", "black", "ash_archer"];
+const UNIT_MAX_COPIES = {
+  ash_archer: 2
+};
 const SPELL_IDS = [
   "bless", "heal", "guard", "fireball", "charge", "retreat",
   "swap", "purify", "trap", "revive", "prayer", "roar",
   "shield_to_atk", "judgment_bell", "class_change",
-  "last_stand", "underdog", "death_ward"
+  "last_stand", "underdog", "death_ward",
+  "white_king", "black_king"
 ];
-const SINGLE_COPY_SPELLS = ["judgment_bell", "last_stand", "death_ward"];
+const SINGLE_COPY_SPELLS = [
+  "judgment_bell",
+  "last_stand",
+  "death_ward",
+  "white_king",
+  "black_king"
+];
 const MAX_DECK_SLOTS = 3;
+const DUAL_ENDING_BONUS = 100;
+const MAX_STORY_JSON_LENGTH = 32000;
 
 const STARTING_RATING = 1000;
 const RATING_FLOOR = 100;
@@ -147,6 +200,10 @@ function handleRequest_(params) {
       return jsonOutput_(handleSaveDeck_(params));
     case "deleteDeck":
       return jsonOutput_(handleDeleteDeck_(params));
+    case "getStorySave":
+      return jsonOutput_(handleGetStorySave_(params));
+    case "saveStorySave":
+      return jsonOutput_(handleSaveStorySave_(params));
     default:
       throw createError_("UNKNOWN_ACTION", "不支援的 action：" + (action || "(空白)"));
   }
@@ -202,23 +259,27 @@ function getSpreadsheet_() {
 }
 
 /**
- * 確保 Users、Matches 與 Decks 工作表與標題列存在（即使複製範本後首次執行也能自動初始化）
+ * 確保 Users、Matches、Decks 與 StorySaves 工作表與標題列存在（向下相容補齊 Matches 尾端新欄位）
  */
 function ensureSheets_(ss) {
   const usersSheet = ensureSingleSheet_(ss, USERS_SHEET_NAME, USERS_HEADERS, [
     140, 150, 130, 175, 175, 95, 75, 75, 75, 90, 105, 110, 105, 90
   ]);
   const matchesSheet = ensureSingleSheet_(ss, MATCHES_SHEET_NAME, MATCHES_HEADERS, [
-    160, 175, 140, 145, 95, 95, 105, 105, 85, 75, 85, 85, 100, 165, 100
+    160, 175, 140, 145, 95, 95, 105, 105, 85, 75, 85, 85, 100, 165, 100, 95, 95, 160
   ]);
   const decksSheet = ensureSingleSheet_(ss, DECKS_SHEET_NAME, DECKS_HEADERS, [
     165, 140, 150, 70, 190, 100, 420, 175
+  ]);
+  const storySavesSheet = ensureSingleSheet_(ss, STORY_SAVES_SHEET_NAME, STORY_SAVES_HEADERS, [
+    140, 150, 75, 80, 85, 85, 85, 460, 175
   ]);
 
   return {
     usersSheet: usersSheet,
     matchesSheet: matchesSheet,
-    decksSheet: decksSheet
+    decksSheet: decksSheet,
+    storySavesSheet: storySavesSheet
   };
 }
 
@@ -234,17 +295,33 @@ function ensureSingleSheet_(ss, sheetName, headers, colWidths) {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     newlyInitialized = true;
+  } else {
+    // 檢查尾端是否有新增的向下相容欄位（例如 Matches 補齊 score / myTurns / stageInfo）
+    const existingRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+    let firstMissingIdx = -1;
+    for (let i = 0; i < headers.length; i++) {
+      if (!String(existingRow[i] || "").trim()) {
+        firstMissingIdx = i;
+        break;
+      }
+    }
+    if (firstMissingIdx !== -1) {
+      const missingCount = headers.length - firstMissingIdx;
+      const tailHeaders = headers.slice(firstMissingIdx);
+      const tailRange = sheet.getRange(1, firstMissingIdx + 1, 1, missingCount);
+      tailRange.setValues([tailHeaders]);
+      styleHeaderRange_(tailRange);
+      if (Array.isArray(colWidths)) {
+        for (let c = firstMissingIdx; c < colWidths.length && c < headers.length; c++) {
+          sheet.setColumnWidth(c + 1, colWidths[c]);
+        }
+      }
+    }
   }
 
   if (newlyInitialized) {
     const headerRange = sheet.getRange(1, 1, 1, headers.length);
-    headerRange
-      .setFontWeight("bold")
-      .setHorizontalAlignment("center")
-      .setVerticalAlignment("middle")
-      .setBackground("#4A1822")
-      .setFontColor("#F6DF9B")
-      .setWrap(true);
+    styleHeaderRange_(headerRange);
     sheet.setFrozenRows(1);
 
     if (Array.isArray(colWidths)) {
@@ -257,8 +334,18 @@ function ensureSingleSheet_(ss, sheetName, headers, colWidths) {
   return sheet;
 }
 
+function styleHeaderRange_(range) {
+  range
+    .setFontWeight("bold")
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle")
+    .setBackground("#4A1822")
+    .setFontColor("#F6DF9B")
+    .setWrap(true);
+}
+
 /**
- * 手動初始化函式：可在 Apps Script 編輯器中直接執行一次以觸發授權並檢查工作表結構
+ * 手動初始化函式：可在 Apps Script 編輯器中直接執行一次以觸發授權並檢查四個工作表結構
  */
 function setupSheets() {
   const ss = getSpreadsheet_();
@@ -293,6 +380,7 @@ function handlePing_() {
     userCount: Math.max(0, sheets.usersSheet.getLastRow() - 1),
     matchCount: Math.max(0, sheets.matchesSheet.getLastRow() - 1),
     deckCount: Math.max(0, sheets.decksSheet.getLastRow() - 1),
+    storySaveCount: Math.max(0, sheets.storySavesSheet.getLastRow() - 1),
     serverTime: new Date().toISOString()
   };
 }
@@ -300,7 +388,7 @@ function handlePing_() {
 /**
  * action = "login"
  * 參數：nickname (必填，1-20字元), pin (選填，最多20字元)
- * 回傳包含使用者的雲端牌組清單 decks（最多 3 組）
+ * 回傳包含使用者的雲端牌組清單 decks（最多 3 組）與故事存檔 storySave（object 或 null）
  */
 function handleLogin_(params) {
   const nickname = sanitizeNickname_(params.nickname);
@@ -322,8 +410,12 @@ function handleLogin_(params) {
       existing.lastLogin = nowIso;
       sheets.usersSheet.getRange(existing.rowIndex, 5).setValue(nowIso);
 
-      const rank = computeUserRank_(users, existing.userId);
+      const allMatches = readAllMatches_(sheets.matchesSheet);
+      const storySaveMap = buildStorySaveMap_(readAllStorySaves_(sheets.storySavesSheet));
+      const board = buildLeaderboardBoards_(users, allMatches, storySaveMap);
+      const rank = findRankInBoard_(board.overall, existing.userId);
       const decks = getUserDecks_(sheets.decksSheet, existing.userId);
+      const saveRow = storySaveMap[existing.userId] || null;
 
       return {
         ok: true,
@@ -331,7 +423,8 @@ function handleLogin_(params) {
         user: serializeUser_(existing),
         rank: rank,
         maxSlots: MAX_DECK_SLOTS,
-        decks: decks
+        decks: decks,
+        storySave: saveRow ? saveRow.storySave : null
       };
     }
 
@@ -356,14 +449,19 @@ function handleLogin_(params) {
     sheets.usersSheet.appendRow(userToRow_(newUser));
     users.push(newUser);
 
-    const rank = computeUserRank_(users, newUser.userId);
+    const allMatches = readAllMatches_(sheets.matchesSheet);
+    const storySaveMap = buildStorySaveMap_(readAllStorySaves_(sheets.storySavesSheet));
+    const board = buildLeaderboardBoards_(users, allMatches, storySaveMap);
+    const rank = findRankInBoard_(board.overall, newUser.userId);
+
     return {
       ok: true,
       isNew: true,
       user: serializeUser_(newUser),
       rank: rank,
       maxSlots: MAX_DECK_SLOTS,
-      decks: []
+      decks: [],
+      storySave: null
     };
   } finally {
     lock.releaseLock();
@@ -372,9 +470,7 @@ function handleLogin_(params) {
 
 /**
  * action = "recordMatch"
- * 參數：userId 或 nickname, pin (若帳號有設定PIN則必填), mode, difficulty,
- *       playerHero, aiHero, result (win|loss|draw), turns, playerHp, aiHp,
- *       firstPlayer (player|ai), deckName
+ * 支援三模式（standard / story / puzzle）並依 Section 10 公式計算本場得分與四分頁積分
  */
 function handleRecordMatch_(params) {
   const userIdParam = String(params.userId || "").trim();
@@ -391,10 +487,42 @@ function handleRecordMatch_(params) {
   const aiHero = normalizeHero_(params.aiHero, "aiHero");
   const result = normalizeResult_(params.result);
   const turns = Math.max(0, Math.floor(toNumber_(params.turns, 0)));
+  const myTurns = (params.myTurns !== undefined && params.myTurns !== null && String(params.myTurns).trim() !== "")
+    ? Math.max(0, Math.floor(toNumber_(params.myTurns, 0)))
+    : turns;
   const playerHp = Math.floor(toNumber_(params.playerHp, 0));
   const aiHp = Math.floor(toNumber_(params.aiHp, 0));
+  const playerMaxHp = toNumber_(params.maxHp !== undefined ? params.maxHp : params.playerMaxHp, 0);
   const firstPlayer = normalizeFirstPlayer_(params.firstPlayer);
   const deckName = sanitizeDeckName_(params.deckName);
+
+  const chapter = params.chapter !== undefined && params.chapter !== null && String(params.chapter).trim() !== ""
+    ? Math.floor(toNumber_(params.chapter, 0))
+    : 0;
+  const isBoss = toBoolean_(params.isBoss) ||
+    aiHero === "boss_black_king" ||
+    aiHero === "boss_white_king" ||
+    /^boss_/i.test(String(params.stageInfo || "").trim());
+  const ngPlus = toBoolean_(params.ngPlus);
+  const unusedItems = Math.max(0, Math.floor(toNumber_(params.unusedItems, 0)));
+  const isPerfect = toBoolean_(params.isPerfect);
+  const endingsClearedParam = normalizeEndingsArray_(params.endingsCleared);
+  const stageInfo = buildStageInfo_(params, mode, aiHero, chapter, isBoss, ngPlus, endingsClearedParam);
+
+  const score = calcMatchScore_({
+    mode: mode,
+    result: result,
+    difficulty: difficulty,
+    myTurns: myTurns,
+    hp: playerHp,
+    maxHp: playerMaxHp > 0 ? playerMaxHp : (HERO_MAX_HP[playerHero] || 7),
+    chapter: chapter,
+    isBoss: isBoss,
+    ngPlus: ngPlus,
+    unusedItems: unusedItems,
+    isPerfect: isPerfect,
+    playerHero: playerHero
+  });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -434,7 +562,10 @@ function handleRecordMatch_(params) {
       aiHp: aiHp,
       firstPlayer: firstPlayer,
       deckName: deckName,
-      ratingDelta: ratingDelta
+      ratingDelta: ratingDelta,
+      score: score,
+      myTurns: myTurns,
+      stageInfo: stageInfo
     };
 
     sheets.matchesSheet.appendRow(matchToRow_(matchRecord));
@@ -468,12 +599,29 @@ function handleRecordMatch_(params) {
       .getRange(user.rowIndex, 1, 1, USERS_HEADERS.length)
       .setValues([userToRow_(user)]);
 
-    const rank = computeUserRank_(users, user.userId);
+    const allMatches = readAllMatches_(sheets.matchesSheet);
+    const storySaveMap = buildStorySaveMap_(readAllStorySaves_(sheets.storySavesSheet));
+    const board = buildLeaderboardBoards_(users, allMatches, storySaveMap);
+    const rank = findRankInBoard_(board.overall, user.userId);
+    const playerEntry = findEntryInBoard_(board.overall, user.userId);
 
     return {
       ok: true,
       matchId: matchId,
+      score: score,
       ratingDelta: ratingDelta,
+      dualEndingBonus: playerEntry ? (playerEntry.dualEndingBonus || 0) : 0,
+      scores: playerEntry ? {
+        totalScore: playerEntry.totalScore,
+        standardScore: playerEntry.standardScore,
+        storyScore: playerEntry.storyScore,
+        puzzleScore: playerEntry.puzzleScore
+      } : {
+        totalScore: score,
+        standardScore: mode === "standard" ? score : 0,
+        storyScore: mode === "story" ? score : 0,
+        puzzleScore: mode === "puzzle" ? score : 0
+      },
       match: matchRecord,
       user: serializeUser_(user),
       rank: rank
@@ -486,6 +634,7 @@ function handleRecordMatch_(params) {
 /**
  * action = "leaderboard"
  * 參數：limit (選填，預設 50，上限 200), userId / nickname (選填，附帶回傳該玩家最新 20 場)
+ * 回傳四分頁排行榜：tabs: { overall, standard, story, puzzle } 與向後相容的 players（等於 overall）
  */
 function handleLeaderboard_(params) {
   const limit = clampInt_(toNumber_(params.limit, 50), 1, 200);
@@ -494,20 +643,27 @@ function handleLeaderboard_(params) {
   const urls = buildSheetUrls_(ss);
 
   const users = readAllUsers_(sheets.usersSheet);
-  const sortedUsers = sortUsersForLeaderboard_(users);
-
-  const players = sortedUsers.slice(0, limit).map(function (u, idx) {
-    const item = serializeUser_(u);
-    item.rank = idx + 1;
-    return item;
-  });
-
   const allMatches = readAllMatches_(sheets.matchesSheet);
+  const storySaveMap = buildStorySaveMap_(readAllStorySaves_(sheets.storySavesSheet));
+
+  const boards = buildLeaderboardBoards_(users, allMatches, storySaveMap);
+
+  const overallSlice = boards.overall.slice(0, limit);
+  const standardSlice = boards.standard.slice(0, limit);
+  const storySlice = boards.story.slice(0, limit);
+  const puzzleSlice = boards.puzzle.slice(0, limit);
+
   const recentMatches = allMatches.slice(-20).reverse();
 
   const res = {
     ok: true,
-    players: players,
+    players: overallSlice,
+    tabs: {
+      overall: overallSlice,
+      standard: standardSlice,
+      story: storySlice,
+      puzzle: puzzleSlice
+    },
     recentMatches: recentMatches,
     totalPlayers: users.length,
     totalMatches: allMatches.length,
@@ -558,6 +714,10 @@ function handleUserHistory_(params) {
   }
 
   const allMatches = readAllMatches_(sheets.matchesSheet);
+  const storySaveMap = buildStorySaveMap_(readAllStorySaves_(sheets.storySavesSheet));
+  const boards = buildLeaderboardBoards_(users, allMatches, storySaveMap);
+  const entry = findEntryInBoard_(boards.overall, user.userId);
+
   const userMatches = allMatches
     .filter(function (m) {
       return m.userId === user.userId;
@@ -568,7 +728,16 @@ function handleUserHistory_(params) {
   return {
     ok: true,
     user: serializeUser_(user),
-    rank: computeUserRank_(users, user.userId),
+    rank: findRankInBoard_(boards.overall, user.userId),
+    scores: entry ? {
+      totalScore: entry.totalScore,
+      standardScore: entry.standardScore,
+      storyScore: entry.storyScore,
+      puzzleScore: entry.puzzleScore,
+      hardWins: entry.hardWins,
+      bestTurns: entry.bestTurns,
+      dualEndingBonus: entry.dualEndingBonus || 0
+    } : null,
     matches: userMatches
   };
 }
@@ -660,7 +829,6 @@ function handleSaveDeck_(params) {
       updatedAt: nowIso
     };
 
-    // 若已存在同 deckKey，原地更新（並清除任何重複殘留列）
     const matchingRows = [];
     for (let i = 0; i < allDecks.length; i++) {
       if (allDecks[i].deckKey === deckKey) {
@@ -727,7 +895,6 @@ function handleDeleteDeck_(params) {
     const deckKey = buildDeckKey_(user.userId, slot);
     const allDecks = readAllDecks_(sheets.decksSheet);
 
-    // 由下往上刪除，確保列號不位移
     for (let i = allDecks.length - 1; i >= 0; i--) {
       if (allDecks[i].deckKey === deckKey) {
         sheets.decksSheet.deleteRow(allDecks[i].rowIndex);
@@ -744,6 +911,472 @@ function handleDeleteDeck_(params) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * action = "getStorySave"
+ * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填)
+ */
+function handleGetStorySave_(params) {
+  const userIdParam = String(params.userId || "").trim();
+  const rawNickname = params.nickname != null ? String(params.nickname).trim() : "";
+  const pin = sanitizePin_(params.pin);
+
+  if (!userIdParam && !rawNickname) {
+    throw createError_("MISSING_USER", "必須提供 userId 或 nickname 才能讀取故事模式雲端存檔。");
+  }
+
+  const ss = getSpreadsheet_();
+  const sheets = ensureSheets_(ss);
+  const users = readAllUsers_(sheets.usersSheet);
+
+  const user = resolveAuthenticatedUser_(
+    sheets.usersSheet,
+    users,
+    userIdParam,
+    rawNickname,
+    pin,
+    false,
+    null
+  );
+
+  const allSaves = readAllStorySaves_(sheets.storySavesSheet);
+  const found = findStorySaveByUserId_(allSaves, user.userId);
+
+  return {
+    ok: true,
+    storySave: found ? found.storySave : null
+  };
+}
+
+/**
+ * action = "saveStorySave"
+ * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填), storySave (ancient_dawn_story_save_v1 物件或 JSON 字串)
+ * 自動與既有雲端存檔合併永久解鎖 unlocks 與 endingsCleared，防止跨裝置或重置本週目誤清圖鑑
+ */
+function handleSaveStorySave_(params) {
+  const userIdParam = String(params.userId || "").trim();
+  const rawNickname = params.nickname != null ? String(params.nickname).trim() : "";
+  const pin = sanitizePin_(params.pin);
+
+  if (!userIdParam && !rawNickname) {
+    throw createError_("MISSING_USER", "必須提供 userId 或 nickname 才能儲存故事模式雲端存檔。");
+  }
+
+  const rawSave = params.storySave !== undefined
+    ? params.storySave
+    : (params.save !== undefined ? params.save : params.storyJson);
+
+  if (rawSave === undefined || rawSave === null || rawSave === "") {
+    throw createError_("INVALID_STORY_SAVE", "必須提供有效的 storySave 存檔物件。");
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const ss = getSpreadsheet_();
+    const sheets = ensureSheets_(ss);
+    const users = readAllUsers_(sheets.usersSheet);
+    const nowIso = new Date().toISOString();
+
+    const user = resolveAuthenticatedUser_(
+      sheets.usersSheet,
+      users,
+      userIdParam,
+      rawNickname,
+      pin,
+      true,
+      nowIso
+    );
+
+    const allSaves = readAllStorySaves_(sheets.storySavesSheet);
+    const matchingRows = [];
+    let existingSave = null;
+    for (let i = 0; i < allSaves.length; i++) {
+      if (allSaves[i].userId === user.userId) {
+        matchingRows.push(allSaves[i].rowIndex);
+        if (!existingSave && allSaves[i].storySave) {
+          existingSave = allSaves[i].storySave;
+        }
+      }
+    }
+
+    const normalized = normalizeStorySave_(rawSave, existingSave, nowIso);
+    const storyJson = JSON.stringify(normalized);
+    if (storyJson.length > MAX_STORY_JSON_LENGTH) {
+      throw createError_("INVALID_STORY_SAVE", "故事存檔內容超過允許上限（32KB）。");
+    }
+
+    const record = {
+      userId: user.userId,
+      nickname: user.nickname,
+      version: normalized.version,
+      ngPlus: normalized.ngPlus,
+      chapter: normalized.chapter,
+      whitePts: normalized.whitePts,
+      blackPts: normalized.blackPts,
+      storyJson: storyJson,
+      updatedAt: nowIso
+    };
+
+    if (matchingRows.length > 0) {
+      sheets.storySavesSheet
+        .getRange(matchingRows[0], 1, 1, STORY_SAVES_HEADERS.length)
+        .setValues([storySaveToRow_(record)]);
+      for (let d = matchingRows.length - 1; d >= 1; d--) {
+        sheets.storySavesSheet.deleteRow(matchingRows[d]);
+      }
+    } else {
+      sheets.storySavesSheet.appendRow(storySaveToRow_(record));
+    }
+
+    return {
+      ok: true,
+      storySave: normalized,
+      updatedAt: nowIso
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==================== 三模式計分與四分頁排行榜核心 ==================== */
+
+function calcMatchScore_(opts) {
+  if (opts.result !== "win") return 0;
+
+  const mode = opts.mode;
+  const myTurns = Math.max(0, Math.floor(toNumber_(opts.myTurns, 0)));
+
+  if (mode === "standard") {
+    const base = opts.difficulty === "hard" ? 40 : opts.difficulty === "normal" ? 25 : 15;
+    const speed = Math.max(0, 14 - myTurns) * 2;
+    const maxHp = opts.maxHp > 0 ? opts.maxHp : (HERO_MAX_HP[opts.playerHero] || 7);
+    const hpBonus = opts.hp >= maxHp / 2 ? 5 : 0;
+    return base + speed + hpBonus;
+  }
+
+  if (mode === "story") {
+    const isBoss = Boolean(opts.isBoss);
+    const base = isBoss ? 100 : 20;
+    const speed = isBoss ? Math.max(0, 16 - myTurns) * 3 : Math.max(0, 12 - myTurns) * 2;
+    const itemBonus = isBoss ? Math.max(0, Math.floor(toNumber_(opts.unusedItems, 0))) * 10 : 0;
+    const raw = base + speed + itemBonus;
+    return Math.round(opts.ngPlus ? raw * 1.5 : raw);
+  }
+
+  if (mode === "puzzle") {
+    return 50 + (opts.isPerfect ? 25 : 0);
+  }
+
+  return 0;
+}
+
+function buildLeaderboardBoards_(users, allMatches, storySaveMap) {
+  const statsByUid = {};
+
+  for (let i = 0; i < users.length; i++) {
+    const u = users[i];
+    statsByUid[u.userId] = {
+      user: u,
+      standardScore: 0,
+      standardHardWins: 0,
+      standardBestTurns: 0,
+      standardAchievedAt: "",
+      storyBestByStage: {},
+      storyEndings: {},
+      storyHardWins: 0,
+      storyBestTurns: 0,
+      storyAchievedAt: "",
+      puzzleBestByStage: {},
+      puzzleHardWins: 0,
+      puzzleBestTurns: 0,
+      puzzleAchievedAt: "",
+      overallHardWins: 0,
+      overallBestTurns: 0,
+      overallAchievedAt: ""
+    };
+
+    // 併入雲端故事存檔中的永久通關結局（支援雙結局 +100 加成）
+    const saveRow = storySaveMap[u.userId];
+    if (saveRow && saveRow.storySave && Array.isArray(saveRow.storySave.endingsCleared)) {
+      const ends = saveRow.storySave.endingsCleared;
+      for (let e = 0; e < ends.length; e++) {
+        const tag = String(ends[e] || "").trim().toLowerCase();
+        if (tag === "white" || tag === "black") {
+          statsByUid[u.userId].storyEndings[tag] = true;
+        }
+      }
+      if (statsByUid[u.userId].storyEndings.white && statsByUid[u.userId].storyEndings.black) {
+        const ts = saveRow.updatedAt || (saveRow.storySave && saveRow.storySave.updatedAt) || "";
+        if (ts) {
+          statsByUid[u.userId].storyAchievedAt = ts;
+        }
+      }
+    }
+  }
+
+  // 依時間順序掃描對戰紀錄，精確追蹤各分頁最佳分與首次達成時間
+  for (let i = 0; i < allMatches.length; i++) {
+    const m = allMatches[i];
+    const st = statsByUid[m.userId];
+    if (!st || m.result !== "win") continue;
+
+    const effTurns = m.myTurns > 0 ? m.myTurns : (m.turns > 0 ? m.turns : 0);
+    const isHard = m.difficulty === "hard";
+    const ts = m.timestamp || "";
+
+    if (isHard) st.overallHardWins += 1;
+    if (effTurns > 0 && (st.overallBestTurns === 0 || effTurns < st.overallBestTurns)) {
+      st.overallBestTurns = effTurns;
+    }
+
+    if (m.mode === "standard") {
+      if (isHard) st.standardHardWins += 1;
+      if (effTurns > 0 && (st.standardBestTurns === 0 || effTurns < st.standardBestTurns)) {
+        st.standardBestTurns = effTurns;
+      }
+      if (m.score > 0) {
+        st.standardScore += m.score;
+        if (ts) {
+          st.standardAchievedAt = ts;
+          st.overallAchievedAt = pickLaterIso_(st.overallAchievedAt, ts);
+        }
+      }
+    } else if (m.mode === "story") {
+      if (isHard) st.storyHardWins += 1;
+      if (effTurns > 0 && (st.storyBestTurns === 0 || effTurns < st.storyBestTurns)) {
+        st.storyBestTurns = effTurns;
+      }
+
+      const stageKey = extractStageKey_("story", m.stageInfo, m.aiHero);
+      const prevBest = st.storyBestByStage[stageKey] || 0;
+      if (m.score > prevBest) {
+        st.storyBestByStage[stageKey] = m.score;
+        if (ts) {
+          st.storyAchievedAt = ts;
+          st.overallAchievedAt = pickLaterIso_(st.overallAchievedAt, ts);
+        }
+      }
+
+      // 擊敗黑王 BOSS = 通關白王線結局；擊敗白王 BOSS = 通關黑王線結局
+      const hadBothBefore = Boolean(st.storyEndings.white && st.storyEndings.black);
+      if (stageKey === "boss_black" || m.aiHero === "boss_black_king") {
+        st.storyEndings.white = true;
+      }
+      if (stageKey === "boss_white" || m.aiHero === "boss_white_king") {
+        st.storyEndings.black = true;
+      }
+      if (hasBothEndingsTag_(m.stageInfo)) {
+        st.storyEndings.white = true;
+        st.storyEndings.black = true;
+      }
+      const hasBothNow = Boolean(st.storyEndings.white && st.storyEndings.black);
+      if (!hadBothBefore && hasBothNow && ts) {
+        st.storyAchievedAt = pickLaterIso_(st.storyAchievedAt, ts);
+        st.overallAchievedAt = pickLaterIso_(st.overallAchievedAt, ts);
+      }
+    } else if (m.mode === "puzzle") {
+      if (isHard) st.puzzleHardWins += 1;
+      if (effTurns > 0 && (st.puzzleBestTurns === 0 || effTurns < st.puzzleBestTurns)) {
+        st.puzzleBestTurns = effTurns;
+      }
+
+      const stageKey = extractStageKey_("puzzle", m.stageInfo, m.aiHero);
+      const prevBest = st.puzzleBestByStage[stageKey] || 0;
+      if (m.score > prevBest) {
+        st.puzzleBestByStage[stageKey] = m.score;
+        if (ts) {
+          st.puzzleAchievedAt = ts;
+          st.overallAchievedAt = pickLaterIso_(st.overallAchievedAt, ts);
+        }
+      }
+    }
+  }
+
+  const overallList = [];
+  const standardList = [];
+  const storyList = [];
+  const puzzleList = [];
+
+  for (let i = 0; i < users.length; i++) {
+    const u = users[i];
+    const st = statsByUid[u.userId];
+
+    let storyStageSum = 0;
+    Object.keys(st.storyBestByStage).forEach(function (k) {
+      storyStageSum += st.storyBestByStage[k];
+    });
+    const dualEndingBonus = (st.storyEndings.white && st.storyEndings.black) ? DUAL_ENDING_BONUS : 0;
+    const storyScore = storyStageSum + dualEndingBonus;
+
+    let puzzleScore = 0;
+    Object.keys(st.puzzleBestByStage).forEach(function (k) {
+      puzzleScore += st.puzzleBestByStage[k];
+    });
+
+    const standardScore = st.standardScore;
+    const totalScore = standardScore + storyScore + puzzleScore;
+
+    const overallAchievedAt = totalScore > 0
+      ? (pickLaterIso_(st.overallAchievedAt, st.storyAchievedAt) || u.createdAt)
+      : u.createdAt;
+
+    const baseFields = serializeUser_(u);
+    baseFields.totalScore = totalScore;
+    baseFields.standardScore = standardScore;
+    baseFields.storyScore = storyScore;
+    baseFields.puzzleScore = puzzleScore;
+    baseFields.dualEndingBonus = dualEndingBonus;
+
+    const overallEntry = Object.assign({}, baseFields, {
+      score: totalScore,
+      hardWins: st.overallHardWins,
+      bestTurns: st.overallBestTurns,
+      firstAchievedAt: overallAchievedAt
+    });
+    overallList.push(overallEntry);
+
+    if (standardScore > 0) {
+      standardList.push(Object.assign({}, baseFields, {
+        score: standardScore,
+        hardWins: st.standardHardWins,
+        bestTurns: st.standardBestTurns,
+        firstAchievedAt: st.standardAchievedAt || u.createdAt
+      }));
+    }
+
+    if (storyScore > 0) {
+      storyList.push(Object.assign({}, baseFields, {
+        score: storyScore,
+        hardWins: st.storyHardWins,
+        bestTurns: st.storyBestTurns,
+        firstAchievedAt: st.storyAchievedAt || u.createdAt
+      }));
+    }
+
+    if (puzzleScore > 0) {
+      puzzleList.push(Object.assign({}, baseFields, {
+        score: puzzleScore,
+        hardWins: st.puzzleHardWins,
+        bestTurns: st.puzzleBestTurns,
+        firstAchievedAt: st.puzzleAchievedAt || u.createdAt
+      }));
+    }
+  }
+
+  return {
+    overall: sortAndRankEntries_(overallList),
+    standard: sortAndRankEntries_(standardList),
+    story: sortAndRankEntries_(storyList),
+    puzzle: sortAndRankEntries_(puzzleList)
+  };
+}
+
+/**
+ * 排行榜排序規則：
+ * ① score 降冪 → ② hardWins 降冪 → ③ bestTurns 升冪（>0 優先）→ ④ firstAchievedAt 升冪
+ * （同為 0 分之舊紀錄追加 rating 降冪 → wins 降冪 → createdAt 升冪）
+ */
+function sortAndRankEntries_(entries) {
+  const sorted = entries.slice().sort(function (a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.hardWins !== a.hardWins) return b.hardWins - a.hardWins;
+
+    const aHasTurns = a.bestTurns > 0;
+    const bHasTurns = b.bestTurns > 0;
+    if (aHasTurns !== bHasTurns) return aHasTurns ? -1 : 1;
+    if (aHasTurns && bHasTurns && a.bestTurns !== b.bestTurns) {
+      return a.bestTurns - b.bestTurns;
+    }
+
+    const timeCmp = String(a.firstAchievedAt || "").localeCompare(String(b.firstAchievedAt || ""));
+    if (timeCmp !== 0) return timeCmp;
+
+    if (b.rating !== a.rating) return b.rating - a.rating;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+  });
+
+  for (let i = 0; i < sorted.length; i++) {
+    sorted[i].rank = i + 1;
+  }
+  return sorted;
+}
+
+function findRankInBoard_(board, userId) {
+  for (let i = 0; i < board.length; i++) {
+    if (board[i].userId === userId) return board[i].rank || (i + 1);
+  }
+  return board.length;
+}
+
+function findEntryInBoard_(board, userId) {
+  for (let i = 0; i < board.length; i++) {
+    if (board[i].userId === userId) return board[i];
+  }
+  return null;
+}
+
+function buildStageInfo_(params, mode, aiHero, chapter, isBoss, ngPlus, endingsCleared) {
+  let raw = String(params.stageInfo || "").replace(/[\r\n\t]+/g, " ").trim();
+
+  if (!raw) {
+    if (mode === "story") {
+      let base = "story";
+      if (isBoss || aiHero === "boss_black_king" || aiHero === "boss_white_king") {
+        base = aiHero === "boss_white_king" ? "boss_white" : "boss_black";
+      } else if (chapter >= 1 && chapter <= 5) {
+        base = "ch" + chapter;
+      }
+      raw = ngPlus ? (base + "|ng+") : base;
+    } else if (mode === "puzzle") {
+      raw = String(params.puzzleId || "p1").trim().toLowerCase() || "p1";
+    }
+  } else if (mode === "story" && ngPlus && raw.toLowerCase().indexOf("ng+") === -1) {
+    raw = raw + "|ng+";
+  }
+
+  if (mode === "story" &&
+      endingsCleared.indexOf("white") !== -1 &&
+      endingsCleared.indexOf("black") !== -1 &&
+      raw.indexOf("both_endings") === -1) {
+    raw = raw ? (raw + "|both_endings") : "story|both_endings";
+  }
+
+  return raw.slice(0, 64);
+}
+
+function extractStageKey_(mode, stageInfo, aiHero) {
+  const raw = String(stageInfo || "").trim().toLowerCase();
+  const base = raw ? raw.split(/[|/:]/)[0].trim() : "";
+
+  if (mode === "story") {
+    if (base === "boss_black_king" || base === "boss_black" || base === "ch6_white") return "boss_black";
+    if (base === "boss_white_king" || base === "boss_white" || base === "ch6_black") return "boss_white";
+    if (/^ch[1-5]$/.test(base)) return base;
+    if (aiHero === "boss_black_king") return "boss_black";
+    if (aiHero === "boss_white_king") return "boss_white";
+    return base || "story_stage";
+  }
+
+  if (mode === "puzzle") {
+    return base || "p1";
+  }
+
+  return base;
+}
+
+function hasBothEndingsTag_(stageInfo) {
+  const s = String(stageInfo || "").toLowerCase();
+  return s.indexOf("both_endings") !== -1;
+}
+
+function pickLaterIso_(a, b) {
+  if (!a) return b || "";
+  if (!b) return a || "";
+  return String(a) >= String(b) ? a : b;
 }
 
 /* ==================== 資料讀取與轉換輔助函式 ==================== */
@@ -853,6 +1486,10 @@ function readAllMatches_(sheet) {
     const matchId = String(row[0] || "").trim();
     if (!matchId) continue;
 
+    const rawScore = row[15];
+    const rawMyTurns = row[16];
+    const rawStageInfo = row[17];
+
     list.push({
       matchId: matchId,
       timestamp: formatCellDate_(row[1]),
@@ -868,7 +1505,14 @@ function readAllMatches_(sheet) {
       aiHp: Math.floor(toNumber_(row[11], 0)),
       firstPlayer: String(row[12] || "player").trim(),
       deckName: String(row[13] || "").trim(),
-      ratingDelta: Math.floor(toNumber_(row[14], 0))
+      ratingDelta: Math.floor(toNumber_(row[14], 0)),
+      score: (rawScore === "" || rawScore === null || rawScore === undefined)
+        ? 0
+        : Math.max(0, Math.floor(toNumber_(rawScore, 0))),
+      myTurns: (rawMyTurns === "" || rawMyTurns === null || rawMyTurns === undefined)
+        ? 0
+        : Math.max(0, Math.floor(toNumber_(rawMyTurns, 0))),
+      stageInfo: String(rawStageInfo || "").trim()
     });
   }
 
@@ -916,6 +1560,130 @@ function readAllDecks_(sheet) {
   }
 
   return list;
+}
+
+function readAllStorySaves_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+
+  const values = sheet.getRange(2, 1, lastRow - 1, STORY_SAVES_HEADERS.length).getValues();
+  const list = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const userId = String(row[0] || "").trim();
+    if (!userId) continue;
+
+    let parsedSave = null;
+    const rawJson = String(row[7] || "").trim();
+    if (rawJson) {
+      try {
+        const obj = JSON.parse(rawJson);
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+          parsedSave = obj;
+        }
+      } catch (e) {
+        parsedSave = null;
+      }
+    }
+
+    list.push({
+      rowIndex: i + 2,
+      userId: userId,
+      nickname: String(row[1] || "").trim(),
+      version: Math.max(1, Math.floor(toNumber_(row[2], 1))),
+      ngPlus: toBoolean_(row[3]),
+      chapter: Math.max(0, Math.floor(toNumber_(row[4], 0))),
+      whitePts: Math.max(0, Math.floor(toNumber_(row[5], 0))),
+      blackPts: Math.max(0, Math.floor(toNumber_(row[6], 0))),
+      storySave: parsedSave,
+      updatedAt: formatCellDate_(row[8])
+    });
+  }
+
+  return list;
+}
+
+function buildStorySaveMap_(rows) {
+  const map = {};
+  for (let i = 0; i < rows.length; i++) {
+    map[rows[i].userId] = rows[i];
+  }
+  return map;
+}
+
+function findStorySaveByUserId_(rows, userId) {
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].userId === userId) return rows[i];
+  }
+  return null;
+}
+
+function normalizeStorySave_(rawInput, existingSave, nowIso) {
+  let obj = rawInput;
+  if (typeof obj === "string") {
+    try {
+      obj = JSON.parse(obj);
+    } catch (e) {
+      throw createError_("INVALID_STORY_SAVE", "storySave 必須為有效的 JSON 物件。");
+    }
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    throw createError_("INVALID_STORY_SAVE", "storySave 必須為物件格式。");
+  }
+
+  const base = Object.assign({}, obj);
+  const prevUnlocks = (existingSave && existingSave.unlocks && typeof existingSave.unlocks === "object")
+    ? existingSave.unlocks
+    : {};
+  const nextUnlocks = (obj.unlocks && typeof obj.unlocks === "object") ? obj.unlocks : {};
+
+  // 永久解鎖採聯集合併，防止跨裝置或重置本週目時遺失已解鎖英雄／卡牌
+  const mergedUnlocks = Object.assign({}, prevUnlocks, nextUnlocks, {
+    sera: Boolean(prevUnlocks.sera || nextUnlocks.sera),
+    ash_archer: Boolean(prevUnlocks.ash_archer || nextUnlocks.ash_archer),
+    white_king: Boolean(prevUnlocks.white_king || nextUnlocks.white_king),
+    black_king: Boolean(prevUnlocks.black_king || nextUnlocks.black_king)
+  });
+
+  // 永久通關結局採聯集合併
+  const prevEndings = normalizeEndingsArray_(existingSave ? existingSave.endingsCleared : []);
+  const nextEndings = normalizeEndingsArray_(obj.endingsCleared);
+  const mergedEndings = prevEndings.slice();
+  for (let i = 0; i < nextEndings.length; i++) {
+    if (mergedEndings.indexOf(nextEndings[i]) === -1) {
+      mergedEndings.push(nextEndings[i]);
+    }
+  }
+
+  base.version = Math.max(1, Math.floor(toNumber_(obj.version, 1)));
+  base.ngPlus = toBoolean_(obj.ngPlus);
+  base.chapter = Math.max(0, Math.floor(toNumber_(obj.chapter, 0)));
+  base.whitePts = Math.max(0, Math.floor(toNumber_(obj.whitePts, 0)));
+  base.blackPts = Math.max(0, Math.floor(toNumber_(obj.blackPts, 0)));
+  base.lostMemories = normalizeStringArray_(obj.lostMemories, 32);
+  base.backpackItemIds = normalizeStringArray_(obj.backpackItemIds, 32);
+  base.tutorialEnabled = obj.tutorialEnabled === undefined ? true : toBoolean_(obj.tutorialEnabled);
+  base.tutorialSeenSteps = normalizeIntArray_(obj.tutorialSeenSteps, 32);
+  base.unlocks = mergedUnlocks;
+  base.endingsCleared = mergedEndings;
+  base.updatedAt = nowIso;
+
+  return base;
+}
+
+function storySaveToRow_(s) {
+  return [
+    safeSheetText_(s.userId),
+    safeSheetText_(s.nickname),
+    s.version,
+    Boolean(s.ngPlus),
+    s.chapter,
+    s.whitePts,
+    s.blackPts,
+    s.storyJson,
+    s.updatedAt
+  ];
 }
 
 function getUserDecks_(decksSheet, userId) {
@@ -1000,7 +1768,10 @@ function matchToRow_(m) {
     m.aiHp,
     m.firstPlayer,
     safeSheetText_(m.deckName),
-    m.ratingDelta
+    m.ratingDelta,
+    m.score,
+    m.myTurns,
+    safeSheetText_(m.stageInfo || "")
   ];
 }
 
@@ -1023,29 +1794,10 @@ function serializeUser_(u) {
   };
 }
 
-function sortUsersForLeaderboard_(users) {
-  return users.slice().sort(function (a, b) {
-    if (b.rating !== a.rating) return b.rating - a.rating;
-    if (b.wins !== a.wins) return b.wins - a.wins;
-    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-    if (b.totalGames !== a.totalGames) return b.totalGames - a.totalGames;
-    return String(a.createdAt).localeCompare(String(b.createdAt));
-  });
-}
-
-function computeUserRank_(users, userId) {
-  const sorted = sortUsersForLeaderboard_(users);
-  for (let i = 0; i < sorted.length; i++) {
-    if (sorted[i].userId === userId) return i + 1;
-  }
-  return sorted.length;
-}
-
 function computeFavoriteHero_(matchesSheet, userId, latestHero) {
   const lastRow = matchesSheet.getLastRow();
   if (lastRow <= 1) return latestHero || "";
 
-  // 僅讀取 userId (欄3) 與 playerHero (欄7) 以減少記憶體開銷
   const uidCol = matchesSheet.getRange(2, 3, lastRow - 1, 1).getValues();
   const heroCol = matchesSheet.getRange(2, 7, lastRow - 1, 1).getValues();
 
@@ -1186,19 +1938,24 @@ function validateDeckCards_(rawCards) {
 
     if (isUnit) {
       units += 1;
-      if (counts[id] > 4) {
-        throw createError_("INVALID_DECK", "超過單卡上限（兵種最多 4 張）：" + id);
+      const unitLimit = UNIT_MAX_COPIES[id] != null ? UNIT_MAX_COPIES[id] : 4;
+      if (counts[id] > unitLimit) {
+        throw createError_("INVALID_DECK", "超過單卡上限（" + id + " 最多 " + unitLimit + " 張）：" + id);
       }
     } else {
       spells += 1;
-      const limit = SINGLE_COPY_SPELLS.indexOf(id) !== -1 ? 1 : 3;
-      if (counts[id] > limit) {
+      const spellLimit = SINGLE_COPY_SPELLS.indexOf(id) !== -1 ? 1 : 3;
+      if (counts[id] > spellLimit) {
         throw createError_(
           "INVALID_DECK",
-          "超過單卡上限（" + (limit === 1 ? "特殊魔法限 1 張" : "一般魔法最多 3 張") + "）：" + id
+          "超過單卡上限（" + (spellLimit === 1 ? "特殊魔法限 1 張" : "一般魔法最多 3 張") + "）：" + id
         );
       }
     }
+  }
+
+  if ((counts.white_king || 0) > 0 && (counts.black_king || 0) > 0) {
+    throw createError_("KING_CONFLICT", "同一副牌組不可同時放入「白王・自由曙光」與「黑王・絕對王座」。");
   }
 
   if (units < 10) {
@@ -1215,7 +1972,7 @@ function normalizeMode_(raw) {
   const val = String(raw == null ? "standard" : raw).trim().toLowerCase();
   if (!val) return "standard";
   if (VALID_MODES.indexOf(val) === -1) {
-    throw createError_("INVALID_MODE", "不支援的遊戲模式：" + val + "（僅接受 standard / puzzle）");
+    throw createError_("INVALID_MODE", "不支援的遊戲模式：" + val + "（僅接受 standard / story / puzzle）");
   }
   return val;
 }
@@ -1234,7 +1991,7 @@ function normalizeHero_(raw, fieldName) {
   if (VALID_HEROES.indexOf(val) === -1) {
     throw createError_(
       "INVALID_HERO",
-      fieldName + " 必須為有效主將 ID（leo / glen / brown / eileen / vera），收到：" + (val || "(空白)")
+      fieldName + " 必須為有效主將 ID（leo / glen / brown / eileen / vera / sera / traveler / boss_black_king / boss_white_king），收到：" + (val || "(空白)")
     );
   }
   return val;
@@ -1254,6 +2011,54 @@ function normalizeFirstPlayer_(raw) {
   const val = String(raw == null ? "player" : raw).trim().toLowerCase();
   if (val === "ai" || val === "enemy") return "ai";
   return "player";
+}
+
+function normalizeEndingsArray_(raw) {
+  let arr = raw;
+  if (typeof arr === "string" && arr.trim()) {
+    try {
+      arr = JSON.parse(arr);
+    } catch (e) {
+      arr = arr.split(",");
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const v = String(arr[i] || "").trim().toLowerCase();
+    if (!v) continue;
+    if (out.indexOf(v) === -1) out.push(v);
+  }
+  return out;
+}
+
+function normalizeStringArray_(raw, maxLen) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (let i = 0; i < raw.length && out.length < maxLen; i++) {
+    const s = String(raw[i] == null ? "" : raw[i]).trim();
+    if (s && out.indexOf(s) === -1) out.push(s.slice(0, 64));
+  }
+  return out;
+}
+
+function normalizeIntArray_(raw, maxLen) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (let i = 0; i < raw.length && out.length < maxLen; i++) {
+    const n = Math.floor(toNumber_(raw[i], NaN));
+    if (!isNaN(n) && out.indexOf(n) === -1) out.push(n);
+  }
+  return out;
+}
+
+function toBoolean_(val) {
+  if (val === true || val === 1) return true;
+  if (typeof val === "string") {
+    const s = val.trim().toLowerCase();
+    return s === "true" || s === "1" || s === "yes";
+  }
+  return false;
 }
 
 function hashPin_(pin) {

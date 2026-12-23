@@ -1,24 +1,30 @@
 /**
  * Ancient Dawn: Two Kings｜上古曙光 v0.6
- * Google Apps Script Cloud Chronicle Backend (Code.gs)
+ * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.1.0
  *
- * 綁定試算表：Ancient Dawn: Two Kings｜玩家戰績與排行榜
- * 試算表 ID：1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI
+ * 綁定試算表：AD_game（若於副本中執行則自動使用當前綁定的試算表）
+ * 預設後備試算表 ID：1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM
  *
  * 支援端點（GET / POST，POST 建議使用 Content-Type: text/plain;charset=utf-8 以避開 CORS preflight）：
- *   - action = "ping"        : 檢查後台連線、試算表資訊與玩家／對戰數量
- *   - action = "login"       : 騎士登入或建立新帳號（支援選填 PIN 碼 SHA-256 保護）
+ *   - action = "ping"        : 檢查後台連線、功能標記（features: ["decks_v1"]）、試算表資訊與統計數
+ *   - action = "login"       : 騎士登入或建立新帳號（支援選填 PIN 碼 SHA-256 保護），同步回傳雲端牌組清單
  *   - action = "recordMatch" : 寫入對戰紀錄並自動更新玩家勝率、連勝、常用主將與積分（含 ScriptLock 防併發）
  *   - action = "leaderboard" : 取得王國排行榜與最新 20 場對戰紀錄
  *   - action = "userHistory" : 取得指定玩家的最新戰績與個人對戰歷史
+ *   - action = "getDecks"    : 取得指定玩家的雲端自訂牌組（最多 3 組，按 slot 1..3 排序）
+ *   - action = "saveDeck"    : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（含完整規則驗證與 ScriptLock）
+ *   - action = "deleteDeck"  : 刪除指定槽位（1..3）的雲端牌組（含 ScriptLock）
  */
 
-const SPREADSHEET_ID = "1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI";
+const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const API_VERSION = "1.0.0";
+const VERSION = "1.1.0";
+const API_VERSION = VERSION;
+const FEATURES = ["decks_v1"];
 
 const USERS_SHEET_NAME = "Users";
 const MATCHES_SHEET_NAME = "Matches";
+const DECKS_SHEET_NAME = "Decks";
 
 const USERS_HEADERS = [
   "userId",
@@ -55,10 +61,31 @@ const MATCHES_HEADERS = [
   "ratingDelta"
 ];
 
+const DECKS_HEADERS = [
+  "deckKey",
+  "userId",
+  "nickname",
+  "slot",
+  "name",
+  "heroId",
+  "cardsJson",
+  "updatedAt"
+];
+
 const VALID_HEROES = ["leo", "glen", "brown", "eileen", "vera"];
 const VALID_DIFFICULTIES = ["easy", "normal", "hard"];
 const VALID_MODES = ["standard", "puzzle"];
 const VALID_RESULTS = ["win", "loss", "draw"];
+
+const UNIT_IDS = ["sword", "shield", "white", "hammer", "black"];
+const SPELL_IDS = [
+  "bless", "heal", "guard", "fireball", "charge", "retreat",
+  "swap", "purify", "trap", "revive", "prayer", "roar",
+  "shield_to_atk", "judgment_bell", "class_change",
+  "last_stand", "underdog", "death_ward"
+];
+const SINGLE_COPY_SPELLS = ["judgment_bell", "last_stand", "death_ward"];
+const MAX_DECK_SLOTS = 3;
 
 const STARTING_RATING = 1000;
 const RATING_FLOOR = 100;
@@ -114,6 +141,12 @@ function handleRequest_(params) {
       return jsonOutput_(handleLeaderboard_(params));
     case "userHistory":
       return jsonOutput_(handleUserHistory_(params));
+    case "getDecks":
+      return jsonOutput_(handleGetDecks_(params));
+    case "saveDeck":
+      return jsonOutput_(handleSaveDeck_(params));
+    case "deleteDeck":
+      return jsonOutput_(handleDeleteDeck_(params));
     default:
       throw createError_("UNKNOWN_ACTION", "不支援的 action：" + (action || "(空白)"));
   }
@@ -136,7 +169,6 @@ function parsePostPayload_(e) {
           });
         }
       } catch (parseErr) {
-        // 若非 JSON（例如 x-www-form-urlencoded），保留 e.parameter 並於缺少 action 時回報格式錯誤
         if (!merged.action) {
           throw createError_("INVALID_JSON", "POST 內容必須為有效的 JSON 格式。");
         }
@@ -170,7 +202,7 @@ function getSpreadsheet_() {
 }
 
 /**
- * 確保 Users 與 Matches 工作表與標題列存在（即使複製範本後首次執行也能自動初始化）
+ * 確保 Users、Matches 與 Decks 工作表與標題列存在（即使複製範本後首次執行也能自動初始化）
  */
 function ensureSheets_(ss) {
   const usersSheet = ensureSingleSheet_(ss, USERS_SHEET_NAME, USERS_HEADERS, [
@@ -179,8 +211,15 @@ function ensureSheets_(ss) {
   const matchesSheet = ensureSingleSheet_(ss, MATCHES_SHEET_NAME, MATCHES_HEADERS, [
     160, 175, 140, 145, 95, 95, 105, 105, 85, 75, 85, 85, 100, 165, 100
   ]);
+  const decksSheet = ensureSingleSheet_(ss, DECKS_SHEET_NAME, DECKS_HEADERS, [
+    165, 140, 150, 70, 190, 100, 420, 175
+  ]);
 
-  return { usersSheet: usersSheet, matchesSheet: matchesSheet };
+  return {
+    usersSheet: usersSheet,
+    matchesSheet: matchesSheet,
+    decksSheet: decksSheet
+  };
 }
 
 function ensureSingleSheet_(ss, sheetName, headers, colWidths) {
@@ -226,6 +265,8 @@ function setupSheets() {
   ensureSheets_(ss);
   return {
     ok: true,
+    version: VERSION,
+    features: FEATURES.slice(),
     sheetId: ss.getId(),
     sheetName: ss.getName(),
     sheetUrl: buildSheetUrls_(ss).sheetUrl
@@ -243,13 +284,15 @@ function handlePing_() {
   return {
     ok: true,
     service: SERVICE_NAME,
-    version: API_VERSION,
+    version: VERSION,
+    features: FEATURES.slice(),
     sheetId: ss.getId(),
     sheetName: ss.getName(),
     sheetUrl: urls.sheetUrl,
     copyUrl: urls.copyUrl,
     userCount: Math.max(0, sheets.usersSheet.getLastRow() - 1),
     matchCount: Math.max(0, sheets.matchesSheet.getLastRow() - 1),
+    deckCount: Math.max(0, sheets.decksSheet.getLastRow() - 1),
     serverTime: new Date().toISOString()
   };
 }
@@ -257,6 +300,7 @@ function handlePing_() {
 /**
  * action = "login"
  * 參數：nickname (必填，1-20字元), pin (選填，最多20字元)
+ * 回傳包含使用者的雲端牌組清單 decks（最多 3 組）
  */
 function handleLogin_(params) {
   const nickname = sanitizeNickname_(params.nickname);
@@ -273,24 +317,21 @@ function handleLogin_(params) {
     const nowIso = new Date().toISOString();
 
     if (existing) {
-      if (existing.pinHash) {
-        if (!pin) {
-          throw createError_("PIN_REQUIRED", "此騎士名稱已設定 PIN 碼，請輸入 PIN 碼登入。");
-        }
-        if (hashPin_(pin) !== existing.pinHash) {
-          throw createError_("INVALID_PIN", "PIN 碼不正確，請重新確認。");
-        }
-      }
+      verifyUserPin_(existing, pin, "此騎士名稱已設定 PIN 碼，請輸入 PIN 碼登入。", "PIN 碼不正確，請重新確認。");
 
       existing.lastLogin = nowIso;
       sheets.usersSheet.getRange(existing.rowIndex, 5).setValue(nowIso);
 
       const rank = computeUserRank_(users, existing.userId);
+      const decks = getUserDecks_(sheets.decksSheet, existing.userId);
+
       return {
         ok: true,
         isNew: false,
         user: serializeUser_(existing),
-        rank: rank
+        rank: rank,
+        maxSlots: MAX_DECK_SLOTS,
+        decks: decks
       };
     }
 
@@ -320,7 +361,9 @@ function handleLogin_(params) {
       ok: true,
       isNew: true,
       user: serializeUser_(newUser),
-      rank: rank
+      rank: rank,
+      maxSlots: MAX_DECK_SLOTS,
+      decks: []
     };
   } finally {
     lock.releaseLock();
@@ -363,49 +406,15 @@ function handleRecordMatch_(params) {
     const nowDate = new Date();
     const nowIso = nowDate.toISOString();
 
-    let user = null;
-    if (userIdParam) {
-      user = findUserById_(users, userIdParam);
-    }
-    if (!user && rawNickname) {
-      const cleanNick = sanitizeNickname_(rawNickname);
-      user = findUserByNickname_(users, cleanNick);
-    }
-
-    if (user) {
-      if (user.pinHash) {
-        if (!pin) {
-          throw createError_("PIN_REQUIRED", "此騎士帳號受 PIN 碼保護，請提供正確 PIN 碼。");
-        }
-        if (hashPin_(pin) !== user.pinHash) {
-          throw createError_("INVALID_PIN", "PIN 碼驗證失敗，無法寫入該騎士的對戰紀錄。");
-        }
-      }
-    } else {
-      if (!rawNickname) {
-        throw createError_("USER_NOT_FOUND", "找不到對應的玩家帳號：" + userIdParam);
-      }
-      const cleanNick = sanitizeNickname_(rawNickname);
-      user = {
-        rowIndex: sheets.usersSheet.getLastRow() + 1,
-        userId: generateUserId_(),
-        nickname: cleanNick,
-        pinHash: pin ? hashPin_(pin) : "",
-        createdAt: nowIso,
-        lastLogin: nowIso,
-        totalGames: 0,
-        wins: 0,
-        losses: 0,
-        draws: 0,
-        winRate: 0,
-        favHero: "",
-        currentStreak: 0,
-        bestStreak: 0,
-        rating: STARTING_RATING
-      };
-      sheets.usersSheet.appendRow(userToRow_(user));
-      users.push(user);
-    }
+    const user = resolveAuthenticatedUser_(
+      sheets.usersSheet,
+      users,
+      userIdParam,
+      rawNickname,
+      pin,
+      true,
+      nowIso
+    );
 
     const ratingDelta = calculateRatingDelta_(mode, difficulty, result);
     const matchId = generateMatchId_(nowDate);
@@ -507,7 +516,6 @@ function handleLeaderboard_(params) {
     updatedAt: new Date().toISOString()
   };
 
-  // 若呼叫端附帶 userId 或 nickname，同步回傳該玩家的最新 20 場紀錄
   const filterUid = String(params.userId || "").trim();
   const filterNick = String(params.nickname || "").trim().toLowerCase();
   if (filterUid || filterNick) {
@@ -565,7 +573,238 @@ function handleUserHistory_(params) {
   };
 }
 
+/**
+ * action = "getDecks"
+ * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填)
+ */
+function handleGetDecks_(params) {
+  const userIdParam = String(params.userId || "").trim();
+  const rawNickname = params.nickname != null ? String(params.nickname).trim() : "";
+  const pin = sanitizePin_(params.pin);
+
+  if (!userIdParam && !rawNickname) {
+    throw createError_("MISSING_USER", "必須提供 userId 或 nickname 才能讀取雲端牌組。");
+  }
+
+  const ss = getSpreadsheet_();
+  const sheets = ensureSheets_(ss);
+  const users = readAllUsers_(sheets.usersSheet);
+
+  const user = resolveAuthenticatedUser_(
+    sheets.usersSheet,
+    users,
+    userIdParam,
+    rawNickname,
+    pin,
+    false,
+    null
+  );
+
+  const decks = getUserDecks_(sheets.decksSheet, user.userId);
+  return {
+    ok: true,
+    maxSlots: MAX_DECK_SLOTS,
+    decks: decks
+  };
+}
+
+/**
+ * action = "saveDeck"
+ * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填), slot (1|2|3), name (1-24字元), heroId, cards (20張合法卡ID)
+ */
+function handleSaveDeck_(params) {
+  const userIdParam = String(params.userId || "").trim();
+  const rawNickname = params.nickname != null ? String(params.nickname).trim() : "";
+  const pin = sanitizePin_(params.pin);
+
+  if (!userIdParam && !rawNickname) {
+    throw createError_("MISSING_USER", "必須提供 userId 或 nickname 才能儲存雲端牌組。");
+  }
+
+  const slot = normalizeDeckSlot_(params.slot);
+  const name = sanitizeCustomDeckName_(params.name);
+  const heroId = normalizeHero_(params.heroId, "heroId");
+  const cards = validateDeckCards_(params.cards);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const ss = getSpreadsheet_();
+    const sheets = ensureSheets_(ss);
+    const users = readAllUsers_(sheets.usersSheet);
+    const nowIso = new Date().toISOString();
+
+    const user = resolveAuthenticatedUser_(
+      sheets.usersSheet,
+      users,
+      userIdParam,
+      rawNickname,
+      pin,
+      true,
+      nowIso
+    );
+
+    const deckKey = buildDeckKey_(user.userId, slot);
+    const allDecks = readAllDecks_(sheets.decksSheet);
+
+    const record = {
+      deckKey: deckKey,
+      userId: user.userId,
+      nickname: user.nickname,
+      slot: slot,
+      name: name,
+      heroId: heroId,
+      cards: cards,
+      cardsJson: JSON.stringify(cards),
+      updatedAt: nowIso
+    };
+
+    // 若已存在同 deckKey，原地更新（並清除任何重複殘留列）
+    const matchingRows = [];
+    for (let i = 0; i < allDecks.length; i++) {
+      if (allDecks[i].deckKey === deckKey) {
+        matchingRows.push(allDecks[i].rowIndex);
+      }
+    }
+
+    if (matchingRows.length > 0) {
+      sheets.decksSheet
+        .getRange(matchingRows[0], 1, 1, DECKS_HEADERS.length)
+        .setValues([deckToRow_(record)]);
+      for (let d = matchingRows.length - 1; d >= 1; d--) {
+        sheets.decksSheet.deleteRow(matchingRows[d]);
+      }
+    } else {
+      sheets.decksSheet.appendRow(deckToRow_(record));
+    }
+
+    const decks = getUserDecks_(sheets.decksSheet, user.userId);
+    return {
+      ok: true,
+      maxSlots: MAX_DECK_SLOTS,
+      savedSlot: slot,
+      decks: decks
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * action = "deleteDeck"
+ * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填), slot (1|2|3)
+ */
+function handleDeleteDeck_(params) {
+  const userIdParam = String(params.userId || "").trim();
+  const rawNickname = params.nickname != null ? String(params.nickname).trim() : "";
+  const pin = sanitizePin_(params.pin);
+
+  if (!userIdParam && !rawNickname) {
+    throw createError_("MISSING_USER", "必須提供 userId 或 nickname 才能刪除雲端牌組。");
+  }
+
+  const slot = normalizeDeckSlot_(params.slot);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const ss = getSpreadsheet_();
+    const sheets = ensureSheets_(ss);
+    const users = readAllUsers_(sheets.usersSheet);
+
+    const user = resolveAuthenticatedUser_(
+      sheets.usersSheet,
+      users,
+      userIdParam,
+      rawNickname,
+      pin,
+      false,
+      null
+    );
+
+    const deckKey = buildDeckKey_(user.userId, slot);
+    const allDecks = readAllDecks_(sheets.decksSheet);
+
+    // 由下往上刪除，確保列號不位移
+    for (let i = allDecks.length - 1; i >= 0; i--) {
+      if (allDecks[i].deckKey === deckKey) {
+        sheets.decksSheet.deleteRow(allDecks[i].rowIndex);
+      }
+    }
+
+    const decks = getUserDecks_(sheets.decksSheet, user.userId);
+    return {
+      ok: true,
+      maxSlots: MAX_DECK_SLOTS,
+      deletedSlot: slot,
+      decks: decks
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ==================== 資料讀取與轉換輔助函式 ==================== */
+
+function resolveAuthenticatedUser_(usersSheet, users, userIdParam, rawNickname, pin, autoCreate, nowIso) {
+  let user = null;
+  if (userIdParam) {
+    user = findUserById_(users, userIdParam);
+  }
+  if (!user && rawNickname) {
+    const cleanNick = sanitizeNickname_(rawNickname);
+    user = findUserByNickname_(users, cleanNick);
+  }
+
+  if (user) {
+    verifyUserPin_(
+      user,
+      pin,
+      "此騎士帳號受 PIN 碼保護，請提供正確 PIN 碼。",
+      "PIN 碼驗證失敗，無權操作此騎士帳號。"
+    );
+    return user;
+  }
+
+  if (!autoCreate || !rawNickname) {
+    throw createError_("USER_NOT_FOUND", "找不到對應的玩家帳號：" + (userIdParam || rawNickname));
+  }
+
+  const cleanNick = sanitizeNickname_(rawNickname);
+  const stamp = nowIso || new Date().toISOString();
+  const created = {
+    rowIndex: usersSheet.getLastRow() + 1,
+    userId: generateUserId_(),
+    nickname: cleanNick,
+    pinHash: pin ? hashPin_(pin) : "",
+    createdAt: stamp,
+    lastLogin: stamp,
+    totalGames: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    winRate: 0,
+    favHero: "",
+    currentStreak: 0,
+    bestStreak: 0,
+    rating: STARTING_RATING
+  };
+  usersSheet.appendRow(userToRow_(created));
+  users.push(created);
+  return created;
+}
+
+function verifyUserPin_(user, pin, requiredMsg, invalidMsg) {
+  if (!user.pinHash) return;
+  if (!pin) {
+    throw createError_("PIN_REQUIRED", requiredMsg);
+  }
+  if (hashPin_(pin) !== user.pinHash) {
+    throw createError_("INVALID_PIN", invalidMsg);
+  }
+}
 
 function readAllUsers_(sheet) {
   const lastRow = sheet.getLastRow();
@@ -634,6 +873,96 @@ function readAllMatches_(sheet) {
   }
 
   return list;
+}
+
+function readAllDecks_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+
+  const values = sheet.getRange(2, 1, lastRow - 1, DECKS_HEADERS.length).getValues();
+  const list = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const deckKey = String(row[0] || "").trim();
+    const userId = String(row[1] || "").trim();
+    if (!deckKey && !userId) continue;
+
+    let cards = [];
+    const cardsJson = String(row[6] || "").trim();
+    if (cardsJson) {
+      try {
+        const parsed = JSON.parse(cardsJson);
+        if (Array.isArray(parsed)) {
+          cards = parsed.map(function (id) { return String(id || "").trim(); });
+        }
+      } catch (e) {
+        cards = [];
+      }
+    }
+
+    const slot = Math.floor(toNumber_(row[3], 0));
+    list.push({
+      rowIndex: i + 2,
+      deckKey: deckKey || buildDeckKey_(userId, slot),
+      userId: userId,
+      nickname: String(row[2] || "").trim(),
+      slot: slot,
+      name: String(row[4] || "").trim(),
+      heroId: String(row[5] || "leo").trim(),
+      cards: cards,
+      updatedAt: formatCellDate_(row[7])
+    });
+  }
+
+  return list;
+}
+
+function getUserDecks_(decksSheet, userId) {
+  const allDecks = readAllDecks_(decksSheet);
+  const bySlot = {};
+
+  for (let i = 0; i < allDecks.length; i++) {
+    const d = allDecks[i];
+    if (d.userId !== userId) continue;
+    if (d.slot < 1 || d.slot > MAX_DECK_SLOTS) continue;
+    bySlot[d.slot] = serializeDeck_(d);
+  }
+
+  const result = [];
+  for (let s = 1; s <= MAX_DECK_SLOTS; s++) {
+    if (bySlot[s]) {
+      result.push(bySlot[s]);
+    }
+  }
+  return result;
+}
+
+function serializeDeck_(d) {
+  return {
+    slot: d.slot,
+    name: d.name,
+    heroId: d.heroId,
+    cards: Array.isArray(d.cards) ? d.cards.slice() : [],
+    updatedAt: d.updatedAt
+  };
+}
+
+function deckToRow_(d) {
+  return [
+    safeSheetText_(d.deckKey),
+    safeSheetText_(d.userId),
+    safeSheetText_(d.nickname),
+    d.slot,
+    safeSheetText_(d.name),
+    d.heroId,
+    d.cardsJson || JSON.stringify(d.cards || []),
+    d.updatedAt
+  ];
+}
+
+function buildDeckKey_(userId, slot) {
+  return userId + "#" + slot;
 }
 
 function userToRow_(u) {
@@ -795,6 +1124,91 @@ function sanitizeDeckName_(raw) {
     .trim();
   if (!clean) return "標準牌組";
   return clean.slice(0, 40);
+}
+
+function sanitizeCustomDeckName_(raw) {
+  const clean = String(raw == null ? "" : raw)
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (clean.length < 1 || clean.length > 24) {
+    throw createError_("INVALID_DECK_NAME", "牌組名稱長度必須為 1 至 24 個字元。");
+  }
+  return clean;
+}
+
+function normalizeDeckSlot_(raw) {
+  if (raw === null || raw === undefined || raw === "") {
+    throw createError_("INVALID_SLOT", "牌組槽位 slot 必須為 1、2 或 3。");
+  }
+  const n = Number(raw);
+  if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > MAX_DECK_SLOTS) {
+    throw createError_("INVALID_SLOT", "牌組槽位 slot 必須為 1、2 或 3，收到：" + String(raw));
+  }
+  return n;
+}
+
+function validateDeckCards_(rawCards) {
+  let cards = rawCards;
+  if (typeof cards === "string") {
+    try {
+      cards = JSON.parse(cards);
+    } catch (e) {
+      throw createError_("INVALID_DECK", "cards 必須為包含 20 張卡牌 ID 的陣列。");
+    }
+  }
+
+  if (!Array.isArray(cards)) {
+    throw createError_("INVALID_DECK", "cards 必須為包含 20 張卡牌 ID 的陣列。");
+  }
+
+  if (cards.length !== 20) {
+    throw createError_("INVALID_DECK", "牌組必須剛好為 20 張卡牌（目前 " + cards.length + " 張）。");
+  }
+
+  const normalized = [];
+  const counts = {};
+  let units = 0;
+  let spells = 0;
+
+  for (let i = 0; i < cards.length; i++) {
+    const id = String(cards[i] == null ? "" : cards[i]).trim();
+    const isUnit = UNIT_IDS.indexOf(id) !== -1;
+    const isSpell = !isUnit && SPELL_IDS.indexOf(id) !== -1;
+
+    if (!isUnit && !isSpell) {
+      throw createError_("INVALID_DECK", "牌組包含無效或不可編入的卡牌 ID：" + (id || "(空白)"));
+    }
+
+    normalized.push(id);
+    counts[id] = (counts[id] || 0) + 1;
+
+    if (isUnit) {
+      units += 1;
+      if (counts[id] > 4) {
+        throw createError_("INVALID_DECK", "超過單卡上限（兵種最多 4 張）：" + id);
+      }
+    } else {
+      spells += 1;
+      const limit = SINGLE_COPY_SPELLS.indexOf(id) !== -1 ? 1 : 3;
+      if (counts[id] > limit) {
+        throw createError_(
+          "INVALID_DECK",
+          "超過單卡上限（" + (limit === 1 ? "特殊魔法限 1 張" : "一般魔法最多 3 張") + "）：" + id
+        );
+      }
+    }
+  }
+
+  if (units < 10) {
+    throw createError_("INVALID_DECK", "兵種至少需要 10 張（目前 " + units + " 張）。");
+  }
+  if (spells > 10) {
+    throw createError_("INVALID_DECK", "魔法最多只能放 10 張（目前 " + spells + " 張）。");
+  }
+
+  return normalized;
 }
 
 function normalizeMode_(raw) {

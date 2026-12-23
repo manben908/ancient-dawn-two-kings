@@ -754,7 +754,7 @@
     background: radial-gradient(circle at 50% 45%, #4e2a70, #1f0e30);
   }
   .card-mini-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
-  .card-mini-thumb.unit img { object-position: center top; }
+  .card-mini-thumb.thumb-unit img { object-position: center top; }
 
   /* BGM Controls */
   .bgm-btn.on {
@@ -998,6 +998,302 @@
   }
   @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
+
+  /* ================= CARD CATEGORY MINI-ICONS (4 MEDIEVAL BADGES) ================= */
+  .cat-icon-pill {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: rgba(24, 15, 9, 0.86);
+    border: 1px solid #D4A24C; border-radius: 999px;
+    padding: 1px 4px; flex-shrink: 0; line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.48);
+  }
+  .cat-icon-pill.cat-unit { border-color: #D4A24C; background: rgba(24, 15, 9, 0.86); }
+  .cat-icon-pill.cat-spell { border-color: #A46AD6; background: rgba(34, 14, 54, 0.9); }
+  .cat-icon-pill.cat-special {
+    border-color: #F2C96B;
+    background: linear-gradient(180deg, rgba(118, 26, 22, 0.94), rgba(62, 13, 12, 0.96));
+    box-shadow: 0 0 6px rgba(242, 201, 107, 0.35);
+  }
+  .cat-icon-pill.cat-exclusive {
+    border-color: #F2C96B;
+    background: linear-gradient(180deg, rgba(78, 48, 14, 0.94), rgba(38, 22, 6, 0.96));
+    box-shadow: 0 0 6px rgba(242, 201, 107, 0.42);
+  }
+  .cat-mini-icon {
+    width: 15px; height: 15px; object-fit: contain; display: block; flex-shrink: 0;
+  }
+  .cat-icon-pill.lg { padding: 2px 6px; gap: 4px; font-size: 10.5px; font-weight: 800; color: #F9E3A6; }
+  .cat-icon-pill.lg .cat-mini-icon { width: 18px; height: 18px; }
+  .cat-icon-pill.xs { padding: 1px 2.5px; gap: 1.5px; }
+  .cat-icon-pill.xs .cat-mini-icon { width: 13px; height: 13px; }
+  .art-cat-corner {
+    position: absolute; bottom: 3px; left: 3px; z-index: 3; pointer-events: none;
+  }
+  .unit-name-row {
+    display: flex; align-items: center; gap: 3px; min-width: 0;
+  }
+  .pool-card.special-spell {
+    border-color: #B8352E;
+    box-shadow: inset 0 0 0 1px rgba(242, 201, 107, 0.65), 0 3px 10px rgba(142, 39, 36, 0.34);
+  }
+  .h-card.special-spell {
+    border-color: #C73E34;
+    box-shadow: inset 0 0 0 1px rgba(242, 201, 107, 0.72), 0 4px 12px rgba(142, 39, 36, 0.5);
+  }
+  .h-card.exclusive-card {
+    border-color: #E0A83A;
+    box-shadow: inset 0 0 0 1px rgba(255, 232, 160, 0.72), 0 4px 14px rgba(212, 162, 76, 0.48);
+  }
+
+  /* ================= DECK BUILDER: CARD DESCRIPTIONS & INSPECTOR BAR ================= */
+  .pool-desc {
+    font-size: 9px; line-height: 1.24; color: #4A341E; text-align: left;
+    background: rgba(38, 24, 11, 0.06); border-radius: 4px; padding: 2px 21px 2px 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .pool-card.spell .pool-desc {
+    color: #3A2252; background: rgba(107, 62, 140, 0.08);
+  }
+  .pool-card.inspected {
+    border-color: #D4A24C;
+    box-shadow: 0 0 0 2px rgba(242, 201, 107, 0.72), 0 4px 12px rgba(34, 18, 6, 0.3);
+  }
+  .builder-inspector {
+    display: flex; align-items: center; gap: 9px; margin-top: 6px; flex-shrink: 0;
+    background: linear-gradient(135deg, #FFFBF0 0%, #EFE0BC 100%);
+    border: 1.5px solid #B58735; border-radius: 9px; padding: 5px 9px;
+    min-height: 54px;
+    box-shadow: inset 0 0 0 1px rgba(255, 244, 212, 0.7), 0 2px 7px rgba(24, 14, 5, 0.16);
+  }
+  .bi-thumb {
+    width: 56px; height: 42px; border-radius: 6px; overflow: hidden; flex-shrink: 0;
+    border: 1.5px solid #967038; background: #261910;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bi-thumb.bi-unit { width: 44px; height: 44px; }
+  .bi-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
+  .bi-thumb.bi-unit img { object-position: center top; }
+  .bi-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .bi-head {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    font-size: 12px; font-weight: 900; color: #24160A;
+  }
+  .bi-meta {
+    font-family: var(--font-display); font-size: 10.5px; font-weight: 800; color: #5C3D18;
+    background: rgba(212, 162, 76, 0.22); border: 1px solid rgba(138, 110, 72, 0.45);
+    border-radius: 999px; padding: 0.5px 6px; white-space: nowrap;
+  }
+  .bi-desc {
+    font-size: 11px; line-height: 1.32; color: #362312; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ================= 3-SLOT CLOUD DECKS UI (BUILDER, MENU & MODAL) ================= */
+  .cloud-decks-panel {
+    margin-top: 5px; flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(255, 250, 236, 0.9), rgba(235, 217, 180, 0.92));
+    border: 1.5px solid #B58735; border-radius: 8px; padding: 5px 6px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cloud-decks-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    font-size: 10.5px; font-weight: 900; color: #3A2410;
+  }
+  .cloud-slots-list {
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .cloud-slot-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    background: #FFFDF7; border: 1px solid #C4A570; border-radius: 6px; padding: 3px 5px;
+    font-size: 10.5px;
+  }
+  .cloud-slot-row.active {
+    border-color: #284D75; background: #EEF5FC;
+    box-shadow: inset 0 0 0 1px rgba(40, 77, 117, 0.25);
+  }
+  .cloud-slot-meta {
+    min-width: 0; flex: 1; display: flex; align-items: center; gap: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .slot-num-badge {
+    font-family: var(--font-display); font-size: 9.5px; font-weight: 900;
+    width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0;
+    background: #3A2410; color: #F2C96B; border: 1px solid #D4A24C;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .slot-mini-btn {
+    font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 5px;
+    background: #EAD8B3; color: #2F1D0E; border: 1px solid #8A6530; white-space: nowrap;
+  }
+  .slot-mini-btn.save { background: linear-gradient(180deg, #F5D273, #C98E25); color: #241405; border-color: #704909; }
+  .slot-mini-btn.del { background: #8E2724; color: #FFF3E0; border-color: #5C1613; }
+  .menu-cloud-decks {
+    display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+  .menu-deck-chip {
+    font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+    background: linear-gradient(180deg, #3D2715, #25170B); color: #F4DE9F;
+    border: 1.5px solid #B58735; white-space: nowrap; max-width: 152px;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .menu-deck-chip.active {
+    background: linear-gradient(180deg, #284D75, #18324D);
+    border-color: #F2C96B; color: #FFF8E3;
+    box-shadow: 0 0 8px rgba(242, 201, 107, 0.35);
+  }
+
+  /* ================= HERO SKILL & EXCLUSIVE CARD CUT-IN VFX OVERLAY ================= */
+  .cutin-layer {
+    position: fixed; inset: 0; z-index: 105; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .cutin-backdrop-tint {
+    position: absolute; inset: 0; pointer-events: none;
+    animation: cutinTintFade 1.85s ease forwards;
+  }
+  .cutin-banner {
+    position: relative; pointer-events: auto; cursor: pointer;
+    width: min(94vw, 720px); min-height: 118px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 18px; border-radius: 14px;
+    border-top: 3px solid var(--ci-accent, #F2C96B);
+    border-bottom: 3px solid var(--ci-accent, #F2C96B);
+    border-left: 2px solid var(--ci-accent, #F2C96B);
+    border-right: 2px solid var(--ci-accent, #F2C96B);
+    background: var(--ci-bg, linear-gradient(105deg, rgba(26, 17, 10, 0.96), rgba(68, 22, 18, 0.94)));
+    box-shadow: 0 0 38px var(--ci-glow, rgba(242, 201, 107, 0.55)), 0 18px 46px rgba(0, 0, 0, 0.78);
+    color: #FFF7E2; overflow: hidden;
+    animation: cutinSlideIn 1.85s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  }
+  .cutin-banner.fast { animation-duration: 1.2s; }
+  .cutin-banner::before {
+    content: ""; position: absolute; inset: -40%; pointer-events: none;
+    background: var(--ci-fx, repeating-linear-gradient(120deg, rgba(242, 201, 107, 0.14) 0 14px, transparent 14px 36px));
+    animation: cutinFxSweep 1.6s linear infinite;
+  }
+  .cutin-banner::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 28px var(--ci-glow, rgba(242, 201, 107, 0.32));
+  }
+  .cutin-hero-frame {
+    position: relative; z-index: 2; width: 88px; height: 88px; flex-shrink: 0;
+    border-radius: 12px; overflow: hidden;
+    border: 2.5px solid var(--ci-accent, #F2C96B);
+    box-shadow: 0 0 18px var(--ci-glow, rgba(242, 201, 107, 0.65)), 0 6px 16px rgba(0, 0, 0, 0.65);
+    background: #1A120C;
+  }
+  .cutin-hero-frame img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+  }
+  .cutin-center {
+    position: relative; z-index: 2; flex: 1; min-width: 0;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cutin-tags {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .cutin-faction {
+    font-size: 11px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+    letter-spacing: 0.06em; border: 1.5px solid #F2C96B; white-space: nowrap;
+  }
+  .cutin-faction.ally {
+    background: linear-gradient(180deg, #2D6296, #183859); color: #FFF8E3;
+  }
+  .cutin-faction.enemy {
+    background: linear-gradient(180deg, #B52A24, #63110E); color: #FFE8E5;
+    border-color: #FF948A;
+  }
+  .cutin-kind-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 800; color: #F9E3A6;
+    background: rgba(16, 10, 6, 0.72); border: 1px solid rgba(242, 201, 107, 0.6);
+    border-radius: 999px; padding: 1.5px 8px;
+  }
+  .cutin-kind-pill img { width: 15px; height: 15px; object-fit: contain; display: block; }
+  .cutin-title {
+    font-family: var(--font-display); font-size: clamp(1rem, 2.7vw, 1.48rem); font-weight: 900;
+    color: #FFF4CE; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 16px var(--ci-glow, rgba(242, 201, 107, 0.7));
+    line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cutin-desc {
+    font-size: 11.5px; color: #F0DFBA; font-weight: 600; line-height: 1.32;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cutin-art-right {
+    position: relative; z-index: 2; flex-shrink: 0;
+    width: 102px; height: 78px; border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--ci-accent, #F2C96B);
+    box-shadow: 0 0 18px var(--ci-glow, rgba(242, 201, 107, 0.55)), 0 6px 16px rgba(0, 0, 0, 0.65);
+    background: radial-gradient(circle at 50% 45%, rgba(242, 201, 107, 0.25), rgba(20, 12, 8, 0.92));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cutin-art-right img.cutin-card-img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block;
+  }
+  .cutin-art-right.unit-art img.cutin-card-img { object-position: center top; }
+  .cutin-art-right img.cutin-crest-img {
+    width: 56px; height: 56px; object-fit: contain;
+    filter: drop-shadow(0 0 12px var(--ci-glow, rgba(242, 201, 107, 0.9)));
+    animation: cutinCrestPulse 0.9s ease-in-out infinite alternate;
+  }
+  .cutin-skip-hint {
+    position: absolute; bottom: 4px; right: 10px; z-index: 3;
+    font-size: 9px; color: rgba(255, 240, 204, 0.62); letter-spacing: 0.04em;
+  }
+
+  /* Hero-specific Cut-In themes */
+  .cutin-theme-leo {
+    --ci-accent: #F2C96B; --ci-glow: rgba(242, 201, 107, 0.65);
+    --ci-bg: linear-gradient(108deg, rgba(46, 15, 13, 0.96) 0%, rgba(115, 31, 25, 0.95) 52%, rgba(56, 36, 11, 0.96) 100%);
+    --ci-fx: repeating-linear-gradient(115deg, rgba(255, 224, 130, 0.16) 0 10px, transparent 10px 30px);
+  }
+  .cutin-theme-glen {
+    --ci-accent: #8EC5FA; --ci-glow: rgba(94, 168, 242, 0.62);
+    --ci-bg: linear-gradient(108deg, rgba(16, 28, 44, 0.97) 0%, rgba(36, 74, 115, 0.95) 54%, rgba(28, 39, 52, 0.97) 100%);
+    --ci-fx: radial-gradient(circle at 30% 50%, rgba(168, 214, 255, 0.22) 0%, transparent 45%), radial-gradient(circle at 75% 50%, rgba(168, 214, 255, 0.18) 0%, transparent 45%);
+  }
+  .cutin-theme-brown {
+    --ci-accent: #FF9C42; --ci-glow: rgba(235, 125, 36, 0.7);
+    --ci-bg: linear-gradient(108deg, rgba(42, 20, 10, 0.97) 0%, rgba(118, 52, 16, 0.95) 52%, rgba(48, 24, 12, 0.97) 100%);
+    --ci-fx: repeating-linear-gradient(-45deg, rgba(255, 158, 66, 0.16) 0 8px, transparent 8px 24px);
+  }
+  .cutin-theme-brown .cutin-banner-inner-tremor { animation: shakeAnim 0.25s ease 2; }
+  .cutin-theme-eileen {
+    --ci-accent: #FFE69C; --ci-glow: rgba(255, 228, 148, 0.72);
+    --ci-bg: linear-gradient(108deg, rgba(58, 45, 22, 0.96) 0%, rgba(126, 98, 46, 0.94) 50%, rgba(36, 52, 78, 0.96) 100%);
+    --ci-fx: radial-gradient(circle at 50% 50%, rgba(255, 244, 198, 0.24) 0%, transparent 60%);
+  }
+  .cutin-theme-vera {
+    --ci-accent: #C98BFF; --ci-glow: rgba(176, 94, 245, 0.72);
+    --ci-bg: linear-gradient(108deg, rgba(24, 11, 40, 0.97) 0%, rgba(82, 34, 124, 0.95) 52%, rgba(34, 13, 54, 0.97) 100%);
+    --ci-fx: repeating-linear-gradient(135deg, rgba(201, 139, 255, 0.17) 0 9px, transparent 9px 28px);
+  }
+
+  @keyframes cutinTintFade {
+    0% { background: rgba(10, 5, 2, 0); }
+    16% { background: rgba(10, 5, 2, 0.44); }
+    82% { background: rgba(10, 5, 2, 0.36); }
+    100% { background: rgba(10, 5, 2, 0); }
+  }
+  @keyframes cutinSlideIn {
+    0% { opacity: 0; transform: translateX(-42px) scale(0.92); }
+    14% { opacity: 1; transform: translateX(0) scale(1.02); }
+    22% { opacity: 1; transform: translateX(0) scale(1); }
+    84% { opacity: 1; transform: translateX(0) scale(1); }
+    100% { opacity: 0; transform: translateX(36px) scale(0.96); }
+  }
+  @keyframes cutinFxSweep {
+    0% { transform: translateX(-8%); }
+    100% { transform: translateX(8%); }
+  }
+  @keyframes cutinCrestPulse {
+    from { transform: scale(0.95); }
+    to { transform: scale(1.08); }
+  }
+
   .show-sm { display: none; }
 
   /* ================= MOBILE RESPONSIVE OVERRIDES (<=900px) ================= */
@@ -1028,10 +1324,29 @@
     .hero-detail-title { font-size: 14px; }
     .hero-detail-line { font-size: 12px; }
     .hero-detail-skill { font-size: 11.5px; }
-    .builder-main { grid-template-columns: 1fr; grid-template-rows: 1fr 164px; }
-    .pool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
-    .deck-20-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 3px; }
-    .mini-slot { font-size: 10px; padding: 2px; }
+    .builder-main { grid-template-columns: 1fr; grid-template-rows: 1fr 194px; }
+    .pool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .pool-desc { font-size: 8.5px; -webkit-line-clamp: 1; padding: 1px 19px 1px 3px; }
+    .builder-inspector { padding: 4px 7px; min-height: 46px; gap: 7px; margin-top: 4px; }
+    .bi-thumb { width: 42px; height: 32px; }
+    .bi-thumb.bi-unit { width: 34px; height: 34px; }
+    .bi-head { font-size: 11px; gap: 4px; }
+    .bi-desc { font-size: 10px; }
+    .cloud-decks-panel { padding: 2px 4px; margin-top: 2px; gap: 2px; }
+    .cloud-decks-head { font-size: 9.5px; }
+    .cloud-slots-list { flex-direction: row; gap: 3px; }
+    .cloud-slot-row { flex: 1; padding: 2px 4px; min-width: 0; }
+    .cloud-slot-row .slot-mini-btn.del { display: none; }
+    .deck-20-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 3px; margin-top: 3px; }
+    .cutin-banner { padding: 9px 11px; gap: 9px; min-height: 92px; }
+    .cutin-hero-frame { width: 62px; height: 62px; }
+    .cutin-art-right { width: 70px; height: 54px; }
+    .cutin-art-right img.cutin-crest-img { width: 38px; height: 38px; }
+    .cutin-title { font-size: 0.95rem; }
+    .cutin-desc { font-size: 10px; }
+    .mini-slot { font-size: 9.5px; padding: 1px 2px; }
+    .mini-slot.filled { flex-direction: row; justify-content: center; gap: 1.5px; padding: 1px 2px; }
+    .deck-pane-hint { display: none; }
     .gen-sub { display: none; }
     .gen-av { width: 34px; height: 34px; }
     .b-topbar { padding: 0 5px; gap: 4px; }
@@ -1057,6 +1372,7 @@
 <body>
 <div class="bg-layer"></div>
 <div class="vfx-layer" id="vfxLayer"></div>
+<div class="cutin-layer" id="cutinLayer" aria-live="polite"></div>
 <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
 <div class="app" id="app">
   <div class="menu-shell">
@@ -1099,7 +1415,14 @@ const ASSETS = {
     black: "./assets/unit_black.jpg",
     acolyte: "./assets/unit_acolyte.jpg"
   },
+  icons: {
+    unit: "./assets/icon_unit.png",
+    spell: "./assets/icon_spell.png",
+    exclusive: "./assets/icon_exclusive.png",
+    special_spell: "./assets/icon_special_spell.png"
+  },
   spells: {
+    bless: "./assets/spell_bless.jpg",
     charge: "./assets/spell_charge.jpg",
     charm: "./assets/spell_charm.jpg",
     class_change: "./assets/spell_class_change.jpg",
@@ -1108,12 +1431,17 @@ const ASSETS = {
     guard: "./assets/spell_guard.jpg",
     hammer_storm: "./assets/spell_hammer_storm.jpg",
     heal: "./assets/spell_heal.jpg",
+    hero_sword: "./assets/spell_hero_sword.jpg",
     iron_wall: "./assets/spell_iron_wall.jpg",
     judgment_bell: "./assets/spell_judgment_bell.jpg",
     last_stand: "./assets/spell_last_stand.jpg",
+    prayer: "./assets/spell_prayer.jpg",
+    purify: "./assets/spell_purify.jpg",
+    retreat: "./assets/spell_retreat.jpg",
     revive: "./assets/spell_revive.jpg",
     roar: "./assets/spell_roar.jpg",
     shield_to_atk: "./assets/spell_shield_to_atk.jpg",
+    swap: "./assets/spell_swap.jpg",
     trap: "./assets/spell_trap.jpg",
     underdog: "./assets/spell_underdog.jpg"
   }
@@ -2621,7 +2949,7 @@ const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1WSwh1u-axkrhL
 const DEFAULT_COPY_URL = "https://docs.google.com/spreadsheets/d/1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM/copy";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwIi1W5cCVT9jXjcsIzl-WlUravQbCgEecKVlG2lUXdVgv-XFOQ-pdhht2EKxI6P8K3ug/exec";
 const CLOUD_STORAGE_KEY = "ancient_dawn_cloud_chronicle_v1";
-const FALLBACK_CODE_GS = "/**\n * Ancient Dawn: Two Kings｜上古曙光 v0.6\n * Google Apps Script Cloud Chronicle Backend (Code.gs)\n *\n * 綁定試算表：Ancient Dawn: Two Kings｜玩家戰績與排行榜\n * 試算表 ID：1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI\n *\n * 支援端點（GET / POST，POST 建議使用 Content-Type: text/plain;charset=utf-8 以避開 CORS preflight）：\n *   - action = \"ping\"        : 檢查後台連線、試算表資訊與玩家／對戰數量\n *   - action = \"login\"       : 騎士登入或建立新帳號（支援選填 PIN 碼 SHA-256 保護）\n *   - action = \"recordMatch\" : 寫入對戰紀錄並自動更新玩家勝率、連勝、常用主將與積分（含 ScriptLock 防併發）\n *   - action = \"leaderboard\" : 取得王國排行榜與最新 20 場對戰紀錄\n *   - action = \"userHistory\" : 取得指定玩家的最新戰績與個人對戰歷史\n */\n\nconst SPREADSHEET_ID = \"1CyIr5bh-63mvEhmyHvaKYb5iKDdd2thsMTdWKdEMUZI\";\nconst SERVICE_NAME = \"Ancient Dawn Chronicle GAS\";\nconst API_VERSION = \"1.0.0\";\n\nconst USERS_SHEET_NAME = \"Users\";\nconst MATCHES_SHEET_NAME = \"Matches\";\n\nconst USERS_HEADERS = [\n  \"userId\",\n  \"nickname\",\n  \"pinHash\",\n  \"createdAt\",\n  \"lastLogin\",\n  \"totalGames\",\n  \"wins\",\n  \"losses\",\n  \"draws\",\n  \"winRate\",\n  \"favHero\",\n  \"currentStreak\",\n  \"bestStreak\",\n  \"rating\"\n];\n\nconst MATCHES_HEADERS = [\n  \"matchId\",\n  \"timestamp\",\n  \"userId\",\n  \"nickname\",\n  \"mode\",\n  \"difficulty\",\n  \"playerHero\",\n  \"aiHero\",\n  \"result\",\n  \"turns\",\n  \"playerHp\",\n  \"aiHp\",\n  \"firstPlayer\",\n  \"deckName\",\n  \"ratingDelta\"\n];\n\nconst VALID_HEROES = [\"leo\", \"glen\", \"brown\", \"eileen\", \"vera\"];\nconst VALID_DIFFICULTIES = [\"easy\", \"normal\", \"hard\"];\nconst VALID_MODES = [\"standard\", \"puzzle\"];\nconst VALID_RESULTS = [\"win\", \"loss\", \"draw\"];\n\nconst STARTING_RATING = 1000;\nconst RATING_FLOOR = 100;\nconst PIN_SALT_PREFIX = \"ADTK_PIN_V1:\";\n\nconst RATING_TABLE = {\n  easy:   { win: 15, loss: -10, draw: 5 },\n  normal: { win: 25, loss: -15, draw: 5 },\n  hard:   { win: 40, loss: -15, draw: 5 }\n};\n\n/**\n * 處理 HTTP GET 請求（預設 action=ping，便於直接在瀏覽器開啟 /exec 測試）\n */\nfunction doGet(e) {\n  try {\n    const params = (e && e.parameter) ? Object.assign({}, e.parameter) : {};\n    if (!params.action) {\n      params.action = \"ping\";\n    }\n    return handleRequest_(params);\n  } catch (err) {\n    return errorResponse_(err);\n  }\n}\n\n/**\n * 處理 HTTP POST 請求（相容 text/plain;charset=utf-8 與 application/json，避開瀏覽器 CORS preflight）\n */\nfunction doPost(e) {\n  try {\n    const params = parsePostPayload_(e);\n    return handleRequest_(params);\n  } catch (err) {\n    return errorResponse_(err);\n  }\n}\n\n/**\n * 統一路由分派器\n */\nfunction handleRequest_(params) {\n  const action = String(params.action || \"\").trim();\n\n  switch (action) {\n    case \"ping\":\n      return jsonOutput_(handlePing_());\n    case \"login\":\n      return jsonOutput_(handleLogin_(params));\n    case \"recordMatch\":\n      return jsonOutput_(handleRecordMatch_(params));\n    case \"leaderboard\":\n      return jsonOutput_(handleLeaderboard_(params));\n    case \"userHistory\":\n      return jsonOutput_(handleUserHistory_(params));\n    default:\n      throw createError_(\"UNKNOWN_ACTION\", \"不支援的 action：\" + (action || \"(空白)\"));\n  }\n}\n\n/**\n * 解析 POST 內容，支援 JSON 字串（text/plain 或 application/json）與 URL query 參數合併\n */\nfunction parsePostPayload_(e) {\n  const merged = (e && e.parameter) ? Object.assign({}, e.parameter) : {};\n\n  if (e && e.postData && typeof e.postData.contents === \"string\") {\n    const raw = e.postData.contents.trim();\n    if (raw) {\n      try {\n        const parsed = JSON.parse(raw);\n        if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n          Object.keys(parsed).forEach(function (key) {\n            merged[key] = parsed[key];\n          });\n        }\n      } catch (parseErr) {\n        // 若非 JSON（例如 x-www-form-urlencoded），保留 e.parameter 並於缺少 action 時回報格式錯誤\n        if (!merged.action) {\n          throw createError_(\"INVALID_JSON\", \"POST 內容必須為有效的 JSON 格式。\");\n        }\n      }\n    }\n  }\n\n  return merged;\n}\n\n/**\n * 取得目標試算表：優先使用容器綁定試算表，若獨立部署則回退至 SPREADSHEET_ID\n */\nfunction getSpreadsheet_() {\n  let ss = null;\n  try {\n    ss = SpreadsheetApp.getActiveSpreadsheet();\n  } catch (err) {\n    ss = null;\n  }\n\n  if (!ss && SPREADSHEET_ID) {\n    ss = SpreadsheetApp.openById(SPREADSHEET_ID);\n  }\n\n  if (!ss) {\n    throw createError_(\"SPREADSHEET_NOT_FOUND\", \"無法開啟 Google 試算表，請確認已綁定試算表或設定正確的 SPREADSHEET_ID。\");\n  }\n\n  return ss;\n}\n\n/**\n * 確保 Users 與 Matches 工作表與標題列存在（即使複製範本後首次執行也能自動初始化）\n */\nfunction ensureSheets_(ss) {\n  const usersSheet = ensureSingleSheet_(ss, USERS_SHEET_NAME, USERS_HEADERS, [\n    140, 150, 130, 175, 175, 95, 75, 75, 75, 90, 105, 110, 105, 90\n  ]);\n  const matchesSheet = ensureSingleSheet_(ss, MATCHES_SHEET_NAME, MATCHES_HEADERS, [\n    160, 175, 140, 145, 95, 95, 105, 105, 85, 75, 85, 85, 100, 165, 100\n  ]);\n\n  return { usersSheet: usersSheet, matchesSheet: matchesSheet };\n}\n\nfunction ensureSingleSheet_(ss, sheetName, headers, colWidths) {\n  let sheet = ss.getSheetByName(sheetName);\n  let newlyInitialized = false;\n\n  if (!sheet) {\n    sheet = ss.insertSheet(sheetName);\n    newlyInitialized = true;\n  }\n\n  if (sheet.getLastRow() === 0) {\n    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);\n    newlyInitialized = true;\n  }\n\n  if (newlyInitialized) {\n    const headerRange = sheet.getRange(1, 1, 1, headers.length);\n    headerRange\n      .setFontWeight(\"bold\")\n      .setHorizontalAlignment(\"center\")\n      .setVerticalAlignment(\"middle\")\n      .setBackground(\"#4A1822\")\n      .setFontColor(\"#F6DF9B\")\n      .setWrap(true);\n    sheet.setFrozenRows(1);\n\n    if (Array.isArray(colWidths)) {\n      for (let i = 0; i < colWidths.length && i < headers.length; i++) {\n        sheet.setColumnWidth(i + 1, colWidths[i]);\n      }\n    }\n  }\n\n  return sheet;\n}\n\n/**\n * 手動初始化函式：可在 Apps Script 編輯器中直接執行一次以觸發授權並檢查工作表結構\n */\nfunction setupSheets() {\n  const ss = getSpreadsheet_();\n  ensureSheets_(ss);\n  return {\n    ok: true,\n    sheetId: ss.getId(),\n    sheetName: ss.getName(),\n    sheetUrl: buildSheetUrls_(ss).sheetUrl\n  };\n}\n\n/**\n * action = \"ping\"\n */\nfunction handlePing_() {\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const urls = buildSheetUrls_(ss);\n\n  return {\n    ok: true,\n    service: SERVICE_NAME,\n    version: API_VERSION,\n    sheetId: ss.getId(),\n    sheetName: ss.getName(),\n    sheetUrl: urls.sheetUrl,\n    copyUrl: urls.copyUrl,\n    userCount: Math.max(0, sheets.usersSheet.getLastRow() - 1),\n    matchCount: Math.max(0, sheets.matchesSheet.getLastRow() - 1),\n    serverTime: new Date().toISOString()\n  };\n}\n\n/**\n * action = \"login\"\n * 參數：nickname (必填，1-20字元), pin (選填，最多20字元)\n */\nfunction handleLogin_(params) {\n  const nickname = sanitizeNickname_(params.nickname);\n  const pin = sanitizePin_(params.pin);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n    const existing = findUserByNickname_(users, nickname);\n    const nowIso = new Date().toISOString();\n\n    if (existing) {\n      if (existing.pinHash) {\n        if (!pin) {\n          throw createError_(\"PIN_REQUIRED\", \"此騎士名稱已設定 PIN 碼，請輸入 PIN 碼登入。\");\n        }\n        if (hashPin_(pin) !== existing.pinHash) {\n          throw createError_(\"INVALID_PIN\", \"PIN 碼不正確，請重新確認。\");\n        }\n      }\n\n      existing.lastLogin = nowIso;\n      sheets.usersSheet.getRange(existing.rowIndex, 5).setValue(nowIso);\n\n      const rank = computeUserRank_(users, existing.userId);\n      return {\n        ok: true,\n        isNew: false,\n        user: serializeUser_(existing),\n        rank: rank\n      };\n    }\n\n    const newUser = {\n      rowIndex: sheets.usersSheet.getLastRow() + 1,\n      userId: generateUserId_(),\n      nickname: nickname,\n      pinHash: pin ? hashPin_(pin) : \"\",\n      createdAt: nowIso,\n      lastLogin: nowIso,\n      totalGames: 0,\n      wins: 0,\n      losses: 0,\n      draws: 0,\n      winRate: 0,\n      favHero: \"\",\n      currentStreak: 0,\n      bestStreak: 0,\n      rating: STARTING_RATING\n    };\n\n    sheets.usersSheet.appendRow(userToRow_(newUser));\n    users.push(newUser);\n\n    const rank = computeUserRank_(users, newUser.userId);\n    return {\n      ok: true,\n      isNew: true,\n      user: serializeUser_(newUser),\n      rank: rank\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/**\n * action = \"recordMatch\"\n * 參數：userId 或 nickname, pin (若帳號有設定PIN則必填), mode, difficulty,\n *       playerHero, aiHero, result (win|loss|draw), turns, playerHp, aiHp,\n *       firstPlayer (player|ai), deckName\n */\nfunction handleRecordMatch_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = params.nickname != null ? String(params.nickname).trim() : \"\";\n  const pin = sanitizePin_(params.pin);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"必須提供 userId 或 nickname 才能記錄對戰。\");\n  }\n\n  const mode = normalizeMode_(params.mode);\n  const difficulty = normalizeDifficulty_(params.difficulty);\n  const playerHero = normalizeHero_(params.playerHero, \"playerHero\");\n  const aiHero = normalizeHero_(params.aiHero, \"aiHero\");\n  const result = normalizeResult_(params.result);\n  const turns = Math.max(0, Math.floor(toNumber_(params.turns, 0)));\n  const playerHp = Math.floor(toNumber_(params.playerHp, 0));\n  const aiHp = Math.floor(toNumber_(params.aiHp, 0));\n  const firstPlayer = normalizeFirstPlayer_(params.firstPlayer);\n  const deckName = sanitizeDeckName_(params.deckName);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n    const nowDate = new Date();\n    const nowIso = nowDate.toISOString();\n\n    let user = null;\n    if (userIdParam) {\n      user = findUserById_(users, userIdParam);\n    }\n    if (!user && rawNickname) {\n      const cleanNick = sanitizeNickname_(rawNickname);\n      user = findUserByNickname_(users, cleanNick);\n    }\n\n    if (user) {\n      if (user.pinHash) {\n        if (!pin) {\n          throw createError_(\"PIN_REQUIRED\", \"此騎士帳號受 PIN 碼保護，請提供正確 PIN 碼。\");\n        }\n        if (hashPin_(pin) !== user.pinHash) {\n          throw createError_(\"INVALID_PIN\", \"PIN 碼驗證失敗，無法寫入該騎士的對戰紀錄。\");\n        }\n      }\n    } else {\n      if (!rawNickname) {\n        throw createError_(\"USER_NOT_FOUND\", \"找不到對應的玩家帳號：\" + userIdParam);\n      }\n      const cleanNick = sanitizeNickname_(rawNickname);\n      user = {\n        rowIndex: sheets.usersSheet.getLastRow() + 1,\n        userId: generateUserId_(),\n        nickname: cleanNick,\n        pinHash: pin ? hashPin_(pin) : \"\",\n        createdAt: nowIso,\n        lastLogin: nowIso,\n        totalGames: 0,\n        wins: 0,\n        losses: 0,\n        draws: 0,\n        winRate: 0,\n        favHero: \"\",\n        currentStreak: 0,\n        bestStreak: 0,\n        rating: STARTING_RATING\n      };\n      sheets.usersSheet.appendRow(userToRow_(user));\n      users.push(user);\n    }\n\n    const ratingDelta = calculateRatingDelta_(mode, difficulty, result);\n    const matchId = generateMatchId_(nowDate);\n\n    const matchRecord = {\n      matchId: matchId,\n      timestamp: nowIso,\n      userId: user.userId,\n      nickname: user.nickname,\n      mode: mode,\n      difficulty: difficulty,\n      playerHero: playerHero,\n      aiHero: aiHero,\n      result: result,\n      turns: turns,\n      playerHp: playerHp,\n      aiHp: aiHp,\n      firstPlayer: firstPlayer,\n      deckName: deckName,\n      ratingDelta: ratingDelta\n    };\n\n    sheets.matchesSheet.appendRow(matchToRow_(matchRecord));\n\n    // 重新計算常用主將（含本場對戰）\n    const favHero = computeFavoriteHero_(sheets.matchesSheet, user.userId, playerHero);\n\n    // 更新玩家累計戰績\n    user.lastLogin = nowIso;\n    user.totalGames += 1;\n    if (result === \"win\") {\n      user.wins += 1;\n      user.currentStreak += 1;\n      if (user.currentStreak > user.bestStreak) {\n        user.bestStreak = user.currentStreak;\n      }\n    } else if (result === \"loss\") {\n      user.losses += 1;\n      user.currentStreak = 0;\n    } else {\n      user.draws += 1;\n    }\n\n    user.winRate = user.totalGames > 0\n      ? Math.round((user.wins / user.totalGames) * 1000) / 10\n      : 0;\n    user.favHero = favHero;\n    user.rating = Math.max(RATING_FLOOR, user.rating + ratingDelta);\n\n    sheets.usersSheet\n      .getRange(user.rowIndex, 1, 1, USERS_HEADERS.length)\n      .setValues([userToRow_(user)]);\n\n    const rank = computeUserRank_(users, user.userId);\n\n    return {\n      ok: true,\n      matchId: matchId,\n      ratingDelta: ratingDelta,\n      match: matchRecord,\n      user: serializeUser_(user),\n      rank: rank\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/**\n * action = \"leaderboard\"\n * 參數：limit (選填，預設 50，上限 200), userId / nickname (選填，附帶回傳該玩家最新 20 場)\n */\nfunction handleLeaderboard_(params) {\n  const limit = clampInt_(toNumber_(params.limit, 50), 1, 200);\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const urls = buildSheetUrls_(ss);\n\n  const users = readAllUsers_(sheets.usersSheet);\n  const sortedUsers = sortUsersForLeaderboard_(users);\n\n  const players = sortedUsers.slice(0, limit).map(function (u, idx) {\n    const item = serializeUser_(u);\n    item.rank = idx + 1;\n    return item;\n  });\n\n  const allMatches = readAllMatches_(sheets.matchesSheet);\n  const recentMatches = allMatches.slice(-20).reverse();\n\n  const res = {\n    ok: true,\n    players: players,\n    recentMatches: recentMatches,\n    totalPlayers: users.length,\n    totalMatches: allMatches.length,\n    sheetUrl: urls.sheetUrl,\n    copyUrl: urls.copyUrl,\n    updatedAt: new Date().toISOString()\n  };\n\n  // 若呼叫端附帶 userId 或 nickname，同步回傳該玩家的最新 20 場紀錄\n  const filterUid = String(params.userId || \"\").trim();\n  const filterNick = String(params.nickname || \"\").trim().toLowerCase();\n  if (filterUid || filterNick) {\n    res.userMatches = allMatches\n      .filter(function (m) {\n        if (filterUid && m.userId === filterUid) return true;\n        if (filterNick && String(m.nickname).trim().toLowerCase() === filterNick) return true;\n        return false;\n      })\n      .slice(-20)\n      .reverse();\n  }\n\n  return res;\n}\n\n/**\n * action = \"userHistory\"\n * 參數：userId 或 nickname, limit (選填，預設 20，上限 100)\n */\nfunction handleUserHistory_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = String(params.nickname || \"\").trim();\n  const limit = clampInt_(toNumber_(params.limit, 20), 1, 100);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"請提供 userId 或 nickname。\");\n  }\n\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const users = readAllUsers_(sheets.usersSheet);\n\n  let user = userIdParam ? findUserById_(users, userIdParam) : null;\n  if (!user && rawNickname) {\n    user = findUserByNickname_(users, rawNickname);\n  }\n  if (!user) {\n    throw createError_(\"USER_NOT_FOUND\", \"找不到對應的玩家資料。\");\n  }\n\n  const allMatches = readAllMatches_(sheets.matchesSheet);\n  const userMatches = allMatches\n    .filter(function (m) {\n      return m.userId === user.userId;\n    })\n    .slice(-limit)\n    .reverse();\n\n  return {\n    ok: true,\n    user: serializeUser_(user),\n    rank: computeUserRank_(users, user.userId),\n    matches: userMatches\n  };\n}\n\n/* ==================== 資料讀取與轉換輔助函式 ==================== */\n\nfunction readAllUsers_(sheet) {\n  const lastRow = sheet.getLastRow();\n  if (lastRow <= 1) return [];\n\n  const values = sheet.getRange(2, 1, lastRow - 1, USERS_HEADERS.length).getValues();\n  const list = [];\n\n  for (let i = 0; i < values.length; i++) {\n    const row = values[i];\n    const userId = String(row[0] || \"\").trim();\n    const nickname = String(row[1] || \"\").trim();\n    if (!userId && !nickname) continue;\n\n    list.push({\n      rowIndex: i + 2,\n      userId: userId,\n      nickname: nickname,\n      pinHash: String(row[2] || \"\").trim(),\n      createdAt: formatCellDate_(row[3]),\n      lastLogin: formatCellDate_(row[4]),\n      totalGames: Math.max(0, Math.floor(toNumber_(row[5], 0))),\n      wins: Math.max(0, Math.floor(toNumber_(row[6], 0))),\n      losses: Math.max(0, Math.floor(toNumber_(row[7], 0))),\n      draws: Math.max(0, Math.floor(toNumber_(row[8], 0))),\n      winRate: Math.round(toNumber_(row[9], 0) * 10) / 10,\n      favHero: String(row[10] || \"\").trim(),\n      currentStreak: Math.max(0, Math.floor(toNumber_(row[11], 0))),\n      bestStreak: Math.max(0, Math.floor(toNumber_(row[12], 0))),\n      rating: Math.floor(toNumber_(row[13], STARTING_RATING))\n    });\n  }\n\n  return list;\n}\n\nfunction readAllMatches_(sheet) {\n  const lastRow = sheet.getLastRow();\n  if (lastRow <= 1) return [];\n\n  const values = sheet.getRange(2, 1, lastRow - 1, MATCHES_HEADERS.length).getValues();\n  const list = [];\n\n  for (let i = 0; i < values.length; i++) {\n    const row = values[i];\n    const matchId = String(row[0] || \"\").trim();\n    if (!matchId) continue;\n\n    list.push({\n      matchId: matchId,\n      timestamp: formatCellDate_(row[1]),\n      userId: String(row[2] || \"\").trim(),\n      nickname: String(row[3] || \"\").trim(),\n      mode: String(row[4] || \"standard\").trim(),\n      difficulty: String(row[5] || \"normal\").trim(),\n      playerHero: String(row[6] || \"\").trim(),\n      aiHero: String(row[7] || \"\").trim(),\n      result: String(row[8] || \"\").trim(),\n      turns: Math.max(0, Math.floor(toNumber_(row[9], 0))),\n      playerHp: Math.floor(toNumber_(row[10], 0)),\n      aiHp: Math.floor(toNumber_(row[11], 0)),\n      firstPlayer: String(row[12] || \"player\").trim(),\n      deckName: String(row[13] || \"\").trim(),\n      ratingDelta: Math.floor(toNumber_(row[14], 0))\n    });\n  }\n\n  return list;\n}\n\nfunction userToRow_(u) {\n  return [\n    safeSheetText_(u.userId),\n    safeSheetText_(u.nickname),\n    u.pinHash || \"\",\n    u.createdAt,\n    u.lastLogin,\n    u.totalGames,\n    u.wins,\n    u.losses,\n    u.draws,\n    u.winRate,\n    u.favHero || \"\",\n    u.currentStreak,\n    u.bestStreak,\n    u.rating\n  ];\n}\n\nfunction matchToRow_(m) {\n  return [\n    safeSheetText_(m.matchId),\n    m.timestamp,\n    safeSheetText_(m.userId),\n    safeSheetText_(m.nickname),\n    m.mode,\n    m.difficulty,\n    m.playerHero,\n    m.aiHero,\n    m.result,\n    m.turns,\n    m.playerHp,\n    m.aiHp,\n    m.firstPlayer,\n    safeSheetText_(m.deckName),\n    m.ratingDelta\n  ];\n}\n\nfunction serializeUser_(u) {\n  return {\n    userId: u.userId,\n    nickname: u.nickname,\n    hasPin: Boolean(u.pinHash),\n    createdAt: u.createdAt,\n    lastLogin: u.lastLogin,\n    totalGames: u.totalGames,\n    wins: u.wins,\n    losses: u.losses,\n    draws: u.draws,\n    winRate: u.winRate,\n    favHero: u.favHero,\n    currentStreak: u.currentStreak,\n    bestStreak: u.bestStreak,\n    rating: u.rating\n  };\n}\n\nfunction sortUsersForLeaderboard_(users) {\n  return users.slice().sort(function (a, b) {\n    if (b.rating !== a.rating) return b.rating - a.rating;\n    if (b.wins !== a.wins) return b.wins - a.wins;\n    if (b.winRate !== a.winRate) return b.winRate - a.winRate;\n    if (b.totalGames !== a.totalGames) return b.totalGames - a.totalGames;\n    return String(a.createdAt).localeCompare(String(b.createdAt));\n  });\n}\n\nfunction computeUserRank_(users, userId) {\n  const sorted = sortUsersForLeaderboard_(users);\n  for (let i = 0; i < sorted.length; i++) {\n    if (sorted[i].userId === userId) return i + 1;\n  }\n  return sorted.length;\n}\n\nfunction computeFavoriteHero_(matchesSheet, userId, latestHero) {\n  const lastRow = matchesSheet.getLastRow();\n  if (lastRow <= 1) return latestHero || \"\";\n\n  // 僅讀取 userId (欄3) 與 playerHero (欄7) 以減少記憶體開銷\n  const uidCol = matchesSheet.getRange(2, 3, lastRow - 1, 1).getValues();\n  const heroCol = matchesSheet.getRange(2, 7, lastRow - 1, 1).getValues();\n\n  const counts = {};\n  for (let i = 0; i < uidCol.length; i++) {\n    if (String(uidCol[i][0] || \"\").trim() !== userId) continue;\n    const h = String(heroCol[i][0] || \"\").trim();\n    if (!h) continue;\n    counts[h] = (counts[h] || 0) + 1;\n  }\n\n  let bestHero = latestHero || \"\";\n  let bestCount = counts[bestHero] || 0;\n\n  Object.keys(counts).forEach(function (heroId) {\n    if (counts[heroId] > bestCount) {\n      bestCount = counts[heroId];\n      bestHero = heroId;\n    }\n  });\n\n  return bestHero;\n}\n\nfunction calculateRatingDelta_(mode, difficulty, result) {\n  if (mode !== \"standard\") {\n    return 0;\n  }\n  const tier = RATING_TABLE[difficulty] || RATING_TABLE.normal;\n  return tier[result] != null ? tier[result] : 0;\n}\n\n/* ==================== 驗證、雜湊與工具函式 ==================== */\n\nfunction findUserById_(users, userId) {\n  for (let i = 0; i < users.length; i++) {\n    if (users[i].userId === userId) return users[i];\n  }\n  return null;\n}\n\nfunction findUserByNickname_(users, nickname) {\n  const target = String(nickname || \"\").trim().toLowerCase();\n  for (let i = 0; i < users.length; i++) {\n    if (String(users[i].nickname || \"\").trim().toLowerCase() === target) {\n      return users[i];\n    }\n  }\n  return null;\n}\n\nfunction sanitizeNickname_(raw) {\n  const clean = String(raw == null ? \"\" : raw)\n    .replace(/[\\r\\n\\t]+/g, \" \")\n    .replace(/\\s{2,}/g, \" \")\n    .trim();\n\n  if (clean.length < 1 || clean.length > 20) {\n    throw createError_(\"INVALID_NICKNAME\", \"騎士暱稱長度必須為 1 至 20 個字元。\");\n  }\n  return clean;\n}\n\nfunction sanitizePin_(raw) {\n  if (raw == null || raw === \"\") return \"\";\n  const clean = String(raw).trim();\n  if (clean.length > 20) {\n    throw createError_(\"INVALID_PIN\", \"PIN 碼長度不可超過 20 個字元。\");\n  }\n  return clean;\n}\n\nfunction sanitizeDeckName_(raw) {\n  const clean = String(raw == null ? \"\" : raw)\n    .replace(/[\\r\\n\\t]+/g, \" \")\n    .trim();\n  if (!clean) return \"標準牌組\";\n  return clean.slice(0, 40);\n}\n\nfunction normalizeMode_(raw) {\n  const val = String(raw == null ? \"standard\" : raw).trim().toLowerCase();\n  if (!val) return \"standard\";\n  if (VALID_MODES.indexOf(val) === -1) {\n    throw createError_(\"INVALID_MODE\", \"不支援的遊戲模式：\" + val + \"（僅接受 standard / puzzle）\");\n  }\n  return val;\n}\n\nfunction normalizeDifficulty_(raw) {\n  const val = String(raw == null ? \"normal\" : raw).trim().toLowerCase();\n  if (!val) return \"normal\";\n  if (VALID_DIFFICULTIES.indexOf(val) === -1) {\n    throw createError_(\"INVALID_DIFFICULTY\", \"不支援的難度：\" + val + \"（僅接受 easy / normal / hard）\");\n  }\n  return val;\n}\n\nfunction normalizeHero_(raw, fieldName) {\n  const val = String(raw == null ? \"\" : raw).trim().toLowerCase();\n  if (VALID_HEROES.indexOf(val) === -1) {\n    throw createError_(\n      \"INVALID_HERO\",\n      fieldName + \" 必須為有效主將 ID（leo / glen / brown / eileen / vera），收到：\" + (val || \"(空白)\")\n    );\n  }\n  return val;\n}\n\nfunction normalizeResult_(raw) {\n  const val = String(raw == null ? \"\" : raw).trim().toLowerCase();\n  if (VALID_RESULTS.indexOf(val) === -1) {\n    throw createError_(\"INVALID_RESULT\", \"result 必須為 win、loss 或 draw。\");\n  }\n  return val;\n}\n\nfunction normalizeFirstPlayer_(raw) {\n  if (raw === 0 || raw === \"0\") return \"player\";\n  if (raw === 1 || raw === \"1\") return \"ai\";\n  const val = String(raw == null ? \"player\" : raw).trim().toLowerCase();\n  if (val === \"ai\" || val === \"enemy\") return \"ai\";\n  return \"player\";\n}\n\nfunction hashPin_(pin) {\n  if (!pin) return \"\";\n  const bytes = Utilities.computeDigest(\n    Utilities.DigestAlgorithm.SHA_256,\n    PIN_SALT_PREFIX + pin,\n    Utilities.Charset.UTF_8\n  );\n  let hex = \"\";\n  for (let i = 0; i < bytes.length; i++) {\n    const v = (bytes[i] + 256) % 256;\n    hex += (v < 16 ? \"0\" : \"\") + v.toString(16);\n  }\n  return hex;\n}\n\nfunction generateUserId_() {\n  return \"U-\" + Utilities.getUuid().replace(/-/g, \"\").slice(0, 8).toUpperCase();\n}\n\nfunction generateMatchId_(dateObj) {\n  const stamp = Utilities.formatDate(dateObj, \"Asia/Hong_Kong\", \"yyyyMMddHHmmss\");\n  const suffix = Utilities.getUuid().replace(/-/g, \"\").slice(0, 4).toUpperCase();\n  return \"M-\" + stamp + \"-\" + suffix;\n}\n\nfunction safeSheetText_(val) {\n  const str = String(val == null ? \"\" : val);\n  if (/^[=+\\-@\\t\\r]/.test(str)) {\n    return \"'\" + str;\n  }\n  return str;\n}\n\nfunction formatCellDate_(val) {\n  if (val instanceof Date) {\n    return val.toISOString();\n  }\n  return String(val || \"\").trim();\n}\n\nfunction toNumber_(val, fallback) {\n  const n = Number(val);\n  return isNaN(n) || !isFinite(n) ? fallback : n;\n}\n\nfunction clampInt_(val, minVal, maxVal) {\n  const n = Math.floor(val);\n  if (n < minVal) return minVal;\n  if (n > maxVal) return maxVal;\n  return n;\n}\n\nfunction buildSheetUrls_(ss) {\n  const id = ss.getId();\n  return {\n    sheetUrl: \"https://docs.google.com/spreadsheets/d/\" + id + \"/edit\",\n    copyUrl: \"https://docs.google.com/spreadsheets/d/\" + id + \"/copy\"\n  };\n}\n\nfunction createError_(code, message) {\n  const err = new Error(message);\n  err.code = code;\n  return err;\n}\n\nfunction errorResponse_(err) {\n  return jsonOutput_({\n    ok: false,\n    code: (err && err.code) ? String(err.code) : \"INTERNAL_ERROR\",\n    error: (err && err.message) ? String(err.message) : String(err)\n  });\n}\n\nfunction jsonOutput_(payload) {\n  return ContentService\n    .createTextOutput(JSON.stringify(payload))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n";
+const FALLBACK_CODE_GS = "/**\n * Ancient Dawn: Two Kings｜上古曙光 v0.6\n * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.1.0\n *\n * 綁定試算表：AD_game（若於副本中執行則自動使用當前綁定的試算表）\n * 預設後備試算表 ID：1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM\n *\n * 支援端點（GET / POST，POST 建議使用 Content-Type: text/plain;charset=utf-8 以避開 CORS preflight）：\n *   - action = \"ping\"        : 檢查後台連線、功能標記（features: [\"decks_v1\"]）、試算表資訊與統計數\n *   - action = \"login\"       : 騎士登入或建立新帳號（支援選填 PIN 碼 SHA-256 保護），同步回傳雲端牌組清單\n *   - action = \"recordMatch\" : 寫入對戰紀錄並自動更新玩家勝率、連勝、常用主將與積分（含 ScriptLock 防併發）\n *   - action = \"leaderboard\" : 取得王國排行榜與最新 20 場對戰紀錄\n *   - action = \"userHistory\" : 取得指定玩家的最新戰績與個人對戰歷史\n *   - action = \"getDecks\"    : 取得指定玩家的雲端自訂牌組（最多 3 組，按 slot 1..3 排序）\n *   - action = \"saveDeck\"    : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（含完整規則驗證與 ScriptLock）\n *   - action = \"deleteDeck\"  : 刪除指定槽位（1..3）的雲端牌組（含 ScriptLock）\n */\n\nconst SPREADSHEET_ID = \"1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM\";\nconst SERVICE_NAME = \"Ancient Dawn Chronicle GAS\";\nconst VERSION = \"1.1.0\";\nconst API_VERSION = VERSION;\nconst FEATURES = [\"decks_v1\"];\n\nconst USERS_SHEET_NAME = \"Users\";\nconst MATCHES_SHEET_NAME = \"Matches\";\nconst DECKS_SHEET_NAME = \"Decks\";\n\nconst USERS_HEADERS = [\n  \"userId\",\n  \"nickname\",\n  \"pinHash\",\n  \"createdAt\",\n  \"lastLogin\",\n  \"totalGames\",\n  \"wins\",\n  \"losses\",\n  \"draws\",\n  \"winRate\",\n  \"favHero\",\n  \"currentStreak\",\n  \"bestStreak\",\n  \"rating\"\n];\n\nconst MATCHES_HEADERS = [\n  \"matchId\",\n  \"timestamp\",\n  \"userId\",\n  \"nickname\",\n  \"mode\",\n  \"difficulty\",\n  \"playerHero\",\n  \"aiHero\",\n  \"result\",\n  \"turns\",\n  \"playerHp\",\n  \"aiHp\",\n  \"firstPlayer\",\n  \"deckName\",\n  \"ratingDelta\"\n];\n\nconst DECKS_HEADERS = [\n  \"deckKey\",\n  \"userId\",\n  \"nickname\",\n  \"slot\",\n  \"name\",\n  \"heroId\",\n  \"cardsJson\",\n  \"updatedAt\"\n];\n\nconst VALID_HEROES = [\"leo\", \"glen\", \"brown\", \"eileen\", \"vera\"];\nconst VALID_DIFFICULTIES = [\"easy\", \"normal\", \"hard\"];\nconst VALID_MODES = [\"standard\", \"puzzle\"];\nconst VALID_RESULTS = [\"win\", \"loss\", \"draw\"];\n\nconst UNIT_IDS = [\"sword\", \"shield\", \"white\", \"hammer\", \"black\"];\nconst SPELL_IDS = [\n  \"bless\", \"heal\", \"guard\", \"fireball\", \"charge\", \"retreat\",\n  \"swap\", \"purify\", \"trap\", \"revive\", \"prayer\", \"roar\",\n  \"shield_to_atk\", \"judgment_bell\", \"class_change\",\n  \"last_stand\", \"underdog\", \"death_ward\"\n];\nconst SINGLE_COPY_SPELLS = [\"judgment_bell\", \"last_stand\", \"death_ward\"];\nconst MAX_DECK_SLOTS = 3;\n\nconst STARTING_RATING = 1000;\nconst RATING_FLOOR = 100;\nconst PIN_SALT_PREFIX = \"ADTK_PIN_V1:\";\n\nconst RATING_TABLE = {\n  easy:   { win: 15, loss: -10, draw: 5 },\n  normal: { win: 25, loss: -15, draw: 5 },\n  hard:   { win: 40, loss: -15, draw: 5 }\n};\n\n/**\n * 處理 HTTP GET 請求（預設 action=ping，便於直接在瀏覽器開啟 /exec 測試）\n */\nfunction doGet(e) {\n  try {\n    const params = (e && e.parameter) ? Object.assign({}, e.parameter) : {};\n    if (!params.action) {\n      params.action = \"ping\";\n    }\n    return handleRequest_(params);\n  } catch (err) {\n    return errorResponse_(err);\n  }\n}\n\n/**\n * 處理 HTTP POST 請求（相容 text/plain;charset=utf-8 與 application/json，避開瀏覽器 CORS preflight）\n */\nfunction doPost(e) {\n  try {\n    const params = parsePostPayload_(e);\n    return handleRequest_(params);\n  } catch (err) {\n    return errorResponse_(err);\n  }\n}\n\n/**\n * 統一路由分派器\n */\nfunction handleRequest_(params) {\n  const action = String(params.action || \"\").trim();\n\n  switch (action) {\n    case \"ping\":\n      return jsonOutput_(handlePing_());\n    case \"login\":\n      return jsonOutput_(handleLogin_(params));\n    case \"recordMatch\":\n      return jsonOutput_(handleRecordMatch_(params));\n    case \"leaderboard\":\n      return jsonOutput_(handleLeaderboard_(params));\n    case \"userHistory\":\n      return jsonOutput_(handleUserHistory_(params));\n    case \"getDecks\":\n      return jsonOutput_(handleGetDecks_(params));\n    case \"saveDeck\":\n      return jsonOutput_(handleSaveDeck_(params));\n    case \"deleteDeck\":\n      return jsonOutput_(handleDeleteDeck_(params));\n    default:\n      throw createError_(\"UNKNOWN_ACTION\", \"不支援的 action：\" + (action || \"(空白)\"));\n  }\n}\n\n/**\n * 解析 POST 內容，支援 JSON 字串（text/plain 或 application/json）與 URL query 參數合併\n */\nfunction parsePostPayload_(e) {\n  const merged = (e && e.parameter) ? Object.assign({}, e.parameter) : {};\n\n  if (e && e.postData && typeof e.postData.contents === \"string\") {\n    const raw = e.postData.contents.trim();\n    if (raw) {\n      try {\n        const parsed = JSON.parse(raw);\n        if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n          Object.keys(parsed).forEach(function (key) {\n            merged[key] = parsed[key];\n          });\n        }\n      } catch (parseErr) {\n        if (!merged.action) {\n          throw createError_(\"INVALID_JSON\", \"POST 內容必須為有效的 JSON 格式。\");\n        }\n      }\n    }\n  }\n\n  return merged;\n}\n\n/**\n * 取得目標試算表：優先使用容器綁定試算表，若獨立部署則回退至 SPREADSHEET_ID\n */\nfunction getSpreadsheet_() {\n  let ss = null;\n  try {\n    ss = SpreadsheetApp.getActiveSpreadsheet();\n  } catch (err) {\n    ss = null;\n  }\n\n  if (!ss && SPREADSHEET_ID) {\n    ss = SpreadsheetApp.openById(SPREADSHEET_ID);\n  }\n\n  if (!ss) {\n    throw createError_(\"SPREADSHEET_NOT_FOUND\", \"無法開啟 Google 試算表，請確認已綁定試算表或設定正確的 SPREADSHEET_ID。\");\n  }\n\n  return ss;\n}\n\n/**\n * 確保 Users、Matches 與 Decks 工作表與標題列存在（即使複製範本後首次執行也能自動初始化）\n */\nfunction ensureSheets_(ss) {\n  const usersSheet = ensureSingleSheet_(ss, USERS_SHEET_NAME, USERS_HEADERS, [\n    140, 150, 130, 175, 175, 95, 75, 75, 75, 90, 105, 110, 105, 90\n  ]);\n  const matchesSheet = ensureSingleSheet_(ss, MATCHES_SHEET_NAME, MATCHES_HEADERS, [\n    160, 175, 140, 145, 95, 95, 105, 105, 85, 75, 85, 85, 100, 165, 100\n  ]);\n  const decksSheet = ensureSingleSheet_(ss, DECKS_SHEET_NAME, DECKS_HEADERS, [\n    165, 140, 150, 70, 190, 100, 420, 175\n  ]);\n\n  return {\n    usersSheet: usersSheet,\n    matchesSheet: matchesSheet,\n    decksSheet: decksSheet\n  };\n}\n\nfunction ensureSingleSheet_(ss, sheetName, headers, colWidths) {\n  let sheet = ss.getSheetByName(sheetName);\n  let newlyInitialized = false;\n\n  if (!sheet) {\n    sheet = ss.insertSheet(sheetName);\n    newlyInitialized = true;\n  }\n\n  if (sheet.getLastRow() === 0) {\n    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);\n    newlyInitialized = true;\n  }\n\n  if (newlyInitialized) {\n    const headerRange = sheet.getRange(1, 1, 1, headers.length);\n    headerRange\n      .setFontWeight(\"bold\")\n      .setHorizontalAlignment(\"center\")\n      .setVerticalAlignment(\"middle\")\n      .setBackground(\"#4A1822\")\n      .setFontColor(\"#F6DF9B\")\n      .setWrap(true);\n    sheet.setFrozenRows(1);\n\n    if (Array.isArray(colWidths)) {\n      for (let i = 0; i < colWidths.length && i < headers.length; i++) {\n        sheet.setColumnWidth(i + 1, colWidths[i]);\n      }\n    }\n  }\n\n  return sheet;\n}\n\n/**\n * 手動初始化函式：可在 Apps Script 編輯器中直接執行一次以觸發授權並檢查工作表結構\n */\nfunction setupSheets() {\n  const ss = getSpreadsheet_();\n  ensureSheets_(ss);\n  return {\n    ok: true,\n    version: VERSION,\n    features: FEATURES.slice(),\n    sheetId: ss.getId(),\n    sheetName: ss.getName(),\n    sheetUrl: buildSheetUrls_(ss).sheetUrl\n  };\n}\n\n/**\n * action = \"ping\"\n */\nfunction handlePing_() {\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const urls = buildSheetUrls_(ss);\n\n  return {\n    ok: true,\n    service: SERVICE_NAME,\n    version: VERSION,\n    features: FEATURES.slice(),\n    sheetId: ss.getId(),\n    sheetName: ss.getName(),\n    sheetUrl: urls.sheetUrl,\n    copyUrl: urls.copyUrl,\n    userCount: Math.max(0, sheets.usersSheet.getLastRow() - 1),\n    matchCount: Math.max(0, sheets.matchesSheet.getLastRow() - 1),\n    deckCount: Math.max(0, sheets.decksSheet.getLastRow() - 1),\n    serverTime: new Date().toISOString()\n  };\n}\n\n/**\n * action = \"login\"\n * 參數：nickname (必填，1-20字元), pin (選填，最多20字元)\n * 回傳包含使用者的雲端牌組清單 decks（最多 3 組）\n */\nfunction handleLogin_(params) {\n  const nickname = sanitizeNickname_(params.nickname);\n  const pin = sanitizePin_(params.pin);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n    const existing = findUserByNickname_(users, nickname);\n    const nowIso = new Date().toISOString();\n\n    if (existing) {\n      verifyUserPin_(existing, pin, \"此騎士名稱已設定 PIN 碼，請輸入 PIN 碼登入。\", \"PIN 碼不正確，請重新確認。\");\n\n      existing.lastLogin = nowIso;\n      sheets.usersSheet.getRange(existing.rowIndex, 5).setValue(nowIso);\n\n      const rank = computeUserRank_(users, existing.userId);\n      const decks = getUserDecks_(sheets.decksSheet, existing.userId);\n\n      return {\n        ok: true,\n        isNew: false,\n        user: serializeUser_(existing),\n        rank: rank,\n        maxSlots: MAX_DECK_SLOTS,\n        decks: decks\n      };\n    }\n\n    const newUser = {\n      rowIndex: sheets.usersSheet.getLastRow() + 1,\n      userId: generateUserId_(),\n      nickname: nickname,\n      pinHash: pin ? hashPin_(pin) : \"\",\n      createdAt: nowIso,\n      lastLogin: nowIso,\n      totalGames: 0,\n      wins: 0,\n      losses: 0,\n      draws: 0,\n      winRate: 0,\n      favHero: \"\",\n      currentStreak: 0,\n      bestStreak: 0,\n      rating: STARTING_RATING\n    };\n\n    sheets.usersSheet.appendRow(userToRow_(newUser));\n    users.push(newUser);\n\n    const rank = computeUserRank_(users, newUser.userId);\n    return {\n      ok: true,\n      isNew: true,\n      user: serializeUser_(newUser),\n      rank: rank,\n      maxSlots: MAX_DECK_SLOTS,\n      decks: []\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/**\n * action = \"recordMatch\"\n * 參數：userId 或 nickname, pin (若帳號有設定PIN則必填), mode, difficulty,\n *       playerHero, aiHero, result (win|loss|draw), turns, playerHp, aiHp,\n *       firstPlayer (player|ai), deckName\n */\nfunction handleRecordMatch_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = params.nickname != null ? String(params.nickname).trim() : \"\";\n  const pin = sanitizePin_(params.pin);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"必須提供 userId 或 nickname 才能記錄對戰。\");\n  }\n\n  const mode = normalizeMode_(params.mode);\n  const difficulty = normalizeDifficulty_(params.difficulty);\n  const playerHero = normalizeHero_(params.playerHero, \"playerHero\");\n  const aiHero = normalizeHero_(params.aiHero, \"aiHero\");\n  const result = normalizeResult_(params.result);\n  const turns = Math.max(0, Math.floor(toNumber_(params.turns, 0)));\n  const playerHp = Math.floor(toNumber_(params.playerHp, 0));\n  const aiHp = Math.floor(toNumber_(params.aiHp, 0));\n  const firstPlayer = normalizeFirstPlayer_(params.firstPlayer);\n  const deckName = sanitizeDeckName_(params.deckName);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n    const nowDate = new Date();\n    const nowIso = nowDate.toISOString();\n\n    const user = resolveAuthenticatedUser_(\n      sheets.usersSheet,\n      users,\n      userIdParam,\n      rawNickname,\n      pin,\n      true,\n      nowIso\n    );\n\n    const ratingDelta = calculateRatingDelta_(mode, difficulty, result);\n    const matchId = generateMatchId_(nowDate);\n\n    const matchRecord = {\n      matchId: matchId,\n      timestamp: nowIso,\n      userId: user.userId,\n      nickname: user.nickname,\n      mode: mode,\n      difficulty: difficulty,\n      playerHero: playerHero,\n      aiHero: aiHero,\n      result: result,\n      turns: turns,\n      playerHp: playerHp,\n      aiHp: aiHp,\n      firstPlayer: firstPlayer,\n      deckName: deckName,\n      ratingDelta: ratingDelta\n    };\n\n    sheets.matchesSheet.appendRow(matchToRow_(matchRecord));\n\n    // 重新計算常用主將（含本場對戰）\n    const favHero = computeFavoriteHero_(sheets.matchesSheet, user.userId, playerHero);\n\n    // 更新玩家累計戰績\n    user.lastLogin = nowIso;\n    user.totalGames += 1;\n    if (result === \"win\") {\n      user.wins += 1;\n      user.currentStreak += 1;\n      if (user.currentStreak > user.bestStreak) {\n        user.bestStreak = user.currentStreak;\n      }\n    } else if (result === \"loss\") {\n      user.losses += 1;\n      user.currentStreak = 0;\n    } else {\n      user.draws += 1;\n    }\n\n    user.winRate = user.totalGames > 0\n      ? Math.round((user.wins / user.totalGames) * 1000) / 10\n      : 0;\n    user.favHero = favHero;\n    user.rating = Math.max(RATING_FLOOR, user.rating + ratingDelta);\n\n    sheets.usersSheet\n      .getRange(user.rowIndex, 1, 1, USERS_HEADERS.length)\n      .setValues([userToRow_(user)]);\n\n    const rank = computeUserRank_(users, user.userId);\n\n    return {\n      ok: true,\n      matchId: matchId,\n      ratingDelta: ratingDelta,\n      match: matchRecord,\n      user: serializeUser_(user),\n      rank: rank\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/**\n * action = \"leaderboard\"\n * 參數：limit (選填，預設 50，上限 200), userId / nickname (選填，附帶回傳該玩家最新 20 場)\n */\nfunction handleLeaderboard_(params) {\n  const limit = clampInt_(toNumber_(params.limit, 50), 1, 200);\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const urls = buildSheetUrls_(ss);\n\n  const users = readAllUsers_(sheets.usersSheet);\n  const sortedUsers = sortUsersForLeaderboard_(users);\n\n  const players = sortedUsers.slice(0, limit).map(function (u, idx) {\n    const item = serializeUser_(u);\n    item.rank = idx + 1;\n    return item;\n  });\n\n  const allMatches = readAllMatches_(sheets.matchesSheet);\n  const recentMatches = allMatches.slice(-20).reverse();\n\n  const res = {\n    ok: true,\n    players: players,\n    recentMatches: recentMatches,\n    totalPlayers: users.length,\n    totalMatches: allMatches.length,\n    sheetUrl: urls.sheetUrl,\n    copyUrl: urls.copyUrl,\n    updatedAt: new Date().toISOString()\n  };\n\n  const filterUid = String(params.userId || \"\").trim();\n  const filterNick = String(params.nickname || \"\").trim().toLowerCase();\n  if (filterUid || filterNick) {\n    res.userMatches = allMatches\n      .filter(function (m) {\n        if (filterUid && m.userId === filterUid) return true;\n        if (filterNick && String(m.nickname).trim().toLowerCase() === filterNick) return true;\n        return false;\n      })\n      .slice(-20)\n      .reverse();\n  }\n\n  return res;\n}\n\n/**\n * action = \"userHistory\"\n * 參數：userId 或 nickname, limit (選填，預設 20，上限 100)\n */\nfunction handleUserHistory_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = String(params.nickname || \"\").trim();\n  const limit = clampInt_(toNumber_(params.limit, 20), 1, 100);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"請提供 userId 或 nickname。\");\n  }\n\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const users = readAllUsers_(sheets.usersSheet);\n\n  let user = userIdParam ? findUserById_(users, userIdParam) : null;\n  if (!user && rawNickname) {\n    user = findUserByNickname_(users, rawNickname);\n  }\n  if (!user) {\n    throw createError_(\"USER_NOT_FOUND\", \"找不到對應的玩家資料。\");\n  }\n\n  const allMatches = readAllMatches_(sheets.matchesSheet);\n  const userMatches = allMatches\n    .filter(function (m) {\n      return m.userId === user.userId;\n    })\n    .slice(-limit)\n    .reverse();\n\n  return {\n    ok: true,\n    user: serializeUser_(user),\n    rank: computeUserRank_(users, user.userId),\n    matches: userMatches\n  };\n}\n\n/**\n * action = \"getDecks\"\n * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填)\n */\nfunction handleGetDecks_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = params.nickname != null ? String(params.nickname).trim() : \"\";\n  const pin = sanitizePin_(params.pin);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"必須提供 userId 或 nickname 才能讀取雲端牌組。\");\n  }\n\n  const ss = getSpreadsheet_();\n  const sheets = ensureSheets_(ss);\n  const users = readAllUsers_(sheets.usersSheet);\n\n  const user = resolveAuthenticatedUser_(\n    sheets.usersSheet,\n    users,\n    userIdParam,\n    rawNickname,\n    pin,\n    false,\n    null\n  );\n\n  const decks = getUserDecks_(sheets.decksSheet, user.userId);\n  return {\n    ok: true,\n    maxSlots: MAX_DECK_SLOTS,\n    decks: decks\n  };\n}\n\n/**\n * action = \"saveDeck\"\n * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填), slot (1|2|3), name (1-24字元), heroId, cards (20張合法卡ID)\n */\nfunction handleSaveDeck_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = params.nickname != null ? String(params.nickname).trim() : \"\";\n  const pin = sanitizePin_(params.pin);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"必須提供 userId 或 nickname 才能儲存雲端牌組。\");\n  }\n\n  const slot = normalizeDeckSlot_(params.slot);\n  const name = sanitizeCustomDeckName_(params.name);\n  const heroId = normalizeHero_(params.heroId, \"heroId\");\n  const cards = validateDeckCards_(params.cards);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n    const nowIso = new Date().toISOString();\n\n    const user = resolveAuthenticatedUser_(\n      sheets.usersSheet,\n      users,\n      userIdParam,\n      rawNickname,\n      pin,\n      true,\n      nowIso\n    );\n\n    const deckKey = buildDeckKey_(user.userId, slot);\n    const allDecks = readAllDecks_(sheets.decksSheet);\n\n    const record = {\n      deckKey: deckKey,\n      userId: user.userId,\n      nickname: user.nickname,\n      slot: slot,\n      name: name,\n      heroId: heroId,\n      cards: cards,\n      cardsJson: JSON.stringify(cards),\n      updatedAt: nowIso\n    };\n\n    // 若已存在同 deckKey，原地更新（並清除任何重複殘留列）\n    const matchingRows = [];\n    for (let i = 0; i < allDecks.length; i++) {\n      if (allDecks[i].deckKey === deckKey) {\n        matchingRows.push(allDecks[i].rowIndex);\n      }\n    }\n\n    if (matchingRows.length > 0) {\n      sheets.decksSheet\n        .getRange(matchingRows[0], 1, 1, DECKS_HEADERS.length)\n        .setValues([deckToRow_(record)]);\n      for (let d = matchingRows.length - 1; d >= 1; d--) {\n        sheets.decksSheet.deleteRow(matchingRows[d]);\n      }\n    } else {\n      sheets.decksSheet.appendRow(deckToRow_(record));\n    }\n\n    const decks = getUserDecks_(sheets.decksSheet, user.userId);\n    return {\n      ok: true,\n      maxSlots: MAX_DECK_SLOTS,\n      savedSlot: slot,\n      decks: decks\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/**\n * action = \"deleteDeck\"\n * 參數：userId 或 nickname, pin (若帳號設有 PIN 則必填), slot (1|2|3)\n */\nfunction handleDeleteDeck_(params) {\n  const userIdParam = String(params.userId || \"\").trim();\n  const rawNickname = params.nickname != null ? String(params.nickname).trim() : \"\";\n  const pin = sanitizePin_(params.pin);\n\n  if (!userIdParam && !rawNickname) {\n    throw createError_(\"MISSING_USER\", \"必須提供 userId 或 nickname 才能刪除雲端牌組。\");\n  }\n\n  const slot = normalizeDeckSlot_(params.slot);\n\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const ss = getSpreadsheet_();\n    const sheets = ensureSheets_(ss);\n    const users = readAllUsers_(sheets.usersSheet);\n\n    const user = resolveAuthenticatedUser_(\n      sheets.usersSheet,\n      users,\n      userIdParam,\n      rawNickname,\n      pin,\n      false,\n      null\n    );\n\n    const deckKey = buildDeckKey_(user.userId, slot);\n    const allDecks = readAllDecks_(sheets.decksSheet);\n\n    // 由下往上刪除，確保列號不位移\n    for (let i = allDecks.length - 1; i >= 0; i--) {\n      if (allDecks[i].deckKey === deckKey) {\n        sheets.decksSheet.deleteRow(allDecks[i].rowIndex);\n      }\n    }\n\n    const decks = getUserDecks_(sheets.decksSheet, user.userId);\n    return {\n      ok: true,\n      maxSlots: MAX_DECK_SLOTS,\n      deletedSlot: slot,\n      decks: decks\n    };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/* ==================== 資料讀取與轉換輔助函式 ==================== */\n\nfunction resolveAuthenticatedUser_(usersSheet, users, userIdParam, rawNickname, pin, autoCreate, nowIso) {\n  let user = null;\n  if (userIdParam) {\n    user = findUserById_(users, userIdParam);\n  }\n  if (!user && rawNickname) {\n    const cleanNick = sanitizeNickname_(rawNickname);\n    user = findUserByNickname_(users, cleanNick);\n  }\n\n  if (user) {\n    verifyUserPin_(\n      user,\n      pin,\n      \"此騎士帳號受 PIN 碼保護，請提供正確 PIN 碼。\",\n      \"PIN 碼驗證失敗，無權操作此騎士帳號。\"\n    );\n    return user;\n  }\n\n  if (!autoCreate || !rawNickname) {\n    throw createError_(\"USER_NOT_FOUND\", \"找不到對應的玩家帳號：\" + (userIdParam || rawNickname));\n  }\n\n  const cleanNick = sanitizeNickname_(rawNickname);\n  const stamp = nowIso || new Date().toISOString();\n  const created = {\n    rowIndex: usersSheet.getLastRow() + 1,\n    userId: generateUserId_(),\n    nickname: cleanNick,\n    pinHash: pin ? hashPin_(pin) : \"\",\n    createdAt: stamp,\n    lastLogin: stamp,\n    totalGames: 0,\n    wins: 0,\n    losses: 0,\n    draws: 0,\n    winRate: 0,\n    favHero: \"\",\n    currentStreak: 0,\n    bestStreak: 0,\n    rating: STARTING_RATING\n  };\n  usersSheet.appendRow(userToRow_(created));\n  users.push(created);\n  return created;\n}\n\nfunction verifyUserPin_(user, pin, requiredMsg, invalidMsg) {\n  if (!user.pinHash) return;\n  if (!pin) {\n    throw createError_(\"PIN_REQUIRED\", requiredMsg);\n  }\n  if (hashPin_(pin) !== user.pinHash) {\n    throw createError_(\"INVALID_PIN\", invalidMsg);\n  }\n}\n\nfunction readAllUsers_(sheet) {\n  const lastRow = sheet.getLastRow();\n  if (lastRow <= 1) return [];\n\n  const values = sheet.getRange(2, 1, lastRow - 1, USERS_HEADERS.length).getValues();\n  const list = [];\n\n  for (let i = 0; i < values.length; i++) {\n    const row = values[i];\n    const userId = String(row[0] || \"\").trim();\n    const nickname = String(row[1] || \"\").trim();\n    if (!userId && !nickname) continue;\n\n    list.push({\n      rowIndex: i + 2,\n      userId: userId,\n      nickname: nickname,\n      pinHash: String(row[2] || \"\").trim(),\n      createdAt: formatCellDate_(row[3]),\n      lastLogin: formatCellDate_(row[4]),\n      totalGames: Math.max(0, Math.floor(toNumber_(row[5], 0))),\n      wins: Math.max(0, Math.floor(toNumber_(row[6], 0))),\n      losses: Math.max(0, Math.floor(toNumber_(row[7], 0))),\n      draws: Math.max(0, Math.floor(toNumber_(row[8], 0))),\n      winRate: Math.round(toNumber_(row[9], 0) * 10) / 10,\n      favHero: String(row[10] || \"\").trim(),\n      currentStreak: Math.max(0, Math.floor(toNumber_(row[11], 0))),\n      bestStreak: Math.max(0, Math.floor(toNumber_(row[12], 0))),\n      rating: Math.floor(toNumber_(row[13], STARTING_RATING))\n    });\n  }\n\n  return list;\n}\n\nfunction readAllMatches_(sheet) {\n  const lastRow = sheet.getLastRow();\n  if (lastRow <= 1) return [];\n\n  const values = sheet.getRange(2, 1, lastRow - 1, MATCHES_HEADERS.length).getValues();\n  const list = [];\n\n  for (let i = 0; i < values.length; i++) {\n    const row = values[i];\n    const matchId = String(row[0] || \"\").trim();\n    if (!matchId) continue;\n\n    list.push({\n      matchId: matchId,\n      timestamp: formatCellDate_(row[1]),\n      userId: String(row[2] || \"\").trim(),\n      nickname: String(row[3] || \"\").trim(),\n      mode: String(row[4] || \"standard\").trim(),\n      difficulty: String(row[5] || \"normal\").trim(),\n      playerHero: String(row[6] || \"\").trim(),\n      aiHero: String(row[7] || \"\").trim(),\n      result: String(row[8] || \"\").trim(),\n      turns: Math.max(0, Math.floor(toNumber_(row[9], 0))),\n      playerHp: Math.floor(toNumber_(row[10], 0)),\n      aiHp: Math.floor(toNumber_(row[11], 0)),\n      firstPlayer: String(row[12] || \"player\").trim(),\n      deckName: String(row[13] || \"\").trim(),\n      ratingDelta: Math.floor(toNumber_(row[14], 0))\n    });\n  }\n\n  return list;\n}\n\nfunction readAllDecks_(sheet) {\n  const lastRow = sheet.getLastRow();\n  if (lastRow <= 1) return [];\n\n  const values = sheet.getRange(2, 1, lastRow - 1, DECKS_HEADERS.length).getValues();\n  const list = [];\n\n  for (let i = 0; i < values.length; i++) {\n    const row = values[i];\n    const deckKey = String(row[0] || \"\").trim();\n    const userId = String(row[1] || \"\").trim();\n    if (!deckKey && !userId) continue;\n\n    let cards = [];\n    const cardsJson = String(row[6] || \"\").trim();\n    if (cardsJson) {\n      try {\n        const parsed = JSON.parse(cardsJson);\n        if (Array.isArray(parsed)) {\n          cards = parsed.map(function (id) { return String(id || \"\").trim(); });\n        }\n      } catch (e) {\n        cards = [];\n      }\n    }\n\n    const slot = Math.floor(toNumber_(row[3], 0));\n    list.push({\n      rowIndex: i + 2,\n      deckKey: deckKey || buildDeckKey_(userId, slot),\n      userId: userId,\n      nickname: String(row[2] || \"\").trim(),\n      slot: slot,\n      name: String(row[4] || \"\").trim(),\n      heroId: String(row[5] || \"leo\").trim(),\n      cards: cards,\n      updatedAt: formatCellDate_(row[7])\n    });\n  }\n\n  return list;\n}\n\nfunction getUserDecks_(decksSheet, userId) {\n  const allDecks = readAllDecks_(decksSheet);\n  const bySlot = {};\n\n  for (let i = 0; i < allDecks.length; i++) {\n    const d = allDecks[i];\n    if (d.userId !== userId) continue;\n    if (d.slot < 1 || d.slot > MAX_DECK_SLOTS) continue;\n    bySlot[d.slot] = serializeDeck_(d);\n  }\n\n  const result = [];\n  for (let s = 1; s <= MAX_DECK_SLOTS; s++) {\n    if (bySlot[s]) {\n      result.push(bySlot[s]);\n    }\n  }\n  return result;\n}\n\nfunction serializeDeck_(d) {\n  return {\n    slot: d.slot,\n    name: d.name,\n    heroId: d.heroId,\n    cards: Array.isArray(d.cards) ? d.cards.slice() : [],\n    updatedAt: d.updatedAt\n  };\n}\n\nfunction deckToRow_(d) {\n  return [\n    safeSheetText_(d.deckKey),\n    safeSheetText_(d.userId),\n    safeSheetText_(d.nickname),\n    d.slot,\n    safeSheetText_(d.name),\n    d.heroId,\n    d.cardsJson || JSON.stringify(d.cards || []),\n    d.updatedAt\n  ];\n}\n\nfunction buildDeckKey_(userId, slot) {\n  return userId + \"#\" + slot;\n}\n\nfunction userToRow_(u) {\n  return [\n    safeSheetText_(u.userId),\n    safeSheetText_(u.nickname),\n    u.pinHash || \"\",\n    u.createdAt,\n    u.lastLogin,\n    u.totalGames,\n    u.wins,\n    u.losses,\n    u.draws,\n    u.winRate,\n    u.favHero || \"\",\n    u.currentStreak,\n    u.bestStreak,\n    u.rating\n  ];\n}\n\nfunction matchToRow_(m) {\n  return [\n    safeSheetText_(m.matchId),\n    m.timestamp,\n    safeSheetText_(m.userId),\n    safeSheetText_(m.nickname),\n    m.mode,\n    m.difficulty,\n    m.playerHero,\n    m.aiHero,\n    m.result,\n    m.turns,\n    m.playerHp,\n    m.aiHp,\n    m.firstPlayer,\n    safeSheetText_(m.deckName),\n    m.ratingDelta\n  ];\n}\n\nfunction serializeUser_(u) {\n  return {\n    userId: u.userId,\n    nickname: u.nickname,\n    hasPin: Boolean(u.pinHash),\n    createdAt: u.createdAt,\n    lastLogin: u.lastLogin,\n    totalGames: u.totalGames,\n    wins: u.wins,\n    losses: u.losses,\n    draws: u.draws,\n    winRate: u.winRate,\n    favHero: u.favHero,\n    currentStreak: u.currentStreak,\n    bestStreak: u.bestStreak,\n    rating: u.rating\n  };\n}\n\nfunction sortUsersForLeaderboard_(users) {\n  return users.slice().sort(function (a, b) {\n    if (b.rating !== a.rating) return b.rating - a.rating;\n    if (b.wins !== a.wins) return b.wins - a.wins;\n    if (b.winRate !== a.winRate) return b.winRate - a.winRate;\n    if (b.totalGames !== a.totalGames) return b.totalGames - a.totalGames;\n    return String(a.createdAt).localeCompare(String(b.createdAt));\n  });\n}\n\nfunction computeUserRank_(users, userId) {\n  const sorted = sortUsersForLeaderboard_(users);\n  for (let i = 0; i < sorted.length; i++) {\n    if (sorted[i].userId === userId) return i + 1;\n  }\n  return sorted.length;\n}\n\nfunction computeFavoriteHero_(matchesSheet, userId, latestHero) {\n  const lastRow = matchesSheet.getLastRow();\n  if (lastRow <= 1) return latestHero || \"\";\n\n  // 僅讀取 userId (欄3) 與 playerHero (欄7) 以減少記憶體開銷\n  const uidCol = matchesSheet.getRange(2, 3, lastRow - 1, 1).getValues();\n  const heroCol = matchesSheet.getRange(2, 7, lastRow - 1, 1).getValues();\n\n  const counts = {};\n  for (let i = 0; i < uidCol.length; i++) {\n    if (String(uidCol[i][0] || \"\").trim() !== userId) continue;\n    const h = String(heroCol[i][0] || \"\").trim();\n    if (!h) continue;\n    counts[h] = (counts[h] || 0) + 1;\n  }\n\n  let bestHero = latestHero || \"\";\n  let bestCount = counts[bestHero] || 0;\n\n  Object.keys(counts).forEach(function (heroId) {\n    if (counts[heroId] > bestCount) {\n      bestCount = counts[heroId];\n      bestHero = heroId;\n    }\n  });\n\n  return bestHero;\n}\n\nfunction calculateRatingDelta_(mode, difficulty, result) {\n  if (mode !== \"standard\") {\n    return 0;\n  }\n  const tier = RATING_TABLE[difficulty] || RATING_TABLE.normal;\n  return tier[result] != null ? tier[result] : 0;\n}\n\n/* ==================== 驗證、雜湊與工具函式 ==================== */\n\nfunction findUserById_(users, userId) {\n  for (let i = 0; i < users.length; i++) {\n    if (users[i].userId === userId) return users[i];\n  }\n  return null;\n}\n\nfunction findUserByNickname_(users, nickname) {\n  const target = String(nickname || \"\").trim().toLowerCase();\n  for (let i = 0; i < users.length; i++) {\n    if (String(users[i].nickname || \"\").trim().toLowerCase() === target) {\n      return users[i];\n    }\n  }\n  return null;\n}\n\nfunction sanitizeNickname_(raw) {\n  const clean = String(raw == null ? \"\" : raw)\n    .replace(/[\\r\\n\\t]+/g, \" \")\n    .replace(/\\s{2,}/g, \" \")\n    .trim();\n\n  if (clean.length < 1 || clean.length > 20) {\n    throw createError_(\"INVALID_NICKNAME\", \"騎士暱稱長度必須為 1 至 20 個字元。\");\n  }\n  return clean;\n}\n\nfunction sanitizePin_(raw) {\n  if (raw == null || raw === \"\") return \"\";\n  const clean = String(raw).trim();\n  if (clean.length > 20) {\n    throw createError_(\"INVALID_PIN\", \"PIN 碼長度不可超過 20 個字元。\");\n  }\n  return clean;\n}\n\nfunction sanitizeDeckName_(raw) {\n  const clean = String(raw == null ? \"\" : raw)\n    .replace(/[\\r\\n\\t]+/g, \" \")\n    .trim();\n  if (!clean) return \"標準牌組\";\n  return clean.slice(0, 40);\n}\n\nfunction sanitizeCustomDeckName_(raw) {\n  const clean = String(raw == null ? \"\" : raw)\n    .replace(/[\\r\\n\\t]+/g, \" \")\n    .replace(/\\s{2,}/g, \" \")\n    .trim();\n\n  if (clean.length < 1 || clean.length > 24) {\n    throw createError_(\"INVALID_DECK_NAME\", \"牌組名稱長度必須為 1 至 24 個字元。\");\n  }\n  return clean;\n}\n\nfunction normalizeDeckSlot_(raw) {\n  if (raw === null || raw === undefined || raw === \"\") {\n    throw createError_(\"INVALID_SLOT\", \"牌組槽位 slot 必須為 1、2 或 3。\");\n  }\n  const n = Number(raw);\n  if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > MAX_DECK_SLOTS) {\n    throw createError_(\"INVALID_SLOT\", \"牌組槽位 slot 必須為 1、2 或 3，收到：\" + String(raw));\n  }\n  return n;\n}\n\nfunction validateDeckCards_(rawCards) {\n  let cards = rawCards;\n  if (typeof cards === \"string\") {\n    try {\n      cards = JSON.parse(cards);\n    } catch (e) {\n      throw createError_(\"INVALID_DECK\", \"cards 必須為包含 20 張卡牌 ID 的陣列。\");\n    }\n  }\n\n  if (!Array.isArray(cards)) {\n    throw createError_(\"INVALID_DECK\", \"cards 必須為包含 20 張卡牌 ID 的陣列。\");\n  }\n\n  if (cards.length !== 20) {\n    throw createError_(\"INVALID_DECK\", \"牌組必須剛好為 20 張卡牌（目前 \" + cards.length + \" 張）。\");\n  }\n\n  const normalized = [];\n  const counts = {};\n  let units = 0;\n  let spells = 0;\n\n  for (let i = 0; i < cards.length; i++) {\n    const id = String(cards[i] == null ? \"\" : cards[i]).trim();\n    const isUnit = UNIT_IDS.indexOf(id) !== -1;\n    const isSpell = !isUnit && SPELL_IDS.indexOf(id) !== -1;\n\n    if (!isUnit && !isSpell) {\n      throw createError_(\"INVALID_DECK\", \"牌組包含無效或不可編入的卡牌 ID：\" + (id || \"(空白)\"));\n    }\n\n    normalized.push(id);\n    counts[id] = (counts[id] || 0) + 1;\n\n    if (isUnit) {\n      units += 1;\n      if (counts[id] > 4) {\n        throw createError_(\"INVALID_DECK\", \"超過單卡上限（兵種最多 4 張）：\" + id);\n      }\n    } else {\n      spells += 1;\n      const limit = SINGLE_COPY_SPELLS.indexOf(id) !== -1 ? 1 : 3;\n      if (counts[id] > limit) {\n        throw createError_(\n          \"INVALID_DECK\",\n          \"超過單卡上限（\" + (limit === 1 ? \"特殊魔法限 1 張\" : \"一般魔法最多 3 張\") + \"）：\" + id\n        );\n      }\n    }\n  }\n\n  if (units < 10) {\n    throw createError_(\"INVALID_DECK\", \"兵種至少需要 10 張（目前 \" + units + \" 張）。\");\n  }\n  if (spells > 10) {\n    throw createError_(\"INVALID_DECK\", \"魔法最多只能放 10 張（目前 \" + spells + \" 張）。\");\n  }\n\n  return normalized;\n}\n\nfunction normalizeMode_(raw) {\n  const val = String(raw == null ? \"standard\" : raw).trim().toLowerCase();\n  if (!val) return \"standard\";\n  if (VALID_MODES.indexOf(val) === -1) {\n    throw createError_(\"INVALID_MODE\", \"不支援的遊戲模式：\" + val + \"（僅接受 standard / puzzle）\");\n  }\n  return val;\n}\n\nfunction normalizeDifficulty_(raw) {\n  const val = String(raw == null ? \"normal\" : raw).trim().toLowerCase();\n  if (!val) return \"normal\";\n  if (VALID_DIFFICULTIES.indexOf(val) === -1) {\n    throw createError_(\"INVALID_DIFFICULTY\", \"不支援的難度：\" + val + \"（僅接受 easy / normal / hard）\");\n  }\n  return val;\n}\n\nfunction normalizeHero_(raw, fieldName) {\n  const val = String(raw == null ? \"\" : raw).trim().toLowerCase();\n  if (VALID_HEROES.indexOf(val) === -1) {\n    throw createError_(\n      \"INVALID_HERO\",\n      fieldName + \" 必須為有效主將 ID（leo / glen / brown / eileen / vera），收到：\" + (val || \"(空白)\")\n    );\n  }\n  return val;\n}\n\nfunction normalizeResult_(raw) {\n  const val = String(raw == null ? \"\" : raw).trim().toLowerCase();\n  if (VALID_RESULTS.indexOf(val) === -1) {\n    throw createError_(\"INVALID_RESULT\", \"result 必須為 win、loss 或 draw。\");\n  }\n  return val;\n}\n\nfunction normalizeFirstPlayer_(raw) {\n  if (raw === 0 || raw === \"0\") return \"player\";\n  if (raw === 1 || raw === \"1\") return \"ai\";\n  const val = String(raw == null ? \"player\" : raw).trim().toLowerCase();\n  if (val === \"ai\" || val === \"enemy\") return \"ai\";\n  return \"player\";\n}\n\nfunction hashPin_(pin) {\n  if (!pin) return \"\";\n  const bytes = Utilities.computeDigest(\n    Utilities.DigestAlgorithm.SHA_256,\n    PIN_SALT_PREFIX + pin,\n    Utilities.Charset.UTF_8\n  );\n  let hex = \"\";\n  for (let i = 0; i < bytes.length; i++) {\n    const v = (bytes[i] + 256) % 256;\n    hex += (v < 16 ? \"0\" : \"\") + v.toString(16);\n  }\n  return hex;\n}\n\nfunction generateUserId_() {\n  return \"U-\" + Utilities.getUuid().replace(/-/g, \"\").slice(0, 8).toUpperCase();\n}\n\nfunction generateMatchId_(dateObj) {\n  const stamp = Utilities.formatDate(dateObj, \"Asia/Hong_Kong\", \"yyyyMMddHHmmss\");\n  const suffix = Utilities.getUuid().replace(/-/g, \"\").slice(0, 4).toUpperCase();\n  return \"M-\" + stamp + \"-\" + suffix;\n}\n\nfunction safeSheetText_(val) {\n  const str = String(val == null ? \"\" : val);\n  if (/^[=+\\-@\\t\\r]/.test(str)) {\n    return \"'\" + str;\n  }\n  return str;\n}\n\nfunction formatCellDate_(val) {\n  if (val instanceof Date) {\n    return val.toISOString();\n  }\n  return String(val || \"\").trim();\n}\n\nfunction toNumber_(val, fallback) {\n  const n = Number(val);\n  return isNaN(n) || !isFinite(n) ? fallback : n;\n}\n\nfunction clampInt_(val, minVal, maxVal) {\n  const n = Math.floor(val);\n  if (n < minVal) return minVal;\n  if (n > maxVal) return maxVal;\n  return n;\n}\n\nfunction buildSheetUrls_(ss) {\n  const id = ss.getId();\n  return {\n    sheetUrl: \"https://docs.google.com/spreadsheets/d/\" + id + \"/edit\",\n    copyUrl: \"https://docs.google.com/spreadsheets/d/\" + id + \"/copy\"\n  };\n}\n\nfunction createError_(code, message) {\n  const err = new Error(message);\n  err.code = code;\n  return err;\n}\n\nfunction errorResponse_(err) {\n  return jsonOutput_({\n    ok: false,\n    code: (err && err.code) ? String(err.code) : \"INTERNAL_ERROR\",\n    error: (err && err.message) ? String(err.message) : String(err)\n  });\n}\n\nfunction jsonOutput_(payload) {\n  return ContentService\n    .createTextOutput(JSON.stringify(payload))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n";
 
 const CLOUD_RATING_TABLE = {
   easy:   { win: 15, loss: -10, draw: 5 },
@@ -2651,7 +2979,10 @@ const cloud = {
   pingStatus: { state: "idle", msg: "" },
   authStatus: { state: "idle", msg: "" },
   lastMatchSync: { state: "idle", msg: "", delta: 0 },
-  draft: { nickname: "", pin: "", gasUrl: "", sheetUrl: "" }
+  decksByUser: {}, // key: lowerNickname or "__guest__" -> Deck[0..3]
+  decksSync: { state: "idle", msg: "" },
+  gasHasDecks: null, // true | false | null
+  draft: { nickname: "", pin: "", gasUrl: "", sheetUrl: "", deckName: "" }
 };
 
 const recordedGames = new WeakSet();
@@ -2716,7 +3047,8 @@ function saveCloudState() {
       copyUrl: cloud.copyUrl,
       profile: cloud.profile,
       localProfiles: cloud.localProfiles,
-      localMatches: cloud.localMatches.slice(0, 50)
+      localMatches: cloud.localMatches.slice(0, 50),
+      decksByUser: cloud.decksByUser
     }));
   } catch (e) {}
 }
@@ -2734,6 +3066,7 @@ function loadCloudState() {
       if (d.profile && d.profile.nickname) cloud.profile = d.profile;
       if (d.localProfiles && typeof d.localProfiles === "object") cloud.localProfiles = d.localProfiles;
       if (Array.isArray(d.localMatches)) cloud.localMatches = d.localMatches.slice(0, 50);
+      if (d.decksByUser && typeof d.decksByUser === "object") cloud.decksByUser = d.decksByUser;
     }
   } catch (e) {}
 
@@ -2884,6 +3217,13 @@ async function cloudLogin(nicknameInput, pinInput) {
           ? `✅ 歡迎新騎士「${u.nickname}」加入王國！起始積分 ${u.rating}（雲端已同步）`
           : `✅ 歡迎歸來，${u.nickname} 騎士！目前排名 #${res.rank}｜積分 ${u.rating}`
       };
+      if (Array.isArray(res.decks)) {
+        cloud.gasHasDecks = true;
+        setCurrentUserCloudDecks(res.decks, true);
+        cloud.decksSync = { state: "ok", msg: `☁️ 已同步 ${res.decks.length}/3 個雲端卡組槽` };
+      } else {
+        fetchCloudDecks(true);
+      }
       saveCloudState();
       showToast(`⚔️ 已登入：${u.nickname}`);
       fetchUserHistoryCloud();
@@ -3029,9 +3369,14 @@ async function testGasConnection() {
       cloud.draft.sheetUrl = cloud.sheetUrl;
     }
     saveCloudState();
+    const hasDecksV1 = Array.isArray(res.features) && res.features.includes("decks_v1");
+    cloud.gasHasDecks = hasDecksV1;
+    const deckNote = hasDecksV1
+      ? `｜☁️ v${res.version || "1.1.0"} 支援雲端 3 槽卡組（已有 ${res.deckCount || 0} 套）`
+      : "｜⚠️ 偵測為舊版 v1.0（請複製新版 Code.gs 並以「管理部署作業 → 建立新版本」升級以啟用跨裝置卡組）";
     cloud.pingStatus = {
       state: "ok",
-      msg: `✅ 連線成功！服務：${res.service}｜試算表「${res.sheetName}」｜已有 ${res.userCount} 位騎士、${res.matchCount} 場戰績`
+      msg: `✅ 連線成功！試算表「${res.sheetName}」｜${res.userCount} 位騎士、${res.matchCount} 場戰績${deckNote}`
     };
     showToast("✅ Google Script 連線成功！");
     render();
@@ -3617,7 +3962,7 @@ function cardMiniThumbHTML(id) {
   const d = CARD_DEFS[id];
   if (!d) return "";
   if (d.kind === "unit") {
-    return `<span class="card-mini-thumb unit"><img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none'"/></span>`;
+    return `<span class="card-mini-thumb thumb-unit"><img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none'"/></span>`;
   }
   const src = ASSETS.spells && ASSETS.spells[id];
   if (src) {
@@ -3626,9 +3971,455 @@ function cardMiniThumbHTML(id) {
   return `<span class="card-mini-thumb spell">${d.icon || "✨"}</span>`;
 }
 
+
+/* ================= CROSS-DEVICE 3-SLOT CLOUD DECKS ================= */
+const CLOUD_DECK_UPGRADE_MSG = "⚠️ 目前部署的 GAS 後台尚未升級至 v1.1.0：卡組已安全保存於本機 3 槽。請到「戰績殿堂 → Sheet 與後台」按「📋 複製 Code.gs」，於 Apps Script 貼上並點「部署 → 管理部署作業 → 編輯 → 建立新版本 → 部署」（原 /exec 網址不變）即可跨裝置同步！";
+
+function currentDeckOwnerKey() {
+  return (cloud.profile && cloud.profile.nickname)
+    ? cloud.profile.nickname.trim().toLowerCase()
+    : "__guest__";
+}
+
+function normalizeCloudDecksList(list, syncedFlag = false) {
+  if (!Array.isArray(list)) return [];
+  const bySlot = {};
+  list.forEach(d => {
+    const slot = Number(d && d.slot);
+    if (![1, 2, 3].includes(slot)) return;
+    if (!d.heroId || !HEROES[d.heroId]) return;
+    if (!Array.isArray(d.cards) || d.cards.length !== 20 || !d.cards.every(id => CARD_DEFS[id] && !CARD_DEFS[id].token)) return;
+    bySlot[slot] = {
+      slot,
+      name: String(d.name || `卡組槽 ${slot}`).trim().slice(0, 24),
+      heroId: d.heroId,
+      cards: d.cards.slice(),
+      updatedAt: d.updatedAt || new Date().toISOString(),
+      synced: typeof d.synced === "boolean" ? d.synced : syncedFlag
+    };
+  });
+  return [1, 2, 3].map(s => bySlot[s]).filter(Boolean);
+}
+
+function getCurrentUserCloudDecks() {
+  const key = currentDeckOwnerKey();
+  return normalizeCloudDecksList(cloud.decksByUser[key] || []);
+}
+
+function setCurrentUserCloudDecks(list, syncedFlag = false) {
+  const key = currentDeckOwnerKey();
+  cloud.decksByUser[key] = normalizeCloudDecksList(list, syncedFlag);
+  saveCloudState();
+}
+
+function getCloudDeckBySlot(slot) {
+  return getCurrentUserCloudDecks().find(d => d.slot === Number(slot)) || null;
+}
+
+async function fetchCloudDecks(silent = false) {
+  if (!cloud.profile || !isGasConfigured() || window.__SIM_MODE__) return;
+  if (!silent) {
+    cloud.decksSync = { state: "loading", msg: "⏳ 正在同步雲端 3 槽卡組…" };
+    render();
+  }
+  try {
+    const res = await callGasPost({
+      action: "getDecks",
+      userId: cloud.profile.userId && !String(cloud.profile.userId).startsWith("LOCAL-") ? cloud.profile.userId : "",
+      nickname: cloud.profile.nickname,
+      pin: cloud.profile.pin || ""
+    });
+    cloud.gasHasDecks = true;
+    setCurrentUserCloudDecks(res.decks || [], true);
+    cloud.decksSync = { state: "ok", msg: `☁️ 已同步雲端卡組（${(res.decks || []).length}/3 槽）` };
+    if (!silent) showToast("☁️ 已同步最新雲端卡組！");
+    if (ui.screen === "builder" || ui.screen === "menu" || (ui.modal && ui.modal.type === "deckSlots")) render();
+  } catch (err) {
+    if (err.code === "UNKNOWN_ACTION") {
+      cloud.gasHasDecks = false;
+      cloud.decksSync = { state: "upgrade_needed", msg: CLOUD_DECK_UPGRADE_MSG };
+    } else if (!silent) {
+      cloud.decksSync = { state: "err", msg: `⚠️ 讀取雲端卡組失敗（${err.message}），先顯示本機槽位。` };
+    }
+    if (!silent || (ui.modal && ui.modal.type === "deckSlots")) render();
+  }
+}
+
+async function saveCloudDeckSlot(slot, customName) {
+  const s = Number(slot);
+  if (![1, 2, 3].includes(s)) return false;
+  const st = deckStats(ui.customDeck);
+  if (!st.valid) {
+    showToast(`⚠️ 目前牌組未合規：${st.reason}`);
+    return false;
+  }
+  const existing = getCloudDeckBySlot(s);
+  const rawName = (customName != null && String(customName).trim())
+    ? String(customName).trim()
+    : (existing ? existing.name : `${HEROES[ui.heroId].name.split(" ").pop()}卡組${s}`);
+  const cleanName = rawName.slice(0, 24);
+
+  // Immediately save locally so no work is ever lost
+  const current = getCurrentUserCloudDecks().filter(d => d.slot !== s);
+  current.push({
+    slot: s,
+    name: cleanName,
+    heroId: ui.heroId,
+    cards: ui.customDeck.slice(),
+    updatedAt: new Date().toISOString(),
+    synced: false
+  });
+  setCurrentUserCloudDecks(current, false);
+  ui.activeDeckName = cleanName;
+  savePrefs();
+
+  if (cloud.profile && isGasConfigured() && !window.__SIM_MODE__) {
+    cloud.decksSync = { state: "loading", msg: `⏳ 正在將「${cleanName}」同步至雲端槽 ${s}…` };
+    render();
+    try {
+      const res = await callGasPost({
+        action: "saveDeck",
+        userId: cloud.profile.userId && !String(cloud.profile.userId).startsWith("LOCAL-") ? cloud.profile.userId : "",
+        nickname: cloud.profile.nickname,
+        pin: cloud.profile.pin || "",
+        slot: s,
+        name: cleanName,
+        heroId: ui.heroId,
+        cards: ui.customDeck.slice()
+      });
+      cloud.gasHasDecks = true;
+      setCurrentUserCloudDecks(res.decks || current, true);
+      cloud.decksSync = { state: "ok", msg: `☁️ 已同步至 Google Sheet 雲端槽 ${s}：「${cleanName}」` };
+      showToast(`☁️ 已儲存至雲端卡組槽 ${s}：${cleanName}`);
+      render();
+      return true;
+    } catch (err) {
+      if (err.code === "UNKNOWN_ACTION") {
+        cloud.gasHasDecks = false;
+        cloud.decksSync = { state: "upgrade_needed", msg: CLOUD_DECK_UPGRADE_MSG };
+        showToast(`💾 已存入本機槽 ${s}（需升級 GAS 至 v1.1.0 才會寫入雲端）`);
+      } else {
+        cloud.decksSync = { state: "err", msg: `⚠️ 雲端寫入失敗（${err.message}），已先保存在本機槽 ${s}。` };
+        showToast(`⚠️ 雲端失敗，已先存至本機槽 ${s}`);
+      }
+      render();
+      return true;
+    }
+  } else {
+    cloud.decksSync = {
+      state: "local",
+      msg: cloud.profile
+        ? `💾 已存入本機卡組槽 ${s}：「${cleanName}」（設定 GAS 網址即可跨裝置同步）`
+        : `💾 已存入訪客本機槽 ${s}：「${cleanName}」（登入騎士後即可跨裝置同步至 Google Sheet）`
+    };
+    showToast(`💾 已存至卡組槽 ${s}：${cleanName}`);
+    render();
+    return true;
+  }
+}
+
+function loadCloudDeckSlot(slot) {
+  const found = getCloudDeckBySlot(slot);
+  if (!found) {
+    showToast(`槽 ${slot} 目前為空`);
+    return false;
+  }
+  ui.heroId = found.heroId;
+  ui.customDeck = found.cards.slice();
+  ui.activeDeckName = found.name;
+  ui.manualSwapIdx = null;
+  savePrefs();
+  showToast(`🃏 已載入卡組槽 ${slot}：${found.name}（${HEROES[found.heroId].name.split(" ").pop()}）`);
+  render();
+  return true;
+}
+
+async function deleteCloudDeckSlot(slot) {
+  const s = Number(slot);
+  const found = getCloudDeckBySlot(s);
+  if (!found) return false;
+  const remaining = getCurrentUserCloudDecks().filter(d => d.slot !== s);
+  setCurrentUserCloudDecks(remaining, false);
+  if (ui.activeDeckName === found.name) {
+    ui.activeDeckName = "";
+    savePrefs();
+  }
+
+  if (cloud.profile && isGasConfigured() && !window.__SIM_MODE__) {
+    cloud.decksSync = { state: "loading", msg: `⏳ 正在清空雲端槽 ${s}…` };
+    render();
+    try {
+      const res = await callGasPost({
+        action: "deleteDeck",
+        userId: cloud.profile.userId && !String(cloud.profile.userId).startsWith("LOCAL-") ? cloud.profile.userId : "",
+        nickname: cloud.profile.nickname,
+        pin: cloud.profile.pin || "",
+        slot: s
+      });
+      cloud.gasHasDecks = true;
+      setCurrentUserCloudDecks(res.decks || remaining, true);
+      cloud.decksSync = { state: "ok", msg: `🗑️ 已清空雲端卡組槽 ${s}` };
+      showToast(`🗑️ 已刪除雲端槽 ${s}`);
+      render();
+      return true;
+    } catch (err) {
+      if (err.code === "UNKNOWN_ACTION") {
+        cloud.gasHasDecks = false;
+        cloud.decksSync = { state: "upgrade_needed", msg: CLOUD_DECK_UPGRADE_MSG };
+      } else {
+        cloud.decksSync = { state: "err", msg: `⚠️ 雲端刪除失敗（${err.message}），已從本機移除。` };
+      }
+      render();
+      return true;
+    }
+  }
+  cloud.decksSync = { state: "local", msg: `🗑️ 已清空本機卡組槽 ${s}` };
+  showToast(`🗑️ 已清空卡組槽 ${s}`);
+  render();
+  return true;
+}
+
+/* ================= 4 MEDIEVAL CARD-CATEGORY MINI-ICONS & BUILDER INSPECTOR ================= */
+let builderInspectId = "sword";
+
+function cardCategoryMeta(id) {
+  const d = CARD_DEFS[id];
+  if (!d) return { cls: "", label: "卡牌", icons: [] };
+  if (d.kind === "unit") {
+    if (d.token) {
+      return {
+        cls: "cat-exclusive",
+        label: "專屬兵種卡",
+        icons: [
+          { src: ASSETS.icons.exclusive, title: "專屬卡" },
+          { src: ASSETS.icons.unit, title: "兵種卡" }
+        ]
+      };
+    }
+    return {
+      cls: "cat-unit",
+      label: "兵種卡",
+      icons: [{ src: ASSETS.icons.unit, title: "兵種卡" }]
+    };
+  }
+  if (d.token) {
+    return {
+      cls: "cat-exclusive",
+      label: "專屬魔法卡",
+      icons: [
+        { src: ASSETS.icons.exclusive, title: "專屬卡" },
+        { src: ASSETS.icons.spell, title: "魔法卡" }
+      ]
+    };
+  }
+  if (d.maxCopies === 1) {
+    return {
+      cls: "cat-special",
+      label: "特魔法卡（限1張）",
+      icons: [{ src: ASSETS.icons.special_spell, title: "特魔法卡" }]
+    };
+  }
+  return {
+    cls: "cat-spell",
+    label: "魔法卡",
+    icons: [{ src: ASSETS.icons.spell, title: "魔法卡" }]
+  };
+}
+
+function cardCategoryIconsHTML(id, size = "sm", withLabel = false) {
+  const meta = cardCategoryMeta(id);
+  const imgs = meta.icons.map(ic =>
+    `<img class="cat-mini-icon" src="${ic.src}" alt="${ic.title}" title="${ic.title}" onerror="this.style.display='none'"/>`
+  ).join("");
+  return `<span class="cat-icon-pill ${meta.cls} ${size}" title="${meta.label}">${imgs}${withLabel ? `<span>${meta.label}</span>` : ""}</span>`;
+}
+
+function builderInspectorInnerHTML(id) {
+  const d = CARD_DEFS[id] || CARD_DEFS.sword;
+  const isSp = d.kind === "spell";
+  const lim = d.maxCopies || (isSp ? 3 : 4);
+  const capTxt = d.maxCopies === 1 ? "限1張" : `上限${lim}張`;
+  const statTxt = isSp
+    ? `${d.cost}費｜${capTxt}`
+    : `${d.cost}費｜⚔${d.atk} ❤${d.hp}${d.shield ? ` 🛡${d.shield}` : ""}${d.pts ? `｜${d.pts}點` : ""}｜${capTxt}`;
+  const thumbHtml = isSp
+    ? `<div class="bi-thumb spell">${spellArtHTML(d.id)}</div>`
+    : `<div class="bi-thumb bi-unit"><img src="${ASSETS.units[d.id]}" alt="${d.name}" onerror="this.style.display='none'"/></div>`;
+  return `${thumbHtml}
+    <div class="bi-info">
+      <div class="bi-head">
+        <span>${d.name}</span>
+        ${cardCategoryIconsHTML(d.id, "lg", true)}
+        <span class="bi-meta">${statTxt}</span>
+      </div>
+      <div class="bi-desc" title="${escHTML(d.desc)}">${escHTML(d.desc)}</div>
+    </div>`;
+}
+
+function updateBuilderInspector(id) {
+  if (!CARD_DEFS[id]) return;
+  builderInspectId = id;
+  const box = document.getElementById("builderInspector");
+  if (box) box.innerHTML = builderInspectorInnerHTML(id);
+  document.querySelectorAll(".pool-card.inspected").forEach(el => el.classList.remove("inspected"));
+  const cardEl = document.querySelector(`.pool-card[data-add="${id}"]`);
+  if (cardEl) cardEl.classList.add("inspected");
+}
+
+/* ================= HERO EXCLUSIVE SKILL & CARD CUT-IN VFX OVERLAY ================= */
+const CUTIN_QUEUE = [];
+let cutinActive = false;
+let cutinDismissTimer = null;
+const seenLogIndex = new WeakMap();
+
+const CUTIN_THEMES = {
+  leo:    { cls: "cutin-theme-leo",    notes: [440, 554.37, 659.25, 880] },
+  glen:   { cls: "cutin-theme-glen",   notes: [293.66, 369.99, 440, 587.33] },
+  brown:  { cls: "cutin-theme-brown",  notes: [220, 277.18, 329.63, 440] },
+  eileen: { cls: "cutin-theme-eileen", notes: [523.25, 659.25, 783.99, 1046.5] },
+  vera:   { cls: "cutin-theme-vera",   notes: [311.13, 369.99, 466.16, 622.25] }
+};
+
+function playCutInFanfare(heroId, isEnemy) {
+  if (muted || window.__SIM_MODE__) return;
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    const theme = CUTIN_THEMES[heroId] || CUTIN_THEMES.leo;
+    const seq = isEnemy ? theme.notes.slice().reverse().map(f => f * 0.84) : theme.notes;
+    const now = audioCtx.currentTime;
+    seq.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = isEnemy ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.085);
+      gain.gain.setValueAtTime(0.085, now + i * 0.085);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.34);
+      osc.start(now + i * 0.085);
+      osc.stop(now + i * 0.085 + 0.36);
+    });
+  } catch (e) {}
+}
+
+function dismissCutIn() {
+  if (cutinDismissTimer) {
+    clearTimeout(cutinDismissTimer);
+    cutinDismissTimer = null;
+  }
+  const layer = document.getElementById("cutinLayer");
+  if (layer) layer.innerHTML = "";
+  cutinActive = false;
+  if (CUTIN_QUEUE.length > 0) {
+    setTimeout(showNextCutIn, 90);
+  }
+}
+
+function showNextCutIn() {
+  if (window.__SIM_MODE__ || cutinActive || CUTIN_QUEUE.length === 0) return;
+  const item = CUTIN_QUEUE.shift();
+  const layer = document.getElementById("cutinLayer");
+  if (!layer) return;
+  cutinActive = true;
+  const hero = HEROES[item.heroId] || HEROES.leo;
+  const theme = CUTIN_THEMES[item.heroId] || CUTIN_THEMES.leo;
+  const isEnemy = item.pIdx === 1;
+  const durMs = ui.fastMode ? 1200 : 1850;
+  const cardArtSrc = item.kind === "card"
+    ? (item.cardId === "acolyte" ? ASSETS.units.acolyte : (ASSETS.spells[item.cardId] || ""))
+    : "";
+  const rightBox = cardArtSrc
+    ? `<div class="cutin-art-right ${item.cardId === "acolyte" ? "unit-art" : ""}"><img class="cutin-card-img" src="${cardArtSrc}" alt="${escHTML(item.title)}" onerror="this.style.display='none'"/></div>`
+    : `<div class="cutin-art-right"><img class="cutin-crest-img" src="${ASSETS.icons.exclusive}" alt="專屬技能" onerror="this.style.display='none'"/></div>`;
+
+  layer.innerHTML = `
+    <div class="cutin-backdrop-tint"></div>
+    <div class="cutin-banner ${theme.cls} ${ui.fastMode ? "fast" : ""}" id="activeCutInBanner" title="點擊略過動畫">
+      <div class="cutin-hero-frame">
+        <img src="${ASSETS.heroes[hero.id]}" alt="${escHTML(hero.name)}" onerror="this.style.display='none'"/>
+      </div>
+      <div class="cutin-center">
+        <div class="cutin-tags">
+          <span class="cutin-faction ${isEnemy ? "enemy" : "ally"}">${isEnemy ? "🔥 敵方發動" : "⚔️ 我方發動"}</span>
+          <span class="cutin-kind-pill">
+            <img src="${ASSETS.icons.exclusive}" alt="專屬" onerror="this.style.display='none'"/>
+            <span>${item.kind === "skill" ? "主將專屬技能" : "主將專屬卡牌"}</span>
+          </span>
+        </div>
+        <div class="cutin-title">${escHTML(hero.name)} · ${escHTML(item.title)}</div>
+        <div class="cutin-desc">${escHTML(item.desc || "")}</div>
+      </div>
+      ${rightBox}
+      <span class="cutin-skip-hint">點擊略過</span>
+    </div>`;
+
+  const bannerEl = document.getElementById("activeCutInBanner");
+  if (bannerEl) bannerEl.addEventListener("click", dismissCutIn);
+  playCutInFanfare(hero.id, isEnemy);
+  cutinDismissTimer = setTimeout(dismissCutIn, durMs);
+}
+
+function queueCutIn(item) {
+  if (window.__SIM_MODE__ || !item || !item.heroId) return;
+  CUTIN_QUEUE.push(item);
+  if (!cutinActive) showNextCutIn();
+}
+
+function detectLogCutIns(gameObj) {
+  if (!gameObj || !Array.isArray(gameObj.log) || window.__SIM_MODE__) return;
+  const prevIdx = seenLogIndex.has(gameObj) ? seenLogIndex.get(gameObj) : 0;
+  if (gameObj.log.length <= prevIdx) return;
+  const fresh = gameObj.log.slice(prevIdx);
+  seenLogIndex.set(gameObj, gameObj.log.length);
+
+  fresh.forEach(entry => {
+    const txt = String((entry && entry.text) || "");
+    if (!txt) return;
+    const inferPIdx = () => {
+      if (entry.cls === "ai") return 1;
+      if (gameObj.players && gameObj.players[0] && gameObj.players[1]) {
+        const n0 = gameObj.players[0].name, n1 = gameObj.players[1].name;
+        if (n0 !== n1) {
+          if (txt.includes(n1) && !txt.includes(n0)) return 1;
+          if (txt.includes(n0) && !txt.includes(n1)) return 0;
+        }
+      }
+      return gameObj.current === 1 ? 1 : 0;
+    };
+    const pIdx = inferPIdx();
+
+    // 5 Hero Exclusive Skills
+    if (txt.includes("王者號令發動")) {
+      queueCutIn({ kind: "skill", pIdx, heroId: "leo", title: HEROES.leo.skillName, desc: HEROES.leo.skillDesc });
+    } else if (txt.includes("不落城牆（1費）發動")) {
+      queueCutIn({ kind: "skill", pIdx, heroId: "glen", title: HEROES.glen.skillName, desc: HEROES.glen.skillDesc });
+    } else if (txt.includes("大地震擊發動")) {
+      queueCutIn({ kind: "skill", pIdx, heroId: "brown", title: HEROES.brown.skillName, desc: HEROES.brown.skillDesc });
+    } else if (txt.includes("✨ 神聖復活 ")) {
+      queueCutIn({ kind: "skill", pIdx, heroId: "eileen", title: HEROES.eileen.skillName, desc: HEROES.eileen.skillDesc });
+    } else if (txt.includes("☄️ 隕石天降發動")) {
+      queueCutIn({ kind: "skill", pIdx, heroId: "vera", title: HEROES.vera.skillName, desc: HEROES.vera.skillDesc });
+    }
+    // 5 Hero Exclusive Cards
+    else if (txt.includes("施放「勇者之劍」")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "leo", cardId: "hero_sword", title: SPELL_DEFS.hero_sword.name, desc: SPELL_DEFS.hero_sword.desc });
+    } else if (txt.includes("銅牆鐵壁 →")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "glen", cardId: "iron_wall", title: SPELL_DEFS.iron_wall.name, desc: SPELL_DEFS.iron_wall.desc });
+    } else if (txt.includes("施放「戰錘風暴」")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "brown", cardId: "hammer_storm", title: SPELL_DEFS.hammer_storm.name, desc: SPELL_DEFS.hammer_storm.desc });
+    } else if (txt.includes(" 派出 信徒 ")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "eileen", cardId: "acolyte", title: UNIT_DEFS.acolyte.name, desc: UNIT_DEFS.acolyte.desc });
+    } else if (txt.includes("施放「蠱惑人心」")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "vera", cardId: "charm", title: SPELL_DEFS.charm.name, desc: SPELL_DEFS.charm.desc });
+    }
+  });
+}
+
 /* ================= RENDERING ================= */
 function render() {
   if (ui.screen === "battle" && !G) ui.screen = "menu";
+  if (G && !window.__SIM_MODE__) detectLogCutIns(G);
   if (G && G.over && !window.__SIM_MODE__ && !recordedGames.has(G)) {
     recordedGames.add(G);
     recordFinishedMatchAsync(G);
@@ -3663,6 +4454,13 @@ function menuHTML() {
     <div class="menu-footer">
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
         <button class="btn-secondary" id="btnGoBuilder">🃏 ${escHTML(ui.activeDeckName ? ui.activeDeckName : "組牌準備")}（${st.total}/20）</button>
+        ${(() => {
+          const cds = getCurrentUserCloudDecks();
+          if (!cds.length) return "";
+          return `<span class="menu-cloud-decks">${cds.map(d =>
+            `<button class="menu-deck-chip ${ui.activeDeckName===d.name && ui.heroId===d.heroId ? "active" : ""}" data-mcloudslot="${d.slot}" title="一鍵載入雲端槽 ${d.slot}：${escHTML(d.name)}（${HEROES[d.heroId].name}）">☁️${d.slot}:${escHTML(d.name)}</button>`
+          ).join("")}</span>`;
+        })()}
         <button class="icon-btn ${ui.difficulty==="easy"?"on":""}" data-diff="easy">簡單</button>
         <button class="icon-btn ${ui.difficulty==="normal"?"on":""}" data-diff="normal">普通</button>
         <button class="icon-btn ${ui.difficulty==="hard"?"on":""}" data-diff="hard" title="困難模式 AI 會使用對應英雄的 20 張專精卡組">困難(專精組)</button>
@@ -3719,15 +4517,21 @@ function builderHTML() {
   ui.poolPage = Math.min(ui.poolPage, totalPages - 1);
   const slice = filtered.slice(ui.poolPage * perPage, (ui.poolPage + 1) * perPage);
 
+  if (!CARD_DEFS[builderInspectId] || !slice.includes(builderInspectId)) {
+    if (!CARD_DEFS[builderInspectId]) builderInspectId = slice[0] || "sword";
+  }
   const poolCards = slice.map(id => {
     const d = CARD_DEFS[id], isSp = d.kind === "spell", cnt = st.counts[id] || 0, lim = d.maxCopies || (isSp ? 3 : 4);
     const maxed = cnt >= lim || st.total >= 20 || (isSp && st.spells >= 10);
-    return `<div class="pool-card ${isSp?"spell":""} ${maxed?"maxed":""}" data-add="${id}">
+    const spSpec = isSp && d.maxCopies === 1 ? "special-spell" : "";
+    const isInsp = builderInspectId === id ? "inspected" : "";
+    return `<div class="pool-card ${isSp?"spell":""} ${spSpec} ${maxed?"maxed":""} ${isInsp}" data-add="${id}" data-inspect="${id}">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>
       <div class="count-badge">${cnt}/${lim}</div>
-      <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
+      <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
       <div class="pool-name">${d.name}</div>
-      <div class="pool-sub">${isSp ? (d.maxCopies === 1 ? "✦ 特魔限1" : "✦ 奧術魔法") : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
+      <div class="pool-sub">${isSp ? (d.maxCopies === 1 ? "特魔法·限1" : "魔法卡") : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
+      <div class="pool-desc" title="${escHTML(d.desc)}">${escHTML(d.desc)}</div>
       <button class="info-mini" data-cinfo="${id}" title="詳情">i</button>
     </div>`;
   }).join("");
@@ -3770,6 +4574,7 @@ function builderHTML() {
           <button class="tab-btn ${ui.poolTab==="unit"?"active":""}" data-ptab="unit">兵種 (5)</button>
           <button class="tab-btn ${ui.poolTab==="spell"?"active":""}" data-ptab="spell">魔法 (16)</button>
         </div>
+        <div class="builder-inspector" id="builderInspector">${builderInspectorInnerHTML(builderInspectId)}</div>
         <div class="pool-grid">${poolCards}</div>
         <div class="pager">
           <button class="pager-btn" id="btnPoolPrev" ${ui.poolPage===0?"disabled":""}>◀ 上一頁</button>
@@ -3787,8 +4592,31 @@ function builderHTML() {
             <button class="icon-btn ${ui.sortMode==="manual"?"on":""}" data-sort="manual">手動</button>
           </div>
         </div>
+        <div class="cloud-decks-panel">
+          <div class="cloud-decks-head">
+            <span>☁️ 雲端卡組槽（最多 3 組）</span>
+            <span style="font-size:9.5px;color:${cloud.profile && isGasConfigured() ? (cloud.gasHasDecks===false ? "#9E2724" : "#1C6B35") : "#7A5826"};">${cloud.profile ? (cloud.gasHasDecks===false ? "⚠️待升v1.1" : isGasConfigured() ? `🟢${escHTML(cloud.profile.nickname)}` : "🟡本機") : "🛡️訪客"}</span>
+          </div>
+          <div class="cloud-slots-list">
+            ${[1, 2, 3].map(s => {
+              const dk = getCloudDeckBySlot(s);
+              const isAct = dk && ui.activeDeckName === dk.name && ui.heroId === dk.heroId;
+              return `<div class="cloud-slot-row ${isAct ? "active" : ""}">
+                <div class="cloud-slot-meta" title="${dk ? `${escHTML(dk.name)}（${HEROES[dk.heroId].name}）` : `空卡組槽 ${s}`}">
+                  <span class="slot-num-badge">${s}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;font-weight:800;">${dk ? `${escHTML(dk.name)}` : `<span style="color:#8A7254;font-weight:600;">空槽</span>`}</span>
+                </div>
+                <div style="display:flex;gap:2px;flex-shrink:0;">
+                  ${dk ? `<button class="slot-mini-btn" data-cload="${s}">載入</button>` : ""}
+                  <button class="slot-mini-btn save" data-csave="${s}" ${!st.valid ? "disabled" : ""} title="${st.valid ? `將目前 20 張牌存到槽 ${s}` : st.reason}">存</button>
+                  ${dk ? `<button class="slot-mini-btn del" data-cdel="${s}" title="清空槽 ${s}">✕</button>` : ""}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
         <div class="deck-20-grid">${slots.join("")}</div>
-        <div style="font-size:10px;color:#59432d;text-align:center;margin-top:3px;flex-shrink:0;">
+        <div class="deck-pane-hint" style="font-size:10px;color:#59432d;text-align:center;margin-top:3px;flex-shrink:0;">
           ${ui.sortMode==="manual" ? "手動模式：點兩張牌互換順序" : "點已選牌移出牌組"}
         </div>
       </div>
@@ -3883,7 +4711,7 @@ function laneHTML(ownerIdx, row) {
         <div class="unit-top">
           <div class="unit-img" data-fallback="⚔️"><img src="${ASSETS.units[u.type]}" alt="${UNIT_DEFS[u.type].name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/></div>
           <div class="unit-meta">
-            <div class="unit-name">${UNIT_DEFS[u.type].name}</div>
+            <div class="unit-name-row">${cardCategoryIconsHTML(u.type, "xs")}<div class="unit-name">${UNIT_DEFS[u.type].name}</div></div>
             <div class="unit-badges">${unitBadgesHTML(u)}</div>
           </div>
         </div>
@@ -3909,11 +4737,12 @@ function battleHTML() {
     const sel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
     const ok = myTurn && G.phase === "main" && p.ap >= d.cost && (!isSp || spellPlayable(id, 0));
     const hBonus = (!isSp && HEROES[p.heroId].unit === id) ? `<span class="hand-bonus-tag">👑加成</span>` : (p.heroId === "vera" && (id === "fireball" || id === "trap" || id === "prayer" || id === "judgment_bell" || id === "death_ward")) ? `<span class="hand-bonus-tag">👑×2傷</span>` : (id === "acolyte" || id === "hero_sword" || id === "hammer_storm" || id === "charm" || id === "iron_wall" ? `<span class="hand-bonus-tag">專屬</span>` : (id === "judgment_bell" || id === "last_stand" || id === "death_ward") ? `<span class="hand-bonus-tag">特魔</span>` : "");
-    return `<div class="h-card ${isSp?"spell":""} ${sel?"selected":""} ${!ok?"disabled":""}" data-hand="${idx}" style="z-index:${idx+1};">
+    const spCls = isSp && d.maxCopies === 1 ? "special-spell" : (d.token ? "exclusive-card" : "");
+    return `<div class="h-card ${isSp?"spell":""} ${spCls} ${sel?"selected":""} ${!ok?"disabled":""}" data-hand="${idx}" style="z-index:${idx+1};">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>${hBonus}
-      <div class="h-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}</div>
+      <div class="h-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : `<img src="${ASSETS.units[id]}" alt="${d.name}" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback')"/>`}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
       <div class="h-name">${d.name}</div>
-      <div class="h-foot">${isSp ? "✦ 魔法" : `⚔${d.atk} ❤${d.hp}`}</div>
+      <div class="h-foot">${isSp ? (d.token ? "✦ 專屬" : d.maxCopies === 1 ? "✦ 特魔" : "✦ 魔法") : `⚔${d.atk} ❤${d.hp}`}</div>
     </div>`;
   }).join("");
 
@@ -4020,7 +4849,7 @@ function overlaysHTML() {
       ? `<div class="popover-thumb ${pv.isSpell ? "spell" : ""}" data-fallback="${pv.icon || "✨"}"><img src="${pv.img}" alt="" onerror="this.style.display='none';this.parentElement.classList.add('spell-emblem-fallback')"/></div>`
       : pv.icon ? `<div class="popover-thumb spell"><div class="spell-sigil"><span class="spell-sigil-ring"></span><span class="spell-sigil-icon">${pv.icon}</span></div></div>` : "";
     html += `<div class="popover-wrap" id="popoverBackdrop"><div class="popover-box" style="left:${left}px;top:${top}px;">
-      ${thumb ? `<div class="popover-card-row">${thumb}<div style="min-width:0;"><h4>${pv.title}</h4><div>${pv.body}</div></div></div>` : `<h4>${pv.title}</h4><div>${pv.body}</div>`}
+      ${thumb ? `<div class="popover-card-row">${thumb}<div style="min-width:0;"><h4>${pv.title}</h4>${pv.cardId ? `<div style="margin-bottom:4px;">${cardCategoryIconsHTML(pv.cardId, "lg", true)}</div>` : ""}<div>${pv.body}</div></div></div>` : `<h4>${pv.title}</h4><div>${pv.body}</div>`}
     </div></div>`;
   }
   // Tier 2: Bottom Sheet
@@ -4039,7 +4868,7 @@ function overlaysHTML() {
       const counts = {}; s.list.forEach(id => counts[id] = (counts[id]||0) + 1);
       const entries = Object.entries(counts), per = 6, totalP = Math.max(1, Math.ceil(entries.length / per));
       s.page = Math.min(s.page || 0, totalP - 1);
-      const rows = entries.slice(s.page * per, (s.page + 1) * per).map(([id, n]) => `<div class="log-row choice-card-row">${cardMiniThumbHTML(id)}<span>${CARD_DEFS[id].name} ×${n}</span></div>`).join("");
+      const rows = entries.slice(s.page * per, (s.page + 1) * per).map(([id, n]) => `<div class="log-row choice-card-row">${cardMiniThumbHTML(id)}${cardCategoryIconsHTML(id, "xs")}<span>${CARD_DEFS[id].name} ×${n}</span></div>`).join("");
       html += `<div class="sheet-backdrop" id="sheetBackdrop"><div class="sheet-box" onclick="event.stopPropagation()">
         <div class="sheet-head"><h3>${s.title}（${s.list.length}張）</h3><button class="icon-btn" id="btnCloseSheet">✕</button></div>
         <div class="sheet-body">${rows || "<div class='log-row'>目前為空（未觸發蓋卡不顯示）</div>"}</div>
@@ -4047,7 +4876,7 @@ function overlaysHTML() {
       </div></div>`;
     } else if (s.type === "discard") {
       const p = G.players[0], need = Math.max(0, p.hand.length - 7);
-      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-dsel="${idx}" style="${ui.discardSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}<span>${ui.discardSel.has(idx)?"🗑️ ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
+      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-dsel="${idx}" style="${ui.discardSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}${cardCategoryIconsHTML(id, "xs")}<span>${ui.discardSel.has(idx)?"🗑️ ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
       html += `<div class="sheet-backdrop"><div class="sheet-box">
         <div class="sheet-head"><h3>手牌超過 7 張：請棄掉 ${need} 張（已選 ${ui.discardSel.size}/${need}）</h3></div>
         <div class="sheet-body" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">${rows}</div>
@@ -4148,15 +4977,48 @@ function overlaysHTML() {
           </div>
         </div>`;
       }).join("");
-      html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-head"><h2>💾 儲存與管理卡組（${ui.savedDecks.length} 套）</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+      const cloudSlotRows = [1, 2, 3].map(s => {
+        const dk = getCloudDeckBySlot(s);
+        const ds = dk ? deckStats(dk.cards) : null;
+        return `<div class="saved-deck-row" style="${dk && ui.activeDeckName===dk.name ? "border-color:#284D75;background:#EEF5FC;" : ""}">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+            <span class="slot-num-badge" style="width:22px;height:22px;font-size:11px;">${s}</span>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dk ? escHTML(dk.name) : `雲端卡組槽 ${s}（空）`}</div>
+              <div style="font-size:10px;color:#59432d;">${dk ? `👑 ${HEROES[dk.heroId].name.split(" ").pop()}｜${ds.units}兵 ${ds.spells}魔｜${dk.synced ? "☁️已同步" : "💾本機"}` : "組好 20 張牌後可按右側「存至此槽」"}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${dk ? `<button class="btn-secondary" data-mcload="${s}">載入</button>` : ""}
+            <button class="btn-gold" data-mcsave="${s}" ${!st.valid ? "disabled" : ""}>${dk ? "覆蓋" : "存至此槽"}</button>
+            ${dk ? `<button class="icon-btn" data-mcdel="${s}" style="background:#8c2a24;">🗑️</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      const syncBanner = cloud.decksSync && cloud.decksSync.msg
+        ? `<div class="status-banner ${cloud.decksSync.state==="ok"?"ok":cloud.decksSync.state==="err"?"err":"warn"}">${escHTML(cloud.decksSync.msg)}${cloud.decksSync.state==="upgrade_needed" ? ` <button class="btn-chronicle" id="btnGoUpgradeGas" style="margin-top:4px;">📋 前往複製新版 Code.gs</button>` : ""}</div>`
+        : (!cloud.profile ? `<div class="status-banner warn">🛡️ 目前為訪客狀態，卡組僅保存於本機。 <button class="btn-chronicle" id="btnLoginFromDecks">⚔️ 登入騎士啟用跨裝置雲端同步</button></div>` : "");
+      html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box wide" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h2>☁️ 雲端卡組槽（最多 3 組）&amp; 本機管理</h2>
+          <div style="display:flex;gap:5px;align-items:center;">
+            ${cloud.profile && isGasConfigured() ? `<button class="btn-secondary" id="btnSyncCloudDecks">🔄 同步雲端</button>` : ""}
+            <button class="icon-btn" id="btnCloseModal">✕</button>
+          </div>
+        </div>
         <div class="deck-save-row">
-          <input class="deck-input" id="inpDeckName" type="text" maxlength="16" placeholder="輸入卡組名稱（如：雷歐四劍士）" value="${escHTML(m.draftName || "")}" />
-          <button class="btn-primary" id="btnSaveDeckNow" ${!st.valid ? "disabled" : ""}>儲存</button>
+          <input class="deck-input" id="inpDeckName" type="text" maxlength="24" placeholder="輸入卡組名稱（最多 24 字，如：雷歐四劍士）" value="${escHTML(m.draftName || cloud.draft.deckName || "")}" />
+          <button class="btn-primary" id="btnSaveDeckNow" ${!st.valid ? "disabled" : ""}>存本機列表</button>
         </div>
         ${!st.valid ? `<div style="font-size:11px;color:#a8322d;font-weight:700;">⚠️ 目前牌組未合規（${st.reason}），補齊 20 張即可儲存。</div>` : ""}
-        <div class="modal-body">${rows || `<div class="log-row">尚未儲存自訂卡組。組好 20 張牌後即可喺上方輸入名稱儲存！</div>`}</div>
-        ${ui.savedDecks.length > per ? `<div class="pager"><button class="pager-btn" id="btnModPrev" ${m.page===0?"disabled":""}>◀ 上一頁</button><span class="pager-info">${m.page+1}/${totalP}</span><button class="pager-btn" id="btnModNext" ${m.page>=totalP-1?"disabled":""}>下一頁 ▶</button></div>` : ""}
+        ${syncBanner}
+        <div class="cloud-scroll">
+          <div class="cloud-card featured">
+            <div class="cloud-card-title"><span>☁️ 跨裝置雲端卡組槽（1–3 槽）</span><span style="font-size:10.5px;color:#59432d;">上方輸入名稱後點任一槽即可儲存</span></div>
+            ${cloudSlotRows}
+          </div>
+          ${ui.savedDecks.length ? `<div class="cloud-card"><div class="cloud-card-title"><span>💾 本機額外卡組（${ui.savedDecks.length} 套）</span></div>${rows}${ui.savedDecks.length > per ? `<div class="pager"><button class="pager-btn" id="btnModPrev" ${m.page===0?"disabled":""}>◀ 上一頁</button><span class="pager-info">${m.page+1}/${totalP}</span><button class="pager-btn" id="btnModNext" ${m.page>=totalP-1?"disabled":""}>下一頁 ▶</button></div>` : ""}</div>` : ""}
+        </div>
       </div></div>`;
     } else if (m.type === "heroPick") {
       const rows = Object.values(HEROES).map(h => `<button class="choice-btn" data-hpick="${h.id}">${ui.heroId===h.id?"✅ ":""}${h.name} — ${h.passive}</button>`).join("");
@@ -4166,7 +5028,7 @@ function overlaysHTML() {
       </div></div>`;
     } else if (m.type === "mulligan") {
       const p = G.players[0];
-      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-mull="${idx}" style="${ui.mulliganSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}<span>${ui.mulliganSel.has(idx)?"🔁 ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
+      const rows = p.hand.map((id, idx) => `<button class="choice-btn choice-card-row" data-mull="${idx}" style="${ui.mulliganSel.has(idx)?"border-color:#a8322d;background:#fde6e4;":""}">${cardMiniThumbHTML(id)}${cardCategoryIconsHTML(id, "xs")}<span>${ui.mulliganSel.has(idx)?"🔁 ":""}${CARD_DEFS[id].name}（${CARD_DEFS[id].cost}費）</span></button>`).join("");
       html += `<div class="modal-backdrop"><div class="modal-box">
         <div class="modal-head"><h2>🔄 開局換牌（最多 2 張）</h2></div>
         <div class="modal-body">${rows}</div>
@@ -4413,11 +5275,30 @@ function bindOverlays() {
   if (pa) pa.addEventListener("click", () => { ui.modal = null; if (G.mode === "puzzle" && G.puzzleId) startPuzzle(G.puzzleId); else startStandardBattle(); });
 
   document.querySelectorAll("[data-hpick]").forEach(el => el.addEventListener("click", () => { ui.heroId = el.dataset.hpick; ui.modal = null; savePrefs(); render(); }));
+  const inpDk = document.getElementById("inpDeckName");
+  if (inpDk) inpDk.addEventListener("input", () => { cloud.draft.deckName = inpDk.value; if (ui.modal) ui.modal.draftName = inpDk.value; });
   const btnSaveNow = document.getElementById("btnSaveDeckNow");
   if (btnSaveNow) btnSaveNow.addEventListener("click", () => {
     const inp = document.getElementById("inpDeckName");
-    if (saveNamedDeck(inp ? inp.value : "")) { ui.modal.draftName = ""; ui.modal.page = 0; render(); }
+    if (saveNamedDeck(inp ? inp.value : "")) { ui.modal.draftName = ""; cloud.draft.deckName = ""; ui.modal.page = 0; render(); }
   });
+  const btnSyncDecks = document.getElementById("btnSyncCloudDecks");
+  if (btnSyncDecks) btnSyncDecks.addEventListener("click", () => fetchCloudDecks(false));
+  const btnLoginDk = document.getElementById("btnLoginFromDecks");
+  if (btnLoginDk) btnLoginDk.addEventListener("click", () => openCloudModal("profile"));
+  const btnGoUpGas = document.getElementById("btnGoUpgradeGas");
+  if (btnGoUpGas) btnGoUpGas.addEventListener("click", () => openCloudModal("setup"));
+  document.querySelectorAll("[data-mcload]").forEach(el => el.addEventListener("click", () => {
+    if (loadCloudDeckSlot(Number(el.dataset.mcload))) { ui.modal = null; render(); }
+  }));
+  document.querySelectorAll("[data-mcsave]").forEach(el => el.addEventListener("click", () => {
+    const inp = document.getElementById("inpDeckName");
+    const nameVal = inp ? inp.value.trim() : (cloud.draft.deckName || "");
+    saveCloudDeckSlot(Number(el.dataset.mcsave), nameVal);
+  }));
+  document.querySelectorAll("[data-mcdel]").forEach(el => el.addEventListener("click", () => {
+    deleteCloudDeckSlot(Number(el.dataset.mcdel));
+  }));
   document.querySelectorAll("[data-dkload]").forEach(el => el.addEventListener("click", () => {
     if (loadSavedDeck(el.dataset.dkload)) { ui.modal = null; render(); }
   }));
@@ -4464,6 +5345,9 @@ function bindMenu() {
   document.querySelectorAll("[data-puzzle]").forEach(el => el.addEventListener("click", () => startPuzzle(el.dataset.puzzle)));
   const bg = document.getElementById("btnGoBuilder");
   if (bg) bg.addEventListener("click", () => { ui.screen = "builder"; render(); });
+  document.querySelectorAll("[data-mcloudslot]").forEach(el => el.addEventListener("click", () => {
+    loadCloudDeckSlot(Number(el.dataset.mcloudslot));
+  }));
   const sb = document.getElementById("btnStartBattle");
   if (sb) sb.addEventListener("click", startStandardBattle);
   const pb = document.getElementById("btnPlayerBadge");
@@ -4486,11 +5370,19 @@ function bindBuilder() {
   document.getElementById("btnPoolPrev").addEventListener("click", () => { ui.poolPage = Math.max(0, ui.poolPage - 1); render(); });
   document.getElementById("btnPoolNext").addEventListener("click", () => { ui.poolPage += 1; render(); });
   document.querySelectorAll("[data-sort]").forEach(el => el.addEventListener("click", () => { ui.sortMode = el.dataset.sort; ui.manualSwapIdx = null; applyDeckSort(); savePrefs(); render(); }));
+  document.querySelectorAll("[data-inspect]").forEach(el => {
+    el.addEventListener("mouseenter", () => updateBuilderInspector(el.dataset.inspect));
+  });
+  document.querySelectorAll("[data-cload]").forEach(el => el.addEventListener("click", () => loadCloudDeckSlot(Number(el.dataset.cload))));
+  document.querySelectorAll("[data-csave]").forEach(el => el.addEventListener("click", () => saveCloudDeckSlot(Number(el.dataset.csave), ui.activeDeckName || "")));
+  document.querySelectorAll("[data-cdel]").forEach(el => el.addEventListener("click", () => deleteCloudDeckSlot(Number(el.dataset.cdel))));
   document.querySelectorAll("[data-cinfo]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation(); const id = el.dataset.cinfo, d = CARD_DEFS[id], r = el.getBoundingClientRect();
+    builderInspectId = id;
     ui.popover = {
       title: `${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
       body: d.desc,
+      cardId: id,
       img: d.kind === "unit" ? ASSETS.units[id] : (ASSETS.spells[id] || ""),
       icon: d.kind === "spell" ? d.icon : "",
       isSpell: d.kind === "spell",
@@ -4500,8 +5392,9 @@ function bindBuilder() {
   }));
   document.querySelectorAll("[data-add]").forEach(el => el.addEventListener("click", () => {
     const id = el.dataset.add, st = deckStats(ui.customDeck), isSp = !!SPELL_DEFS[id];
+    builderInspectId = id;
     const lim = CARD_DEFS[id].maxCopies || (isSp ? 3 : 4);
-    if ((st.counts[id]||0) >= lim || st.total >= 20 || (isSp && st.spells >= 10)) return;
+    if ((st.counts[id]||0) >= lim || st.total >= 20 || (isSp && st.spells >= 10)) { updateBuilderInspector(id); return; }
     ui.customDeck.push(id); applyDeckSort(); savePrefs(); render();
   }));
   document.querySelectorAll("[data-dslot]").forEach(el => el.addEventListener("click", () => {
@@ -4643,6 +5536,9 @@ function bindBattle() {
 
 window.__GAME_BOOTED__ = true;
 render();
+if (cloud.profile && isGasConfigured() && !window.__SIM_MODE__ && typeof fetch === "function") {
+  fetchCloudDecks(true);
+}
 </script>
 </body>
 </html>

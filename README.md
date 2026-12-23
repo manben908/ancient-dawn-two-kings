@@ -8,17 +8,23 @@
 
 ## ✨ 版本亮點
 
-1. **中世紀羊皮紙、皇家戰桌與雙軌配樂重製**
+1. **中世紀羊皮紙、皇家戰桌、全套 41 項美術／配樂資產與主將專屬演出**
    - 採用 `Cinzel`（中世紀羅馬銘文字體）與 `Noto Serif TC`（典雅宋體／明體）排版，配搭深胡桃木／鍛鐵指揮欄、復古羊皮紙捲軸、古董金銅邊框、紅蠟封章行動鈕與奧術紫金法術卡面。
-   - 完整整合 **29 張中世紀美術素材**（`bg.jpg`、`logo.png`、5 位主將肖像、6 大兵種立繪與 16 張獨立切割優化的法術卡插畫；其餘 6 張法術使用典雅奧術徽章框），並全面覆蓋手牌、組牌池、卡面詳情浮窗、換牌／棄牌／牌堆抽屜與戰術背包。
+   - 完整整合 **39 張中世紀美術素材 + 2 首中世紀配樂（共 41 檔）**：
+     - 戰桌背景 `bg.jpg`、透明去背雙冠徽章 `logo.png`、5 位主將肖像、6 大兵種立繪
+     - **22/22 全法術卡插畫**（涵蓋全部標準、專屬與特魔法卡）
+     - **4 枚透明去背中世紀卡牌類型迷你圖示**（兵種卡 `icon_unit.png`、魔法卡 `icon_spell.png`、專屬卡 `icon_exclusive.png`、特魔法卡 `icon_special_spell.png`），全面顯示於戰鬥手牌、場上兵種、組牌池、卡面檢視列與換牌／棄牌／牌堆抽屜。
+   - **組牌室直接卡面說明與檢視列**：每張組牌池卡片直接顯示功能摘要，並配備即時懸停／點選檢視列（顯示完整能力、類型徽章、費用、攻血盾與單卡上限）。
+   - **主將專屬技能與專屬卡過場特效（Cut-In VFX）**：無論**我方（`⚔️ 我方發動`）**或**敵方 AI（`🔥 敵方發動`）**發動 5 大主將專屬技能或施放 5 張主將專屬卡，皆自動觸發英雄主題色過場特寫、立繪演出與合成號角音效（點擊可略過，不阻擋操作，回歸自測時自動靜音）。
    - **雙軌中世紀背景音樂（BGM）與平滑淡入淡出**：
      - 主選單／主將選擇／組牌準備播放 *Moonlight in the Woods*（`assets/bgm_menu.mp3`）
      - 進入戰鬥自動交叉淡入淡出切換為 *The Conqueror's March*（`assets/bgm_battle.mp3`）
-     - 頂欄皆設有快速音樂開關（`🎵`／`🔇`），設定彈窗內提供獨立 BGM 開關與音量滑桿（設定保存於 `localStorage`，並於首次點擊後自動解鎖播放，回歸自測期間靜音）。
+     - 頂欄皆設有快速音樂開關（`🎵`／`🔇`），設定彈窗內提供獨立 BGM 開關與音量滑桿（保存於 `localStorage`）。
    - 嚴格鎖定 `100dvh` 零捲動單屏戰場體驗，完整支援桌面（`1280×800`）與手機（`390×844`）。
-2. **📜 戰績殿堂與 Google Sheet 雲端後台**
+2. **📜 戰績殿堂、跨裝置 3 組雲端卡組槽與 Google Sheet 後台（GAS v1.1.0）**
+   - 登入騎士後可於 Google Sheet **`Decks`** 工作表跨裝置儲存、載入、覆蓋與刪除最多 **3 組自訂卡組（槽 1–3）**，並支援於組牌室與主選單一鍵載入；若後台尚為舊版 v1.0，會自動保存於本機並提示以「管理部署作業 → 建立新版本」無痛升級。
    - 主選單頂欄、戰鬥頂欄與賽後結算畫面皆可一鍵開啟 **「📜 戰績殿堂 / Google Sheet」**（含 **騎士登入與戰績**、**王國排行榜**、**Google Sheet 與後台設定** 三大分頁）。
-   - **離線與雲端雙軌並行**：未連線時自動將騎士檔案、積分、勝率、連勝與最近 50 場戰績保存於瀏覽器 `localStorage`；貼上部署好的 GAS `/exec` 網址後即自動以 CORS-safe 的 `text/plain;charset=utf-8` 同步至專屬 Google 試算表。
+   - **離線與雲端雙軌並行**：未連線時自動將騎士檔案、卡組槽、積分、勝率、連勝與最近 50 場戰績保存於瀏覽器 `localStorage`；連線後即以 CORS-safe 的 `text/plain;charset=utf-8` 同步至專屬 Google 試算表。
    - 內建 **「📋 複製試算表連結」**、**「📄 複製空白範本連結 (/copy)」**、**「📋 複製 Code.gs」**、**「🔌 測試連線」** 與 **「🔗 複製已連線分享連結（`?gas=...&sheet=...`）」**。
 
 ---
@@ -59,17 +65,18 @@ ancient-dawn-two-kings/
 ├── index.html          # 中世紀典藏重製版主程式（可直接開啟或部署至 GitHub Pages）
 ├── source_v06.html     # 原始 v0.6 基準版本（保留對照用，未修改）
 ├── README.md           # 本說明文件
-├── assets/             # 中世紀油畫風美術資產（29 張圖像 + 2 首中世紀 BGM）
+├── assets/             # 中世紀油畫風美術資產（39 張圖像 + 2 首中世紀 BGM = 41 檔）
 │   ├── bg.jpg          # 中世紀戰爭桌面背景
 │   ├── logo.png        # 透明去背雙冠皇家紋章
 │   ├── bgm_menu.mp3    # 主選單／組牌配樂（Moonlight in the Woods）
 │   ├── bgm_battle.mp3  # 戰鬥配樂（The Conqueror's March）
 │   ├── hero_*.jpg      # 5 位主將肖像（leo / glen / brown / eileen / vera）
 │   ├── unit_*.jpg      # 6 大兵種立繪（sword / shield / white / hammer / black / acolyte）
-│   └── spell_*.jpg     # 16 張魔法卡專屬插畫（fireball / heal / guard / trap / charge / revive / roar / hammer_storm / charm / iron_wall / shield_to_atk / judgment_bell / class_change / last_stand / underdog / death_ward）
+│   ├── spell_*.jpg     # 22/22 全部魔法卡專屬插畫（標準／專屬／特魔法）
+│   └── icon_*.png      # 4 枚透明卡牌類型迷你圖示（unit / spell / exclusive / special_spell）
 └── gas/
-    ├── Code.gs         # Google Apps Script 後台（ping / login / recordMatch / leaderboard / userHistory）
-    └── SETUP.md        # 完整 5 步驟繁體中文部署與排錯指南
+    ├── Code.gs         # Google Apps Script 後台 v1.1.0（ping / login / recordMatch / leaderboard / userHistory / getDecks / saveDeck / deleteDeck）
+    └── SETUP.md        # 完整繁體中文部署、升級新版本與排錯指南
 ```
 
 ---

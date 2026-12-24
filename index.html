@@ -1863,7 +1863,7 @@ const UNIT_DEFS = {
   hammer: { id: "hammer", kind: "unit", name: "鐵錘騎士", cost: 3, atk: 4, hp: 6, shield: 0, melee: true, splash: 2, pts: "11/11", desc: "橫掃：對相鄰1單位2固定傷" },
   black: { id: "black", kind: "unit", name: "黑魔導士", cost: 3, atk: 2, hp: 6, shield: 0, ranged: true, active: "black", pts: "11/11", desc: "遠程｜詛咒1傷−1攻／詠唱火雨全體1傷" },
   acolyte: { id: "acolyte", kind: "unit", name: "信徒", cost: 1, atk: 1, hp: 1, shield: 0, melee: true, token: true, desc: "艾琳專屬｜每 2 回合自動獲得 1 張（1費1攻1血）" },
-  ash_archer: { id: "ash_archer", kind: "unit", name: "灰燼箭手", cost: 2, atk: 3, hp: 2, shield: 0, melee: false, ranged: true, stealth: true, pierce: true, maxCopies: 2, pts: "5/6", desc: "限放2張｜自帶隱密(攻即破)｜平攻或貫穿(前2後1先打盾・無視格擋)｜塞拉+1血" },
+  ash_archer: { id: "ash_archer", kind: "unit", name: "灰燼箭手", cost: 2, atk: 4, hp: 2, shield: 0, melee: false, ranged: true, stealth: true, pierce: true, maxCopies: 2, pts: "6/7", desc: "限放2張｜自帶隱密(攻即破)｜平攻(4攻)或貫穿(前2後1先打盾・無視格擋)｜塞拉+1血(4/3/0)" },
   sera_boss: { id: "sera_boss", kind: "unit", name: "塞拉（奪核）", cost: 4, atk: 4, hp: 5, shield: 1, melee: false, ranged: true, stealth: true, token: true, desc: "最終章 BOSS 階段三｜在場時 BOSS 免疫主將傷害；唯一單位或攻擊後破隱" }
 };
 
@@ -1894,7 +1894,7 @@ const SPELL_DEFS = {
   white_king: { id: "white_king", kind: "spell", icon: "☀️", name: "白王・自由曙光", cost: 4, maxCopies: 1, kingGroup: "dual", noVeraDouble: true, desc: "特魔限1(與黑王互斥)｜全體淨化回2血+1永久攻、主將回1血；有空位則復活1墓地友軍(2血)，無墓地則獲「信徒」入手牌" },
   black_king: { id: "black_king", kind: "spell", icon: "👑", name: "黑王・絕對王座", cost: 4, maxCopies: 1, kingGroup: "dual", noVeraDouble: true, desc: "特魔限1(與白王互斥)｜敵全體2傷(先打盾)+鎖補位1回+持續1回−1攻(最低1)；己方主將獲2護盾" },
   shadow_smoke: { id: "shadow_smoke", kind: "spell", icon: "🌫️", name: "暗影煙幕", cost: 1, desc: "指定 1 名友軍重新獲得【隱密】並回復 1 血（前排亦生效）" },
-  otherworld_ward: { id: "otherworld_ward", kind: "spell", icon: "✨", name: "異界加護", cost: 3, maxCopies: 1, desc: "特魔限1｜秘密蓋卡（對敵隱藏）：主將無敵 1 回合（至下回合開始）" },
+  otherworld_ward: { id: "otherworld_ward", kind: "spell", icon: "✨", name: "異界加護", cost: 3, maxCopies: 1, desc: "特魔限1｜秘密蓋卡（對敵隱藏）：主將無敵 1 回合（至下回合開始），並抽 2 張牌" },
   nameless_veil: { id: "nameless_veil", kind: "spell", icon: "🌑", name: "無名夜幕", cost: 2, maxCopies: 1, desc: "特魔限1｜我方全體在場友軍同時獲得【隱密】，並抽 1 張牌" }
 };
 
@@ -2081,6 +2081,7 @@ function isHeroUnlocked(heroId) {
   return true;
 }
 function isCardUnlocked(cardId) {
+  if (cardId === "ash_archer") return !!getStoryUnlocks().ash_archer;
   if (cardId === "white_king") return !!getStoryUnlocks().white_king;
   if (cardId === "black_king") return !!getStoryUnlocks().black_king;
   return true;
@@ -2090,6 +2091,7 @@ function getHeroLockReason(heroId) {
   return "";
 }
 function getCardLockReason(cardId) {
+  if (cardId === "ash_archer") return "🔒 完成故事模式第一週目（通關任一結局）即可解鎖「灰燼箭手」";
   if (cardId === "white_king") return "🔒 完成故事模式【白王路線】解鎖（一／二周目逐一解鎖）";
   if (cardId === "black_king") return "🔒 完成故事模式【黑王路線】解鎖（一／二周目逐一解鎖）";
   return "";
@@ -2145,7 +2147,7 @@ function loadSavedDeck(deckId) {
   if (!inStoryPrepBuilder && !isHeroUnlocked(found.heroId) && typeof showToast === "function") {
     showToast("🔒 該卡組主將塞拉尚未解鎖，已暫時切換為雷歐。");
   } else if (deckStats(found.cards).lockedCards.length > 0 && typeof showToast === "function") {
-    showToast("🔒 牌組內含尚未解鎖的雙王卡，請先至組牌室移出或通關故事解鎖！");
+    showToast("🔒 牌組內含尚未解鎖的卡牌，請先至組牌室移出或通關故事解鎖！");
   }
   return true;
 }
@@ -2212,7 +2214,7 @@ function deckStats(deck, opts = {}) {
   const kingConflict = (counts.white_king || 0) > 0 && (counts.black_king || 0) > 0;
   const valid = deck.length === 20 && units >= 10 && spells <= 10 && !overCopy && !kingConflict && lockedCards.length === 0;
   let reason = "";
-  if (lockedCards.length > 0) reason = `含未解鎖雙王卡（${lockedCards.map(id => CARD_DEFS[id].name).join("、")}）`;
+  if (lockedCards.length > 0) reason = `含未解鎖卡牌（${lockedCards.map(id => CARD_DEFS[id].name).join("、")}）`;
   else if (deck.length !== 20) reason = `需剛好20張（目前${deck.length}）`;
   else if (units < 10) reason = `兵種至少10張（目前${units}）`;
   else if (spells > 10) reason = `魔法最多10張（目前${spells}）`;
@@ -2240,7 +2242,7 @@ function createUnit(type, ownerIdx, overrideHp = null, withShield = true, rowHin
   let sh = withShield ? d.shield : 0;
   if (withShield && type === "shield" && p.heroId === "glen") sh += 1;
   const stealth = !!d.stealth || (p.heroId === "sera" && rowHint === "back");
-  return { uid: nextUid(), type, ownerIdx, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk: 0, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
+  return { uid: nextUid(), type, ownerIdx, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk: 0, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, fireRainFromStealth: false, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
 }
 function getAllUnits(pIdx) {
   const b = G.players[pIdx].board, out = [];
@@ -2689,7 +2691,7 @@ function startStandardBattle() {
   }
   const deckCheck = deckStats(ui.customDeck);
   if (deckCheck.lockedCards.length > 0) {
-    showToast("🔒 牌組內含尚未解鎖的雙王卡，請先移出或通關故事解鎖！");
+    showToast("🔒 牌組內含尚未解鎖的卡牌，請先移出或通關故事解鎖！");
     render();
     return;
   }
@@ -2771,9 +2773,12 @@ function beginTurn(pIdx) {
   addLog(`── ${p.name} 第${p.turns}回合（行動點 ${p.ap}）──`, "sys");
   getAllUnits(pIdx).forEach(({ unit }) => {
     if (unit.casting && unit.castDueTurn <= p.turns) {
-      unit.casting = false; unit.castDueTurn = null; unit.canAct = true;
-      addLog(`🔥 火雨完成詠唱！敵全體受1傷！`, p.isAI ? "ai" : "skill"); playSfx("fire");
-      getAllUnits(1 - pIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 1, "火雨"));
+      const fromStealth = !!(unit.fireRainFromStealth || unit.stealth);
+      unit.casting = false; unit.castDueTurn = null; unit.fireRainFromStealth = false; unit.canAct = true;
+      if (fromStealth) unit.stealth = false;
+      addLog(fromStealth ? `🌫️🔥 隱密火雨完成詠唱！敵全體受1點穿盾傷（無視護盾）並破隱！` : `🔥 火雨完成詠唱！敵全體受1傷！`, p.isAI ? "ai" : "skill");
+      playSfx("fire");
+      getAllUnits(1 - pIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 1, fromStealth ? "隱密火雨(穿盾)" : "火雨", fromStealth ? { isMagic: true, pierceShield: true } : {}));
     }
   });
   drawCard(pIdx);
@@ -2841,7 +2846,7 @@ function beginTurn(pIdx) {
   }
   if (p.bossType === "boss_white_king" && p.bossPhase === 3 && p.turns % 2 === 0 && !G.over) {
     const aa = spawnBossUnit(pIdx, "ash_archer", "back", false);
-    if (aa) addLog(`🏹 【白王階段三】灰燼箭手（3/2/0）潛行增援進場！`, "ai");
+    if (aa) addLog(`🏹 【白王階段三】灰燼箭手（4/2/0）潛行增援進場！`, "ai");
   }
   if (checkGameOver()) { render(); return; }
   const canAdv = p.board.front.some(s => !s) && getBackUnits(pIdx).some(x => !isAdvanceBlocked(x.unit));
@@ -2990,7 +2995,7 @@ function executeWhiteAbility(pIdx, cUid, mode, tUid) {
     addLog(`白魔法士 淨化 ${UNIT_DEFS[t.type].name} +${h}血${hadCurse ? `，觸發淨化反擊永久 +1 攻（目前 ${unitCurrentAtk(pos.unit)} 攻）` : ""}`, p.isAI ? "ai" : "skill");
     playSfx("heal");
   } else if (mode === "interrupt") {
-    const t = findUnitPos(oppIdx, tUid).unit; t.casting = false; t.castDueTurn = null;
+    const t = findUnitPos(oppIdx, tUid).unit; t.casting = false; t.castDueTurn = null; t.fireRainFromStealth = false;
     pos.unit.canAct = false; addLog(`白魔法士 打斷敵方火雨詠唱！`, p.isAI ? "ai" : "skill"); playSfx("block");
   }
   ui.selection = null; return true;
@@ -2998,8 +3003,8 @@ function executeWhiteAbility(pIdx, cUid, mode, tUid) {
 function executeBlackAbility(pIdx, cUid, mode, tUid = null) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, pos = findUnitPos(pIdx, cUid);
   if (!pos || pos.unit.type !== "black" || !pos.unit.canAct || pos.unit.casting) return false;
-  pos.unit.stealth = false;
   if (mode === "curse") {
+    pos.unit.stealth = false;
     const t = findUnitPos(oppIdx, tUid).unit; pos.unit.canAct = false;
     showAttackProcess(`[data-uid="${pos.unit.uid}"]`, `[data-uid="${t.uid}"]`, `☠️ 黑魔導士 詛咒 ${UNIT_DEFS[t.type].name}`, !!p.isAI);
     const nc = { expiresTurn: G.players[oppIdx].turns + 1, noAdvance: p.heroId === "vera" };
@@ -3008,7 +3013,9 @@ function executeBlackAbility(pIdx, cUid, mode, tUid = null) {
     playSfx("curse"); applyDamageToUnit(t, curseDmg, `詛咒${p.heroId === "vera" ? "(薇拉2傷封位)" : ""}`);
   } else if (mode === "rain") {
     pos.unit.canAct = false; pos.unit.casting = true; pos.unit.castDueTurn = p.turns + 1;
-    addLog(`🔥 ${p.name} 開始詠唱火雨！`, p.isAI ? "ai" : "skill"); playSfx("fire");
+    pos.unit.fireRainFromStealth = !!pos.unit.stealth;
+    addLog(pos.unit.fireRainFromStealth ? `🌫️🔥 ${p.name} 於【隱密】中開始詠唱火雨（下回合爆發無視護盾）！` : `🔥 ${p.name} 開始詠唱火雨！`, p.isAI ? "ai" : "skill");
+    playSfx("fire");
   }
   ui.selection = null; return true;
 }
@@ -3057,7 +3064,7 @@ function playSpellEffect(pIdx, id, info = {}) {
   else if (id === "retreat") { const tp = findUnitPos(pIdx, info.uid); p.board[tp.row][tp.col] = null; p.hand.push(tp.unit.type); addLog(`${p.name} 撤退 ${UNIT_DEFS[tp.unit.type].name}`, p.isAI ? "ai" : ""); }
   else if (id === "swap") { const a = findUnitPos(pIdx, info.uid1), b = findUnitPos(pIdx, info.uid2); p.board[a.row][a.col] = b.unit; p.board[b.row][b.col] = a.unit; p.swapUsed = true; addLog(`${p.name} 換陣成功`, p.isAI ? "ai" : ""); }
   else if (id === "purify") {
-    if (info.side === "enemy") { const t = findUnitPos(oppIdx, info.uid).unit; t.casting = false; t.castDueTurn = null; addLog("淨化聖水打斷火雨詠唱！", "skill"); playSfx("block"); }
+    if (info.side === "enemy") { const t = findUnitPos(oppIdx, info.uid).unit; t.casting = false; t.castDueTurn = null; t.fireRainFromStealth = false; addLog("淨化聖水打斷火雨詠唱！", "skill"); playSfx("block"); }
     else { const tu = findUnitPos(pIdx, info.uid).unit; tu.curses = []; tu.tempAtkDown = 0; tu.tempAtkDownUntil = null; tu.bkLockUntil = null; addLog("淨化聖水清除負面！", "skill"); playSfx("heal"); }
   } else if (id === "hero_sword") {
     const tp = findUnitPos(oppIdx, info.uid);
@@ -3362,7 +3369,7 @@ function playSpell(pIdx, handIdx, info = {}) {
   p.ap -= d.cost; p.hand.splice(handIdx, 1);
   if (id !== "charm" && p.veraLockedSpells > 0) p.veraLockedSpells -= 1;
   if (id === "trap") { p.trapSet = true; addLog(`${p.name} 蓋放了一張秘密卡片。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
-  if (id === "otherworld_ward") { p.heroInvuln = true; addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片。` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始）。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
+  if (id === "otherworld_ward") { p.heroInvuln = true; drawCard(pIdx); drawCard(pIdx); addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片，並抽了 2 張牌！` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始），並抽了 2 張牌！`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   p.discard.push(id); playSpellEffect(pIdx, id, info); ui.selection = null; checkGameOver(); return true;
 }
 function executeHeroSkill(pIdx, payload = {}) {
@@ -3570,7 +3577,7 @@ function aiStep() {
         });
       }
       else if (id === "otherworld_ward") {
-        const threat = (p.hp <= 4 ? 36 : p.hp <= 6 ? 22 : 12) + en.length * 7;
+        const threat = (p.hp <= 4 ? 42 : p.hp <= 6 ? 28 : 18) + en.length * 7 + (p.hand.length <= 4 ? 10 : 0);
         if (threat >= 28) cands.push({ type: "spell", idx, info: {}, sc: threat });
       }
       else if (id === "nameless_veil") {
@@ -4070,26 +4077,27 @@ function runSelfTests() {
   storySave = prevSS;
   ok("54. 塞拉專精卡組合規且故事5票制路線判定正確（白≥3戰黑王／黑≥3戰白王）", seraSpecOk && rWhite && rBlack);
 
-  // Test 55: Fresh player unlocks gating (Sera, White King, Black King locked; Ash Archer open; deckStats & heroId guard)
+  // Test 55: Fresh player unlocks gating (Sera, Ash Archer, White King, Black King locked; deckStats & heroId guard)
   const prevSS2 = storySave, prevHero2 = ui.heroId, prevSummary2 = storyUI.lastUnlockSummary;
   storySave = defaultStorySave();
-  const freshLocked = !isHeroUnlocked("sera") && isHeroUnlocked("leo") && isCardUnlocked("ash_archer") && !isCardUnlocked("white_king") && !isCardUnlocked("black_king");
+  const freshLocked = !isHeroUnlocked("sera") && isHeroUnlocked("leo") && !isCardUnlocked("ash_archer") && !isCardUnlocked("white_king") && !isCardUnlocked("black_king") && UNIT_DEFS.ash_archer.atk === 4;
+  const aaLockedDeck = STANDARD_DECK.slice(0, 19).concat(["ash_archer"]);
   const wkLockedDeck = STANDARD_DECK.slice(0, 19).concat(["white_king"]);
   const bkLockedDeck = STANDARD_DECK.slice(0, 19).concat(["black_king"]);
-  const stWkLocked = deckStats(wkLockedDeck), stBkLocked = deckStats(bkLockedDeck);
+  const stAaLocked = deckStats(aaLockedDeck), stWkLocked = deckStats(wkLockedDeck), stBkLocked = deckStats(bkLockedDeck);
   ui.heroId = "sera"; sanitizeUnlockedSelection();
   const heroGuardOk = ui.heroId === "leo";
-  ok("55. 新手預設鎖定塞拉與黑白雙王卡，deckStats與主將選擇守衛生效", freshLocked && !stWkLocked.valid && stWkLocked.lockedCards.includes("white_king") && !stBkLocked.valid && stBkLocked.lockedCards.includes("black_king") && heroGuardOk);
+  ok("55. 新手預設鎖定塞拉、灰燼箭手(4攻)與黑白雙王卡，deckStats與主將守衛生效", freshLocked && !stAaLocked.valid && stAaLocked.lockedCards.includes("ash_archer") && !stWkLocked.valid && stWkLocked.lockedCards.includes("white_king") && !stBkLocked.valid && stBkLocked.lockedCards.includes("black_king") && heroGuardOk);
 
-  // Test 56: Sequential 1st playthrough (White route -> Sera + White King ONLY) + 2nd playthrough (Black route -> Black King; mutual exclusion holds)
+  // Test 56: Sequential 1st playthrough (White route -> Sera + Ash Archer + White King ONLY) + 2nd playthrough (Black route -> Black King; mutual exclusion holds)
   storySave = defaultStorySave(); storySave.whitePts = 3; storySave.blackPts = 2;
   handleStoryBattleVictory({ mode: "story", winner: 0, storyChapter: 6, storyIsBoss: true, storyRoute: "white", storyStageKey: "boss_black", storyNgPlus: false, players: [{ turns: 10, hp: 6, maxHp: 8 }] });
-  const p1WhiteOnly = isHeroUnlocked("sera") && isCardUnlocked("white_king") && !isCardUnlocked("black_king") && deckStats(wkLockedDeck).valid && !deckStats(bkLockedDeck).valid;
+  const p1WhiteOnly = isHeroUnlocked("sera") && isCardUnlocked("ash_archer") && deckStats(aaLockedDeck).valid && isCardUnlocked("white_king") && !isCardUnlocked("black_king") && deckStats(wkLockedDeck).valid && !deckStats(bkLockedDeck).valid;
   storySave.ngPlus = true; storySave.whitePts = 1; storySave.blackPts = 4;
   handleStoryBattleVictory({ mode: "story", winner: 0, storyChapter: 6, storyIsBoss: true, storyRoute: "black", storyStageKey: "boss_white", storyNgPlus: true, players: [{ turns: 11, hp: 5, maxHp: 8 }] });
-  const p2BothUnlocked = isHeroUnlocked("sera") && isCardUnlocked("white_king") && isCardUnlocked("black_king") && deckStats(bkLockedDeck).valid;
+  const p2BothUnlocked = isHeroUnlocked("sera") && isCardUnlocked("ash_archer") && isCardUnlocked("white_king") && isCardUnlocked("black_king") && deckStats(bkLockedDeck).valid;
   const bothStillConflict = !deckStats(STANDARD_DECK.slice(0, 18).concat(["white_king", "black_king"])).valid;
-  ok("56. 一周目解鎖塞拉與單王卡、二周目異線解鎖另一王卡且雙王仍互斥", p1WhiteOnly && p2BothUnlocked && bothStillConflict);
+  ok("56. 一周目解鎖塞拉、灰燼箭手與單王卡，二周目異線解鎖另一王卡且雙王仍互斥", p1WhiteOnly && p2BothUnlocked && bothStillConflict);
 
   // Test 57: Restarting story run preserves permanent unlocks & endingsCleared while clearing current run
   storySave.chapter = 6; storySave.whitePts = 3; storySave.blackPts = 2; storySave.backpackItemIds = ["bp_seed"];
@@ -4196,9 +4204,9 @@ function runSelfTests() {
   G.players[0].board.back[1] = sArch63;
   const eSwParry63 = createUnit("sword", 1); eSwParry63.shield = 2; eSwParry63.parryReady = true; // 4 HP, 2 Shield, parryReady
   G.players[1].board.front[0] = eSwParry63;
-  executeAttack(0, sArch63.uid, "unit", eSwParry63.uid); // 3 raw dmg -> pierces 2 shield AND ignores parry -> HP 4->1, shield stays 2, stealth->false!
-  const seraPierceOk = eSwParry63.hp === 1 && eSwParry63.shield === 2 && sArch63.stealth === false;
-  ok("63. 塞拉破隱普攻穿盾無視格擋並破隱，且每2回合(T1/T3)自動獲得無名之刃", seraOddGrant && seraPierceOk);
+  executeAttack(0, sArch63.uid, "unit", eSwParry63.uid); // 4 raw dmg -> pierces 2 shield AND ignores parry -> 4HP Sword dies, shield stays 2, stealth->false!
+  const seraPierceOk = eSwParry63.hp === 0 && !findUnitPos(1, eSwParry63.uid) && eSwParry63.shield === 2 && sArch63.stealth === false;
+  ok("63. 塞拉破隱普攻(灰燼箭手4攻)穿盾無視格擋並破隱，且每2回合(T1/T3)獲無名之刃", seraOddGrant && seraPierceOk);
 
   // Test 64: shadow_smoke grants stealth to front-row unit + heals 1 HP (respecting isHealBlocked)
   mk("leo", "vera"); G.players[0].ap = 5; G.players[0].hand = ["shadow_smoke", "shadow_smoke"];
@@ -4237,6 +4245,37 @@ function runSelfTests() {
     && HERO_SPECIALIST_DECKS.sera.cards.includes("nameless_veil")
     && HERO_SPECIALIST_DECKS.sera.cards.includes("otherworld_ward");
   ok("66. 無名夜幕(2費特魔)全體友軍獲隱密並抽1張牌，且v0.7.1塞拉專精隱密牌組合規", veilOk && seraDeckV071Ok);
+
+  // Test 67: otherworld_ward draws 2 cards immediately while remaining secret (heroInvuln: true, not in discard)
+  mk("sera", "leo"); G.players[0].ap = 5; G.players[0].hand = ["otherworld_ward"]; G.players[0].discard = [];
+  const deckBefore67 = G.players[0].deck.length;
+  playSpell(0, 0);
+  const wardDraw2Ok = G.players[0].heroInvuln === true
+    && !G.players[0].discard.includes("otherworld_ward")
+    && G.players[0].hand.length === 2
+    && G.players[0].deck.length === deckBefore67 - 2;
+  ok("67. 異界加護(3費特魔)秘密蓋卡立即抽2張牌且保持無敵與隱藏棄牌堆", wardDraw2Ok);
+
+  // Test 68: Stealthed Black Mage chanting Fire Rain preserves stealth during chant & pierces shields on next beginTurn (non-stealthed still hits shield)
+  mk("sera", "glen");
+  const bmSt68 = createUnit("black", 0, null, false, "back"); bmSt68.canAct = true; // Sera back-row stealth === true
+  G.players[0].board.back[0] = bmSt68;
+  const gSh68 = createUnit("shield", 1); gSh68.shield = 3; // 5 HP, 3 Shield
+  G.players[1].board.front[0] = gSh68;
+  executeBlackAbility(0, bmSt68.uid, "rain");
+  const stayedStealthDuringChant = bmSt68.casting === true && bmSt68.stealth === true && bmSt68.fireRainFromStealth === true;
+  beginTurn(0); // Fire rain resolves -> pierces shield (shield stays 3, HP 5->4) and unstealths!
+  const stealthRainPierced = bmSt68.casting === false && bmSt68.stealth === false && gSh68.shield === 3 && gSh68.hp === 4;
+  // Compare non-stealthed Black Mage Fire Rain: hits shield normally (shield 3->2, HP stays 4)
+  mk("leo", "glen");
+  const bmNorm68 = createUnit("black", 0, null, false, "back"); bmNorm68.canAct = true; bmNorm68.stealth = false;
+  G.players[0].board.back[0] = bmNorm68;
+  const gShNorm68 = createUnit("shield", 1); gShNorm68.shield = 3; // 5 HP, 3 Shield
+  G.players[1].board.front[0] = gShNorm68;
+  executeBlackAbility(0, bmNorm68.uid, "rain");
+  beginTurn(0);
+  const normalRainHitsShield = gShNorm68.shield === 2 && gShNorm68.hp === 5;
+  ok("68. 隱密黑魔詠唱火雨保持隱密、下回合穿盾爆發後破隱，非隱密火雨仍正常打盾", stayedStealthDuringChant && stealthRainPierced && normalRainHitsShield);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -6146,7 +6185,7 @@ function loadCloudDeckSlot(slot) {
   if (!inStoryPrepBuilder && !heroOk) {
     showToast(`🔒 槽 ${slot} 主將塞拉尚未解鎖，已暫時切換為雷歐。`);
   } else if (hasLockedCards) {
-    showToast(`🔒 槽 ${slot} 內含尚未解鎖的雙王卡，請先至組牌室移出或通關故事解鎖！`);
+    showToast(`🔒 槽 ${slot} 內含尚未解鎖的卡牌，請先至組牌室移出或通關故事解鎖！`);
   } else {
     showToast(inStoryPrepBuilder
       ? `🃏 已套用雲端槽 ${slot} 卡牌至故事牌組：${found.name}`
@@ -6828,7 +6867,7 @@ function exitStoryDeckBuilder(commitDeck) {
   const st = deckStats(ui.customDeck);
   if (commitDeck) {
     if (st.lockedCards.length > 0) {
-      showToast("🔒 牌組內含尚未解鎖的雙王卡，請先移出或通關故事解鎖！");
+      showToast("🔒 牌組內含尚未解鎖的卡牌，請先移出或通關故事解鎖！");
       return;
     }
     if (!st.valid) {
@@ -6882,7 +6921,7 @@ function startStoryBattle(chapterNum, opts = {}) {
     const rawDeck = (opts && Array.isArray(opts.deck)) ? opts.deck : storySave.storyDeck;
     const stStory = deckStats(Array.isArray(rawDeck) ? rawDeck : []);
     if (stStory.lockedCards.length > 0 && !window.__SIM_MODE__) {
-      showToast("🔒 故事牌組內含尚未解鎖的雙王卡，已暫時改以標準牌組出戰！");
+      showToast("🔒 故事牌組內含尚未解鎖的卡牌，已暫時改以標準牌組出戰！");
     } else if (stStory.valid) {
       pDeck = rawDeck.slice();
     }
@@ -6974,6 +7013,7 @@ function handleStoryBattleVictory(gameObj) {
   if (isBoss) {
     const route = gameObj.storyRoute || (storySave.whitePts >= 3 ? "white" : "black");
     const hadSera = !!storySave.unlocks.sera;
+    const hadArcher = !!storySave.unlocks.ash_archer;
     const hadKing = route === "white" ? !!storySave.unlocks.white_king : !!storySave.unlocks.black_king;
     storySave.chapter = 7;
     storySave.unlocks.sera = true;
@@ -6987,6 +7027,7 @@ function handleStoryBattleVictory(gameObj) {
       kingName: route === "white" ? "白王・自由曙光" : "黑王・絕對王座",
       kingIcon: route === "white" ? "☀️" : "👑",
       newlySera: !hadSera,
+      newlyArcher: !hadArcher,
       newlyKing: !hadKing,
       otherUnlocked: otherRoute === "white" ? !!storySave.unlocks.white_king : !!storySave.unlocks.black_king,
       otherKingName: otherRoute === "white" ? "白王・自由曙光" : "黑王・絕對王座",
@@ -7928,7 +7969,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（69項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（71項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -8250,6 +8291,7 @@ function overlaysHTML() {
         <div class="modal-body">
           <div class="unlock-reward-card">
             <div class="unlock-reward-item"><span>🔓 解鎖第 6 英雄：灰燼首領 塞拉</span><span class="badge buff">${s.newlySera ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+            <div class="unlock-reward-item"><span>🔓 解鎖新兵種：🏹 灰燼箭手（4攻/2血）</span><span class="badge buff">${s.newlyArcher ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
             <div class="unlock-reward-item"><span>🔓 解鎖傳說特魔卡：${s.kingIcon || "✨"} ${escHTML(s.kingName || "")}</span><span class="badge buff">${s.newlyKing ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
             <div class="unlock-reward-tip">${s.bothUnlocked
               ? "🏆 雙王結局全通關！已解鎖全部 6 位英雄與黑白雙王傳說特魔卡（故事榜另享 +100 雙結局加成）！"
@@ -8272,6 +8314,7 @@ function overlaysHTML() {
             const s = storyUI.lastUnlockSummary;
             return `<div class="unlock-reward-card" style="margin:6px 0;">
               <div class="unlock-reward-item"><span>🔓 解鎖第 6 英雄：灰燼首領 塞拉</span><span class="badge buff">${s.newlySera ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+              <div class="unlock-reward-item"><span>🔓 解鎖新兵種：🏹 灰燼箭手（4攻/2血）</span><span class="badge buff">${s.newlyArcher ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
               <div class="unlock-reward-item"><span>🔓 解鎖傳說特魔卡：${s.kingIcon} ${escHTML(s.kingName)}</span><span class="badge buff">${s.newlyKing ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
               <div class="unlock-reward-tip">${s.bothUnlocked
                 ? "🏆 雙王結局全通關！已解鎖全部 6 位英雄與黑白雙王特魔卡！"
@@ -8636,7 +8679,7 @@ function bindOverlays() {
     const sDeck = Array.isArray(storySave.storyDeck) ? storySave.storyDeck : STANDARD_DECK;
     const st = deckStats(sDeck);
     if (st.lockedCards.length > 0) {
-      showToast("🔒 故事牌組內含尚未解鎖的雙王卡，請先點「重組故事牌組」移出或通關故事解鎖！");
+      showToast("🔒 故事牌組內含尚未解鎖的卡牌，請先點「重組故事牌組」移出或通關故事解鎖！");
       return;
     }
     if (!st.valid) {

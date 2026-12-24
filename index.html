@@ -3928,6 +3928,13 @@ function runSelfTests() {
   storySave = prevSS3; ui.difficulty = prevDiff3; ui.screen = prevScr3; ui.modal = prevMod3; ui.backpackItems = prevBp3;
   ok("58. 一周目Ch1雷歐教學組(劍1白4/5血/簡單無技無倒數)與二周目專精組切換正確", ngOk && ngpOk);
 
+  // Test 59: Story Mode Ch2 = Dwarven King Brown (brown, ch2_03_brown_duel.jpg) & Ch3 = Human Port Leader Glen (glen, ch3_03_glen_duel.jpg)
+  const ch2Cfg = getStoryChapterConfig(2), ch3Cfg = getStoryChapterConfig(3);
+  const ch2Frames = buildStoryFrames("ch2", "pre", defaultStorySave()), ch3Frames = buildStoryFrames("ch3", "pre", defaultStorySave());
+  const ch23Ok = STORY_ACTS[2].heroId === "brown" && ch2Cfg.enemyHero === "brown" && ch2Frames[2].art === "./assets/story/ch2_03_brown_duel.jpg"
+    && STORY_ACTS[3].heroId === "glen" && ch3Cfg.enemyHero === "glen" && ch3Frames[2].art === "./assets/story/ch3_03_glen_duel.jpg";
+  ok("59. 故事第二章為矮人王布朗(brown)、第三章為人類港口領袖葛蘭(glen)與對決場景一致", ch23Ok);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -4121,8 +4128,8 @@ const LOST_MEMORY_LABELS = {
 const STORY_ACTS = [
   { id: 0, key: "ch0", short: "序章", title: "無名者之歌", heroId: "sera", art: "./assets/story/00_prologue.jpg", isPrologue: true },
   { id: 1, key: "ch1", short: "第一章", title: "勇者之劍・雷歐", heroId: "leo", art: "./assets/story/ch1_01_drought.jpg" },
-  { id: 2, key: "ch2", short: "第二章", title: "大地之錘・葛蘭", heroId: "glen", art: "./assets/story/ch2_01_mine_dry.jpg" },
-  { id: 3, key: "ch3", short: "第三章", title: "風暴之帆・布朗", heroId: "brown", art: "./assets/story/ch3_01_storm_harbor.jpg" },
+  { id: 2, key: "ch2", short: "第二章", title: "大地之錘・布朗", heroId: "brown", art: "./assets/story/ch2_01_mine_dry.jpg" },
+  { id: 3, key: "ch3", short: "第三章", title: "風暴之帆・葛蘭", heroId: "glen", art: "./assets/story/ch3_01_storm_harbor.jpg" },
   { id: 4, key: "ch4", short: "第四章", title: "聖光之冠・艾琳", heroId: "eileen", art: "./assets/story/ch4_01_plague_crystal.jpg" },
   { id: 5, key: "ch5", short: "第五章", title: "暗月之誓・薇拉", heroId: "vera", art: "./assets/story/ch5_01_blood_moon.jpg" },
   { id: 6, key: "ch6", short: "最終章", title: "雙王抉擇", heroId: "boss_black_king", art: "./assets/story/ch6_final_white.jpg", isFinal: true }
@@ -4149,7 +4156,7 @@ const STORY_CHOICES = {
   },
   2: {
     title: "第二章抉擇：山道與水脈",
-    prompt: "戰後，矮人大軍仍等待命令。葛蘭的兒子、礦工隊長托爾仍在失蹤名單上；他既想救兒子，也怕開放山道會令王國崩潰。",
+    prompt: "戰後，矮人大軍仍等待命令。布朗的兒子、礦工隊長托爾仍在失蹤名單上；他既想救兒子，也怕開放山道會令王國崩潰。",
     white: {
       title: "甲、開放山道，與精靈共同查明真相",
       summary: "矮人與精靈工匠並肩下井發現灰燼爆破痕跡，救出托爾並修復水道；但盜賊與囤水一度引發混亂。",
@@ -4158,7 +4165,7 @@ const STORY_CHOICES = {
       itemId: "bp_chisel"
     },
     black: {
-      title: "乙、支持葛蘭奪取水源，統一配給",
+      title: "乙、支持布朗奪取水源，統一配給",
       summary: "矮人大軍佔據森林邊緣水源並於地窖救出托爾，山下不再缺水；但精靈村莊被迫遷走，聖城失去藥草線。",
       cost: "失去記憶：忘記母親曾說過的另一句話",
       memoryKey: "ch2_black",
@@ -4177,7 +4184,7 @@ const STORY_CHOICES = {
     },
     black: {
       title: "乙、封鎖航道，軍管港口",
-      summary: "港口全面登記檢查，劫船停止、糧食按口配給；但夜族藥船斷航且薇拉的弟弟遭扣押，夜族認定布朗背信。",
+      summary: "港口全面登記檢查，劫船停止、糧食按口配給；但夜族藥船斷航且薇拉的弟弟遭扣押，夜族認定葛蘭背信。",
       cost: "失去記憶：忘記母親的臉",
       memoryKey: "ch3_black",
       itemId: "bp_gale"
@@ -4296,15 +4303,15 @@ function buildStoryFrames(actKey, phase, save) {
 
   if (actKey === "ch2" && phase === "pre") {
     const branchLine = ch1White
-      ? "【前章影響・白】阿諾供出的灰燼徽記與獸人國新使者送來餘糧。葛蘭冷笑：「雷歐連女兒的仇都能放下，是仁慈還是懦弱？」山道尚未封死。"
+      ? "【前章影響・白】阿諾供出的灰燼徽記與獸人國新使者送來餘糧。布朗冷笑：「雷歐連女兒的仇都能放下，是仁慈還是懦弱？」山道尚未封死。"
       : ch1Black
-      ? "【前章影響・黑】獸人侵略軍燒毀人類村莊，難民湧入山道。葛蘭下令封山：「看見嗎？自由的王一拔劍，秩序便要替他收拾殘局！」"
-      : "群山之下水脈枯竭，十多名礦工連同葛蘭之子托爾下落不明，井底只尋獲精靈箭矢。";
+      ? "【前章影響・黑】獸人侵略軍燒毀人類村莊，難民湧入山道。布朗下令封山：「看見嗎？自由的王一拔劍，秩序便要替他收拾殘局！」"
+      : "群山之下水脈枯竭，十多名礦工連同布朗之子托爾下落不明，井底只尋獲精靈箭矢。";
     return [
       {
         art: "./assets/story/ch2_01_mine_dry.jpg", sceneTag: "第二章・1/3", sceneTitle: "枯竭的矮人水脈",
-        speaker: "旁白", speakerId: "glen",
-        text: "矮人王葛蘭信奉黑王秩序——他的精靈醫者妻子早年死於各族拒絕共享藥物的疫病。" + branchLine
+        speaker: "旁白", speakerId: "brown",
+        text: "矮人王布朗信奉黑王秩序——他的精靈醫者妻子早年死於各族拒絕共享藥物的疫病。" + branchLine
       },
       {
         art: "./assets/story/ch2_02_ash_sabotage.jpg", sceneTag: "第二章・2/3", sceneTitle: "井底的灰燼暗影",
@@ -4312,36 +4319,36 @@ function buildStoryFrames(actKey, phase, save) {
         text: "真相是塞拉派人炸塌地下水道並嫁禍精靈；然而乾旱本身千真萬確，即使查明真兇，矮人王國依然面臨斷水絕境。"
       },
       {
-        art: "./assets/story/ch2_03_glen_duel.jpg", sceneTag: "第二章・3/3", sceneTitle: "山門前的鐵壁",
-        speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
-        text: "葛蘭率軍準備攻入精靈森林奪水，舉起巨錘擋在你身前：「水斷了，礦工死了。道理能令我的子民喝水嗎？讓開，否則連你一併當作精靈同黨！」"
+        art: "./assets/story/ch2_03_brown_duel.jpg", sceneTag: "第二章・3/3", sceneTitle: "山門前的巨錘",
+        speaker: "矮人王 布朗", speakerId: "brown",
+        text: "布朗率軍準備攻入精靈森林奪水，舉起巨錘擋在你身前：「水斷了，礦工死了。道理能令我的子民喝水嗎？讓開，否則連你一併當作精靈同黨！」"
       }
     ];
   }
   if (actKey === "ch2" && phase === "post_white") {
     return [{
       art: "./assets/story/ch2_04_white_truth.jpg", sceneTag: "第二章・白王線", sceneTitle: "矮人與精靈的共修之道",
-      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
-      text: "精靈工匠與矮人並肩下井發現爆破痕跡，救回托爾並修復水道（獲得 🎒 矮人破盾鑿）。然開放山道引來盜賊與三名老人倒下，葛蘭沉聲道：「自由救了我兒子，也害死了別人的父親。」你忘記了父親教你的冷靜。"
+      speaker: "矮人王 布朗", speakerId: "brown",
+      text: "精靈工匠與矮人並肩下井發現爆破痕跡，救回托爾並修復水道（獲得 🎒 矮人破盾鑿）。然開放山道引來盜賊與三名老人倒下，布朗沉聲道：「自由救了我兒子，也害死了別人的父親。」你忘記了父親教你的冷靜。"
     }];
   }
   if (actKey === "ch2" && phase === "post_black") {
     return [{
       art: "./assets/story/ch2_05_black_conquest.jpg", sceneTag: "第二章・黑王線", sceneTitle: "以秩序換來的清泉",
-      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
-      text: "矮人大軍奪下水源並於精靈村地窖救回托爾，水源礦產全面統管（獲得 🎒 鐵律禁療印）。望著被迫遷離的精靈村火光，葛蘭低語：「王座從來只數得清自己國民的名字。」你忘記了母親曾說的另一句話。"
+      speaker: "矮人王 布朗", speakerId: "brown",
+      text: "矮人大軍奪下水源並於精靈村地窖救回托爾，水源礦產全面統管（獲得 🎒 鐵律禁療印）。望著被迫遷離的精靈村火光，布朗低語：「王座從來只數得清自己國民的名字。」你忘記了母親曾說的另一句話。"
     }];
   }
 
   if (actKey === "ch3" && phase === "pre") {
     const branchLine = leanWhite
-      ? "【前章影響・白】雷歐新使者與葛蘭開放的山道讓糧鐵仍抵港口。布朗望著燈塔：「雷歐放下仇、葛蘭開了山門，我怎能最先背叛自由？」"
-      : "【前章影響・黑】獸人戰火與矮人封山令港口缺糧缺鐵，碼頭擠滿難民，副手力逼布朗封鎖月亮灣，艦隊提早拔錨。";
+      ? "【前章影響・白】雷歐新使者與布朗開放的山道讓糧鐵仍抵港口。葛蘭望著燈塔：「雷歐放下仇、布朗開了山門，我怎能最先背叛自由？」"
+      : "【前章影響・黑】獸人戰火與矮人封山令港口缺糧缺鐵，碼頭擠滿難民，副手力逼葛蘭封鎖月亮灣，艦隊提早拔錨。";
     return [
       {
         art: "./assets/story/ch3_01_storm_harbor.jpg", sceneTag: "第三章・1/3", sceneTitle: "風暴中的自由港",
-        speaker: "旁白", speakerId: "brown",
-        text: "人類港口領袖布朗曾於風暴中被薇拉救起。商船近來接連遭劫，倖存者指認月亮旗。" + branchLine
+        speaker: "旁白", speakerId: "glen",
+        text: "人類港口領袖葛蘭曾於風暴中被薇拉救起。商船近來接連遭劫，倖存者指認月亮旗。" + branchLine
       },
       {
         art: "./assets/story/ch3_02_ash_pirates.jpg", sceneTag: "第三章・2/3", sceneTitle: "偽造的夜族密函",
@@ -4349,24 +4356,24 @@ function buildStoryFrames(actKey, phase, save) {
         text: "密函乃塞拉偽造、劫船者為灰燼使者假扮；但水手亡於大海是真實的，岸上等待親人的哭聲也是真實的。"
       },
       {
-        art: "./assets/story/ch3_03_brown_duel.jpg", sceneTag: "第三章・3/3", sceneTitle: "怒海攔帆",
-        speaker: "戰錘領主 布朗", speakerId: "brown",
-        text: "布朗艦隊直撲月亮灣，你在狂風暴雨中駕船攔截。布朗舉起巨錘怒吼：「我一生相信大海屬於所有人，但我的水手死在海裡！要我收帆，就先在風暴中贏過我！」"
+        art: "./assets/story/ch3_03_glen_duel.jpg", sceneTag: "第三章・3/3", sceneTitle: "怒海攔帆",
+        speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+        text: "葛蘭艦隊直撲月亮灣，你在狂風暴雨中駕船攔截。葛蘭舉起盾劍怒吼：「我一生相信大海屬於所有人，但我的水手死在海裡！要我收帆，就先在風暴中贏過我！」"
       }
     ];
   }
   if (actKey === "ch3" && phase === "post_white") {
     return [{
       art: "./assets/story/ch3_04_white_patrol.jpg", sceneTag: "第三章・白王線", sceneTitle: "重新點亮的燈塔",
-      speaker: "戰錘領主 布朗", speakerId: "brown",
-      text: "夜族水手與薇拉弟弟獲釋，聯合巡邏隊截獲假冒月亮旗的灰燼船並重燃燈塔（獲得 🎒 港口燈塔信號）。但混入其中的間諜夜焚糧倉奪走兩命，布朗啞聲問：「自由要死多少人，才算證明自己正確？」你忘記了父親的臉。"
+      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+      text: "夜族水手與薇拉弟弟獲釋，聯合巡邏隊截獲假冒月亮旗的灰燼船並重燃燈塔（獲得 🎒 港口燈塔信號）。但混入其中的間諜夜焚糧倉奪走兩命，葛蘭啞聲問：「自由要死多少人，才算證明自己正確？」你忘記了父親的臉。"
     }];
   }
   if (actKey === "ch3" && phase === "post_black") {
     return [{
       art: "./assets/story/ch3_05_black_blockade.jpg", sceneTag: "第三章・黑王線", sceneTitle: "寂靜的封鎖海域",
-      speaker: "戰錘領主 布朗", speakerId: "brown",
-      text: "月亮灣全面軍管封鎖，劫船驟停、港口重歸安全（獲得 🎒 風暴清掃彈）。然而送往聖城的夜族藥船遭攔、薇拉弟弟被押入囚車。布朗望著空海嘆息：「自由若護不住人命，便先收起來吧。」你忘記了母親的臉。"
+      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+      text: "月亮灣全面軍管封鎖，劫船驟停、港口重歸安全（獲得 🎒 風暴清掃彈）。然而送往聖城的夜族藥船遭攔、薇拉弟弟被押入囚車。葛蘭望著空海嘆息：「自由若護不住人命，便先收起來吧。」你忘記了母親的臉。"
     }];
   }
 
@@ -4378,7 +4385,7 @@ function buildStoryFrames(actKey, phase, save) {
       {
         art: "./assets/story/ch4_01_plague_crystal.jpg", sceneTag: "第四章・1/3", sceneTitle: "疫病陰影下的聖城",
         speaker: "旁白", speakerId: "eileen",
-        text: "精靈聖城女王艾琳是葛蘭亡妻的妹妹，也是莉亞的老師。她信奉黑王律法以保護子民。" + branchLine
+        text: "精靈聖城女王艾琳是布朗亡妻的妹妹，也是莉亞的老師。她信奉黑王律法以保護子民。" + branchLine
       },
       {
         art: "./assets/story/ch4_02_ash_poison.jpg", sceneTag: "第四章・2/3", sceneTitle: "黯淡水晶與無名孤兒",
@@ -4415,7 +4422,7 @@ function buildStoryFrames(actKey, phase, save) {
       {
         art: "./assets/story/ch5_01_blood_moon.jpg", sceneTag: "第五章・1/3", sceneTitle: "血月當空的暗影森林",
         speaker: "旁白", speakerId: "vera",
-        text: "暗夜魔女薇拉曾救布朗一命，是莉亞摯友，也是因拒強迫洗禮而離去的前聖殿學徒。" + branchLine
+        text: "暗夜魔女薇拉曾救葛蘭一命，是莉亞摯友，也是因拒強迫洗禮而離去的前聖殿學徒。" + branchLine
       },
       {
         art: "./assets/story/ch5_02_ash_frame.jpg", sceneTag: "第五章・2/3", sceneTitle: "被嫁禍的聖光碎片",
@@ -4463,7 +4470,7 @@ function buildStoryFrames(actKey, phase, save) {
         {
           art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 2/3", sceneTitle: "曙光之下・五族並肩",
           speaker: "白王・自由曙光", speakerId: "boss_white_king",
-          text: `白王未曾命你宣誓：「若自由需要命令，它便已消失。這一次，由你自己選擇。」${purityNote} 雷歐、葛蘭、布朗、艾琳與薇拉的旗幟於晨光中匯聚！`
+          text: `白王未曾命你宣誓：「若自由需要命令，它便已消失。這一次，由你自己選擇。」${purityNote} 雷歐、布朗、葛蘭、艾琳與薇拉的旗幟於晨光中匯聚！`
         },
         {
           art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 3/3", sceneTitle: "決戰・黑王絕對王座",
@@ -6415,8 +6422,8 @@ function getStoryChapterConfig(ch) {
   const isWhiteRoute = storySave.whitePts >= 3;
   const cfgs = {
     1: { ch: 1, title: "第一章：勇者之劍", enemyHero: "leo", diff: ng ? "normal" : "easy", enemyHp: ng ? HEROES.leo.maxHp : 5, disableEnemySkill: !ng, disableTimer: !ng, specialist: ng, isBoss: false, stageKey: "ch1" },
-    2: { ch: 2, title: "第二章：大地之錘", enemyHero: "glen", diff: ng ? "normal" : "easy", enemyHp: HEROES.glen.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch2" },
-    3: { ch: 3, title: "第三章：風暴之帆", enemyHero: "brown", diff: ng ? "hard" : "normal", enemyHp: HEROES.brown.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch3" },
+    2: { ch: 2, title: "第二章：大地之錘", enemyHero: "brown", diff: ng ? "normal" : "easy", enemyHp: HEROES.brown.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch2" },
+    3: { ch: 3, title: "第三章：風暴之帆", enemyHero: "glen", diff: ng ? "hard" : "normal", enemyHp: HEROES.glen.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch3" },
     4: { ch: 4, title: "第四章：聖光之冠", enemyHero: "eileen", diff: ng ? "hard" : "normal", enemyHp: HEROES.eileen.maxHp, disableEnemySkill: false, disableTimer: false, specialist: true, isBoss: false, stageKey: "ch4" },
     5: { ch: 5, title: "第五章：暗月之誓", enemyHero: "vera", diff: "hard", enemyHp: HEROES.vera.maxHp, disableEnemySkill: false, disableTimer: false, specialist: true, isBoss: false, stageKey: "ch5" },
     6: isWhiteRoute
@@ -7482,7 +7489,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（61項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（62項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">

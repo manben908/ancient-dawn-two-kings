@@ -1,18 +1,18 @@
 /**
- * Ancient Dawn: Two Kings｜上古曙光 v0.7
- * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.2.0
+ * Ancient Dawn: Two Kings｜上古曙光 v0.7.1
+ * Google Apps Script Cloud Chronicle Backend (Code.gs) v1.2.1
  *
  * 綁定試算表：AD_game（若於副本中執行則自動使用當前綁定的試算表）
  * 預設後備試算表 ID：1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM
  *
  * 支援端點（GET / POST，POST 建議使用 Content-Type: text/plain;charset=utf-8 以避開 CORS preflight）：
- *   - action = "ping"          : 檢查後台連線、版本（1.2.0）、功能標記（decks_v1, story_v1, scores_v1）與統計數
+ *   - action = "ping"          : 檢查後台連線、版本（1.2.1）、功能標記（decks_v1, story_v1, scores_v1）與統計數
  *   - action = "login"         : 騎士／旅人登入或建立帳號（選填 PIN 碼 SHA-256 保護），同步回傳雲端牌組與故事存檔
  *   - action = "recordMatch"   : 寫入三模式（standard / story / puzzle）對戰紀錄與計分，更新玩家統計與積分（ScriptLock）
  *   - action = "leaderboard"   : 取得四分頁王國排行榜（overall / standard / story / puzzle）與最新 20 場對戰紀錄
  *   - action = "userHistory"   : 取得指定玩家的最新戰績、分項總分與個人對戰歷史
  *   - action = "getDecks"      : 取得指定玩家的雲端自訂牌組（最多 3 組，按 slot 1..3 排序）
- *   - action = "saveDeck"      : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（支援灰燼箭手限2、雙王互斥 KING_CONFLICT）
+ *   - action = "saveDeck"      : 儲存或覆寫指定槽位（1..3）的 20 張合法牌組（支援灰燼箭手限2、雙王互斥 KING_CONFLICT、v0.7.1 隱密新法術）
  *   - action = "deleteDeck"    : 刪除指定槽位（1..3）的雲端牌組（ScriptLock）
  *   - action = "getStorySave"  : 取得指定玩家的故事模式雲端存檔（PIN 驗證）
  *   - action = "saveStorySave" : 儲存指定玩家的故事模式雲端存檔（自動保留永久解鎖 unlocks 與結局 endingsCleared，ScriptLock）
@@ -20,7 +20,7 @@
 
 const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const API_VERSION = VERSION;
 const FEATURES = ["decks_v1", "story_v1", "scores_v1"];
 
@@ -127,14 +127,17 @@ const SPELL_IDS = [
   "swap", "purify", "trap", "revive", "prayer", "roar",
   "shield_to_atk", "judgment_bell", "class_change",
   "last_stand", "underdog", "death_ward",
-  "white_king", "black_king"
+  "white_king", "black_king",
+  "shadow_smoke", "otherworld_ward", "nameless_veil"
 ];
 const SINGLE_COPY_SPELLS = [
   "judgment_bell",
   "last_stand",
   "death_ward",
   "white_king",
-  "black_king"
+  "black_king",
+  "otherworld_ward",
+  "nameless_veil"
 ];
 const MAX_DECK_SLOTS = 3;
 const DUAL_ENDING_BONUS = 100;

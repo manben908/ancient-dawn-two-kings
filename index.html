@@ -3907,6 +3907,27 @@ function runSelfTests() {
   storySave = prevSS2; ui.heroId = prevHero2; storyUI.lastUnlockSummary = prevSummary2;
   ok("57. 重新開始本週目／切換二周目永久保留英雄與雙王卡解鎖及結局圖鑑", resetPreserved);
 
+  // Test 58: NG Ch1 Leo beginner deck (sword=1, white=4, 5HP, easy, no skill/timer) vs NG+ Ch1 specialist Leo
+  const prevSS3 = storySave, prevDiff3 = ui.difficulty, prevScr3 = ui.screen, prevMod3 = ui.modal, prevBp3 = ui.backpackItems.slice();
+  storySave = defaultStorySave(); storySave.ngPlus = false;
+  startStoryBattle(1);
+  const ngAll = G.players[1].deck.concat(G.players[1].hand);
+  const ngOk = deckStats(ngAll, { ignoreLocks: true }).valid
+    && ngAll.filter(x => x === "sword").length === 1
+    && ngAll.filter(x => x === "white").length === 4
+    && G.players[1].maxHp === 5 && G.players[1].disableSkill === true
+    && ui.difficulty === "easy" && G.storyDisableTimer === true;
+  storySave.ngPlus = true;
+  startStoryBattle(1);
+  const ngpAll = G.players[1].deck.concat(G.players[1].hand);
+  const ngpSpec = HERO_SPECIALIST_DECKS.leo.cards;
+  const ngpOk = deckStats(ngpAll, { ignoreLocks: true }).valid
+    && ngpAll.slice().sort().join(",") === ngpSpec.slice().sort().join(",")
+    && G.players[1].maxHp === 7 && !G.players[1].disableSkill
+    && ui.difficulty === "normal" && !G.storyDisableTimer;
+  storySave = prevSS3; ui.difficulty = prevDiff3; ui.screen = prevScr3; ui.modal = prevMod3; ui.backpackItems = prevBp3;
+  ok("58. 一周目Ch1雷歐教學組(劍1白4/5血/簡單無技無倒數)與二周目專精組切換正確", ngOk && ngpOk);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -6439,6 +6460,13 @@ function startStoryBattle(chapterNum) {
 
   let aiDeck;
   if (cfg.isBoss) aiDeck = getBossDeck(cfg.bossType);
+  else if (cfg.ch === 1 && !ng) {
+    // 一周目 Ch1 新手教學：雷歐只放 1 張劍士（其餘 2 格改白魔法士，符合組牌上限）
+    aiDeck = [
+      "sword","shield","shield","shield","hammer","hammer","white","white","white","white","black","black",
+      "bless","heal","guard","fireball","fireball","charge","purify","trap"
+    ];
+  }
   else if (cfg.specialist && HERO_SPECIALIST_DECKS[cfg.enemyHero]) aiDeck = HERO_SPECIALIST_DECKS[cfg.enemyHero].cards.slice();
   else aiDeck = STANDARD_DECK.slice();
 
@@ -6492,7 +6520,7 @@ function startStoryBattle(chapterNum) {
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
   ui.modal = { type: "mulligan" };
-  render();
+  if (!window.__SIM_MODE__) render();
 }
 
 function handleStoryBattleVictory(gameObj) {
@@ -7454,7 +7482,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（60項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（61項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">

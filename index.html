@@ -1352,6 +1352,51 @@
     background: #8E2724; color: #FFE8B5; font-size: 9px; font-weight: 900;
     padding: 1px 5px; border-radius: 999px; border: 1px solid #F2C96B;
   }
+  .hero-tile.locked {
+    opacity: 0.68; filter: grayscale(0.55); cursor: not-allowed;
+    border-color: #6b5842 !important;
+  }
+  .hero-tile.locked:hover { transform: none; border-color: #9e2721 !important; }
+  .hero-img-box { position: relative; }
+  .hero-lock-badge {
+    position: absolute; top: 4px; right: 4px; z-index: 4;
+    background: linear-gradient(180deg, #3c1e1b, #1d0c0a); color: #FFE29E;
+    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+    border: 1.5px solid #D4A24C; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
+    white-space: nowrap; letter-spacing: 0.02em;
+  }
+  .pool-card.locked {
+    opacity: 0.64; filter: grayscale(0.55); cursor: not-allowed;
+    border-color: #705b46 !important;
+  }
+  .pool-card.locked:hover { transform: none; border-color: #a8322d !important; }
+  .card-lock-badge {
+    position: absolute; top: 3px; right: 3px; z-index: 4;
+    background: linear-gradient(180deg, #3c1e1b, #1d0c0a); color: #FFE29E;
+    font-size: 8.5px; font-weight: 900; padding: 1.5px 5.5px; border-radius: 999px;
+    border: 1px solid #D4A24C; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.68);
+    white-space: nowrap;
+  }
+  .bi-lock-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #521d1a; color: #FFE29E; border: 1px solid #D4A24C;
+    border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 900;
+  }
+  .unlock-reward-card {
+    background: linear-gradient(180deg, #FFFBF0, #F3E2BA);
+    border: 2px solid #C69236; border-radius: 10px; padding: 9px 11px;
+    text-align: left; display: flex; flex-direction: column; gap: 5px;
+    box-shadow: inset 0 0 0 1px rgba(255, 245, 214, 0.7);
+  }
+  .unlock-reward-item {
+    font-size: 12.5px; font-weight: 800; color: #2b1709;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .unlock-reward-tip {
+    font-size: 11.5px; line-height: 1.42; color: #5b3b14;
+    background: rgba(212, 162, 76, 0.16); border-left: 3px solid #C69236;
+    padding: 5px 8px; border-radius: 5px; font-weight: 700;
+  }
 
   /* New v0.7 Cut-In Themes */
   .cutin-theme-sera {
@@ -1920,12 +1965,53 @@ function savePrefs() {
     }));
   } catch (e) {}
 }
+function getStoryUnlocks() {
+  try {
+    if (typeof storySave === "object" && storySave && storySave.unlocks) {
+      return storySave.unlocks;
+    }
+    const raw = localStorage.getItem("ancient_dawn_story_save_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.unlocks && typeof parsed.unlocks === "object") return parsed.unlocks;
+    }
+  } catch (e) {}
+  return { sera: false, ash_archer: false, white_king: false, black_king: false };
+}
+function isHeroUnlocked(heroId) {
+  if (heroId === "sera") return !!getStoryUnlocks().sera;
+  return true;
+}
+function isCardUnlocked(cardId) {
+  if (cardId === "white_king") return !!getStoryUnlocks().white_king;
+  if (cardId === "black_king") return !!getStoryUnlocks().black_king;
+  return true;
+}
+function getHeroLockReason(heroId) {
+  if (heroId === "sera") return "🔒 完成故事模式第一週目（通關任一結局）即可解鎖「灰燼首領 塞拉」！";
+  return "";
+}
+function getCardLockReason(cardId) {
+  if (cardId === "white_king") return "🔒 完成故事模式【白王路線】解鎖（一／二周目逐一解鎖）";
+  if (cardId === "black_king") return "🔒 完成故事模式【黑王路線】解鎖（一／二周目逐一解鎖）";
+  return "";
+}
+function sanitizeUnlockedSelection() {
+  if (!HEROES[ui.heroId] || !isHeroUnlocked(ui.heroId)) {
+    ui.heroId = "leo";
+  }
+  if (typeof storyUI === "object" && storyUI && (!HEROES[storyUI.ngHeroId] || !isHeroUnlocked(storyUI.ngHeroId))) {
+    storyUI.ngHeroId = "leo";
+  }
+}
+
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const d = JSON.parse(raw);
-    if (d.heroId && HEROES[d.heroId]) ui.heroId = d.heroId;
+    if (d.heroId && HEROES[d.heroId] && isHeroUnlocked(d.heroId)) ui.heroId = d.heroId;
+    else ui.heroId = "leo";
     if (["easy","normal","hard"].includes(d.difficulty)) ui.difficulty = d.difficulty;
     if (typeof d.fastMode === "boolean") ui.fastMode = d.fastMode;
     if (["auto-cost","auto-type","manual"].includes(d.sortMode)) ui.sortMode = d.sortMode;
@@ -1952,11 +2038,16 @@ function saveNamedDeck(name) {
 function loadSavedDeck(deckId) {
   const found = ui.savedDecks.find(d => d.id === deckId);
   if (!found) return false;
-  ui.heroId = found.heroId;
+  ui.heroId = isHeroUnlocked(found.heroId) ? found.heroId : "leo";
   ui.customDeck = found.cards.slice();
   ui.activeDeckName = found.name;
   ui.manualSwapIdx = null;
   savePrefs();
+  if (!isHeroUnlocked(found.heroId) && typeof showToast === "function") {
+    showToast("🔒 該卡組主將塞拉尚未解鎖，已暫時切換為雷歐。");
+  } else if (deckStats(found.cards).lockedCards.length > 0 && typeof showToast === "function") {
+    showToast("🔒 牌組內含尚未解鎖的雙王卡，請先至組牌室移出或通關故事解鎖！");
+  }
   return true;
 }
 function deleteSavedDeck(deckId) {
@@ -2009,23 +2100,26 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 function shieldCap(p) { return p.heroId === "glen" ? 4 : 3; }
 function isMobile() { return window.innerWidth <= 900; }
 
-function deckStats(deck) {
+function deckStats(deck, opts = {}) {
   let units = 0, spells = 0;
   const counts = {};
+  const lockedCards = [];
   deck.forEach(id => {
     counts[id] = (counts[id] || 0) + 1;
     if (UNIT_DEFS[id]) units++; else spells++;
+    if (!opts.ignoreLocks && !isCardUnlocked(id) && !lockedCards.includes(id)) lockedCards.push(id);
   });
   const overCopy = Object.entries(counts).some(([id, c]) => c > (CARD_DEFS[id].maxCopies || (UNIT_DEFS[id] ? 4 : 3)));
   const kingConflict = (counts.white_king || 0) > 0 && (counts.black_king || 0) > 0;
-  const valid = deck.length === 20 && units >= 10 && spells <= 10 && !overCopy && !kingConflict;
+  const valid = deck.length === 20 && units >= 10 && spells <= 10 && !overCopy && !kingConflict && lockedCards.length === 0;
   let reason = "";
-  if (deck.length !== 20) reason = `需剛好20張（目前${deck.length}）`;
+  if (lockedCards.length > 0) reason = `含未解鎖雙王卡（${lockedCards.map(id => CARD_DEFS[id].name).join("、")}）`;
+  else if (deck.length !== 20) reason = `需剛好20張（目前${deck.length}）`;
   else if (units < 10) reason = `兵種至少10張（目前${units}）`;
   else if (spells > 10) reason = `魔法最多10張（目前${spells}）`;
   else if (kingConflict) reason = "白王與黑王特魔互斥，不可同時放入同一副牌組";
   else if (overCopy) reason = "超過單卡上限（特魔限1／灰燼箭手2／魔法3／兵種4）";
-  return { total: deck.length, units, spells, counts, kingConflict, valid, reason };
+  return { total: deck.length, units, spells, counts, kingConflict, lockedCards, valid, reason };
 }
 
 function applyDeckSort() {
@@ -2469,10 +2563,22 @@ function drawCard(pIdx) {
 }
 
 function startStandardBattle() {
+  if (!isHeroUnlocked(ui.heroId)) {
+    ui.heroId = "leo"; savePrefs();
+    showToast(getHeroLockReason("sera"));
+    render();
+    return;
+  }
+  const deckCheck = deckStats(ui.customDeck);
+  if (deckCheck.lockedCards.length > 0) {
+    showToast("🔒 牌組內含尚未解鎖的雙王卡，請先移出或通關故事解鎖！");
+    render();
+    return;
+  }
   unlockAudio(); uidSeq = 1; clearBattleTimers();
   const hIds = Object.keys(HEROES);
   const aiHero = hIds[Math.floor(Math.random() * hIds.length)];
-  const pDeck = deckStats(ui.customDeck).valid ? ui.customDeck.slice() : STANDARD_DECK.slice();
+  const pDeck = deckCheck.valid ? ui.customDeck.slice() : STANDARD_DECK.slice();
   const aiDeck = getAiDeckForHero(aiHero);
   const first = Math.random() < 0.5 ? 0 : 1;
   G = {
@@ -3604,7 +3710,7 @@ function runSelfTests() {
   ok("36. 職業轉換為盾牌手不白嫖起始護盾（保留原盾）", transU && transU.type === "shield" && transU.shield === 0);
   // Test 37: All 5 Hard-mode hero specialist decks are valid 20-card decks and selected only in hard mode
   const prevDiff = ui.difficulty;
-  const allSpecValid = Object.keys(HEROES).every(h => HERO_SPECIALIST_DECKS[h] && deckStats(HERO_SPECIALIST_DECKS[h].cards).valid);
+  const allSpecValid = Object.keys(HEROES).every(h => HERO_SPECIALIST_DECKS[h] && deckStats(HERO_SPECIALIST_DECKS[h].cards, { ignoreLocks: true }).valid);
   ui.difficulty = "hard"; const hardVera = getAiDeckForHero("vera");
   ui.difficulty = "normal"; const normVera = getAiDeckForHero("vera");
   ui.difficulty = prevDiff;
@@ -3762,7 +3868,7 @@ function runSelfTests() {
   ok("53. 三模式計分公式（一般53／二周目BOSS 198／完美殘局75）精確吻合", scStd === 53 && scBossNg === 198 && scPuz === 75);
 
   // Test 54: HERO_SPECIALIST_DECKS.sera valid 20-card deck & Story 5-vote route resolution
-  const seraSpecOk = HERO_SPECIALIST_DECKS.sera && deckStats(HERO_SPECIALIST_DECKS.sera.cards).valid;
+  const seraSpecOk = HERO_SPECIALIST_DECKS.sera && deckStats(HERO_SPECIALIST_DECKS.sera.cards, { ignoreLocks: true }).valid;
   const prevSS = storySave;
   storySave = defaultStorySave(); storySave.whitePts = 3; storySave.blackPts = 2;
   const rWhite = getStoryChapterConfig(6).bossType === "boss_black_king";
@@ -3770,6 +3876,36 @@ function runSelfTests() {
   const rBlack = getStoryChapterConfig(6).bossType === "boss_white_king";
   storySave = prevSS;
   ok("54. 塞拉專精卡組合規且故事5票制路線判定正確（白≥3戰黑王／黑≥3戰白王）", seraSpecOk && rWhite && rBlack);
+
+  // Test 55: Fresh player unlocks gating (Sera, White King, Black King locked; Ash Archer open; deckStats & heroId guard)
+  const prevSS2 = storySave, prevHero2 = ui.heroId, prevSummary2 = storyUI.lastUnlockSummary;
+  storySave = defaultStorySave();
+  const freshLocked = !isHeroUnlocked("sera") && isHeroUnlocked("leo") && isCardUnlocked("ash_archer") && !isCardUnlocked("white_king") && !isCardUnlocked("black_king");
+  const wkLockedDeck = STANDARD_DECK.slice(0, 19).concat(["white_king"]);
+  const bkLockedDeck = STANDARD_DECK.slice(0, 19).concat(["black_king"]);
+  const stWkLocked = deckStats(wkLockedDeck), stBkLocked = deckStats(bkLockedDeck);
+  ui.heroId = "sera"; sanitizeUnlockedSelection();
+  const heroGuardOk = ui.heroId === "leo";
+  ok("55. 新手預設鎖定塞拉與黑白雙王卡，deckStats與主將選擇守衛生效", freshLocked && !stWkLocked.valid && stWkLocked.lockedCards.includes("white_king") && !stBkLocked.valid && stBkLocked.lockedCards.includes("black_king") && heroGuardOk);
+
+  // Test 56: Sequential 1st playthrough (White route -> Sera + White King ONLY) + 2nd playthrough (Black route -> Black King; mutual exclusion holds)
+  storySave = defaultStorySave(); storySave.whitePts = 3; storySave.blackPts = 2;
+  handleStoryBattleVictory({ mode: "story", winner: 0, storyChapter: 6, storyIsBoss: true, storyRoute: "white", storyStageKey: "boss_black", storyNgPlus: false, players: [{ turns: 10, hp: 6, maxHp: 8 }] });
+  const p1WhiteOnly = isHeroUnlocked("sera") && isCardUnlocked("white_king") && !isCardUnlocked("black_king") && deckStats(wkLockedDeck).valid && !deckStats(bkLockedDeck).valid;
+  storySave.ngPlus = true; storySave.whitePts = 1; storySave.blackPts = 4;
+  handleStoryBattleVictory({ mode: "story", winner: 0, storyChapter: 6, storyIsBoss: true, storyRoute: "black", storyStageKey: "boss_white", storyNgPlus: true, players: [{ turns: 11, hp: 5, maxHp: 8 }] });
+  const p2BothUnlocked = isHeroUnlocked("sera") && isCardUnlocked("white_king") && isCardUnlocked("black_king") && deckStats(bkLockedDeck).valid;
+  const bothStillConflict = !deckStats(STANDARD_DECK.slice(0, 18).concat(["white_king", "black_king"])).valid;
+  ok("56. 一周目解鎖塞拉與單王卡、二周目異線解鎖另一王卡且雙王仍互斥", p1WhiteOnly && p2BothUnlocked && bothStillConflict);
+
+  // Test 57: Restarting story run preserves permanent unlocks & endingsCleared while clearing current run
+  storySave.chapter = 6; storySave.whitePts = 3; storySave.blackPts = 2; storySave.backpackItemIds = ["bp_seed"];
+  resetStoryRun(true);
+  const resetPreserved = storySave.chapter === 0 && storySave.whitePts === 0 && storySave.blackPts === 0 && storySave.backpackItemIds.length === 0
+    && isHeroUnlocked("sera") && isCardUnlocked("white_king") && isCardUnlocked("black_king")
+    && storySave.endingsCleared.includes("white") && storySave.endingsCleared.includes("black");
+  storySave = prevSS2; ui.heroId = prevHero2; storyUI.lastUnlockSummary = prevSummary2;
+  ok("57. 重新開始本週目／切換二周目永久保留英雄與雙王卡解鎖及結局圖鑑", resetPreserved);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -4711,6 +4847,7 @@ async function cloudLogin(nicknameInput, pinInput) {
         storySave = mergeStorySaves(storySave, res.storySave);
         try { localStorage.setItem(STORY_SAVE_KEY, JSON.stringify(storySave)); } catch (e) {}
         storyUI.syncStatus = "ok";
+        sanitizeUnlockedSelection();
       } else {
         fetchStorySaveCloud(true);
       }
@@ -5664,12 +5801,20 @@ function loadCloudDeckSlot(slot) {
     showToast(`槽 ${slot} 目前為空`);
     return false;
   }
-  ui.heroId = found.heroId;
+  const heroOk = isHeroUnlocked(found.heroId);
+  ui.heroId = heroOk ? found.heroId : "leo";
   ui.customDeck = found.cards.slice();
   ui.activeDeckName = found.name;
   ui.manualSwapIdx = null;
   savePrefs();
-  showToast(`🃏 已載入卡組槽 ${slot}：${found.name}（${HEROES[found.heroId].name.split(" ").pop()}）`);
+  const hasLockedCards = deckStats(found.cards).lockedCards.length > 0;
+  if (!heroOk) {
+    showToast(`🔒 槽 ${slot} 主將塞拉尚未解鎖，已暫時切換為雷歐。`);
+  } else if (hasLockedCards) {
+    showToast(`🔒 槽 ${slot} 內含尚未解鎖的雙王卡，請先至組牌室移出或通關故事解鎖！`);
+  } else {
+    showToast(`🃏 已載入卡組槽 ${slot}：${found.name}（${HEROES[found.heroId].name.split(" ").pop()}）`);
+  }
   render();
   return true;
 }
@@ -5778,6 +5923,8 @@ function builderInspectorInnerHTML(id) {
   const d = CARD_DEFS[id] || CARD_DEFS.sword;
   const isSp = d.kind === "spell";
   const lim = d.maxCopies || (isSp ? 3 : 4);
+  const locked = !isCardUnlocked(d.id);
+  const lockMsg = locked ? getCardLockReason(d.id) : "";
   const capTxt = d.maxCopies === 1 ? "限1張" : `上限${lim}張`;
   const statTxt = isSp
     ? `${d.cost}費｜${capTxt}`
@@ -5785,14 +5932,16 @@ function builderInspectorInnerHTML(id) {
   const thumbHtml = isSp
     ? `<div class="bi-thumb spell">${spellArtHTML(d.id)}</div>`
     : `<div class="bi-thumb bi-unit">${unitPortraitHTML(d.id, d.name)}</div>`;
+  const descTxt = locked ? `${lockMsg}｜效果：${d.desc}` : d.desc;
   return `${thumbHtml}
     <div class="bi-info">
       <div class="bi-head">
         <span>${d.name}</span>
+        ${locked ? `<span class="bi-lock-pill">🔒 未解鎖</span>` : ""}
         ${cardCategoryIconsHTML(d.id, "lg", true)}
         <span class="bi-meta">${statTxt}</span>
       </div>
-      <div class="bi-desc" title="${escHTML(d.desc)}">${escHTML(d.desc)}</div>
+      <div class="bi-desc" title="${escHTML(descTxt)}">${escHTML(descTxt)}</div>
     </div>`;
 }
 
@@ -6041,7 +6190,8 @@ const storyUI = {
   ngHeroId: "leo",
   draftNick: "",
   draftPin: "",
-  loginErr: ""
+  loginErr: "",
+  lastUnlockSummary: null
 };
 
 function normalizeStorySave(raw) {
@@ -6105,6 +6255,7 @@ function mergeStorySaves(localS, remoteS) {
 }
 
 async function saveStoryProgress(syncCloud = true) {
+  if (window.__SIM_MODE__) return;
   storySave.updatedAt = new Date().toISOString();
   try {
     localStorage.setItem(STORY_SAVE_KEY, JSON.stringify(storySave));
@@ -6143,7 +6294,8 @@ async function fetchStorySaveCloud(silent = true) {
       storySave = mergeStorySaves(storySave, res.storySave);
       try { localStorage.setItem(STORY_SAVE_KEY, JSON.stringify(storySave)); } catch (e) {}
       storyUI.syncStatus = "ok";
-      if (!silent || ui.screen === "story_map" || ui.screen === "menu") render();
+      sanitizeUnlockedSelection();
+      if (!silent || ui.screen === "story_map" || ui.screen === "menu" || ui.screen === "builder") render();
     }
   } catch (e) {}
 }
@@ -6164,9 +6316,12 @@ function resetStoryRun(toNgPlus = null) {
   storySave.puzzleBestScores = keepPuzzleBest;
   storyUI.confirmReset = false;
   saveStoryProgress(true);
-  showToast(nextNg ? "⚔️ 已開啟二周目（NG+ 專精挑戰）！圖鑑與解鎖全數保留。" : "🔄 已重置本週目進度（解鎖圖鑑與結局全數保留）");
-  render();
+  if (!window.__SIM_MODE__) {
+    showToast(nextNg ? "⚔️ 已開啟二周目（NG+ 專精挑戰）！圖鑑與解鎖全數保留。" : "🔄 已重置本週目進度（解鎖圖鑑與結局全數保留）");
+    render();
+  }
 }
+const restartStoryRun = resetStoryRun;
 
 function hasStoryLogin() {
   return Boolean(cloud.profile && cloud.profile.nickname && /^\d{4}$/.test(String(cloud.profile.pin || "")));
@@ -6274,9 +6429,13 @@ function startStoryBattle(chapterNum) {
 
   unlockAudio(); uidSeq = 1; clearBattleTimers();
   const ng = storySave.ngPlus;
-  const pHeroId = ng ? (HEROES[storyUI.ngHeroId] ? storyUI.ngHeroId : ui.heroId) : "traveler";
+  const pHeroId = ng ? (HEROES[storyUI.ngHeroId] && isHeroUnlocked(storyUI.ngHeroId) ? storyUI.ngHeroId : (isHeroUnlocked(ui.heroId) ? ui.heroId : "leo")) : "traveler";
   const pName = ng ? `${getStoryPlayerName()}（${getHeroDef(pHeroId).name.split(" ").pop()}）` : `無名旅人 ${getStoryPlayerName()}`;
-  const pDeck = (ng && deckStats(ui.customDeck).valid) ? ui.customDeck.slice() : STANDARD_DECK.slice();
+  const stCustom = deckStats(ui.customDeck);
+  if (ng && stCustom.lockedCards.length > 0 && !window.__SIM_MODE__) {
+    showToast("🔒 牌組內含尚未解鎖的雙王卡，已暫時改以標準牌組出戰，或請先至組牌室移出！");
+  }
+  const pDeck = (ng && stCustom.valid) ? ui.customDeck.slice() : STANDARD_DECK.slice();
 
   let aiDeck;
   if (cfg.isBoss) aiDeck = getBossDeck(cfg.bossType);
@@ -6358,12 +6517,26 @@ function handleStoryBattleVictory(gameObj) {
 
   if (isBoss) {
     const route = gameObj.storyRoute || (storySave.whitePts >= 3 ? "white" : "black");
+    const hadSera = !!storySave.unlocks.sera;
+    const hadKing = route === "white" ? !!storySave.unlocks.white_king : !!storySave.unlocks.black_king;
     storySave.chapter = 7;
     storySave.unlocks.sera = true;
     storySave.unlocks.ash_archer = true;
     if (route === "white") storySave.unlocks.white_king = true;
     else storySave.unlocks.black_king = true;
     if (!storySave.endingsCleared.includes(route)) storySave.endingsCleared.push(route);
+    const otherRoute = route === "white" ? "black" : "white";
+    storyUI.lastUnlockSummary = {
+      route,
+      kingName: route === "white" ? "白王・自由曙光" : "黑王・絕對王座",
+      kingIcon: route === "white" ? "☀️" : "👑",
+      newlySera: !hadSera,
+      newlyKing: !hadKing,
+      otherUnlocked: otherRoute === "white" ? !!storySave.unlocks.white_king : !!storySave.unlocks.black_king,
+      otherKingName: otherRoute === "white" ? "白王・自由曙光" : "黑王・絕對王座",
+      otherRouteLabel: otherRoute === "white" ? "白王路線" : "黑王路線",
+      bothUnlocked: !!(storySave.unlocks.white_king && storySave.unlocks.black_king)
+    };
   }
   saveStoryProgress(true);
 }
@@ -6463,7 +6636,10 @@ function storyMapHTML() {
   const ngHeroPicker = storySave.ngPlus ? `
     <div class="ng-hero-bar">
       <span style="font-size:11px;font-weight:900;color:#3b240c;">👑 二周目出戰主將：</span>
-      ${Object.values(HEROES).map(h => `<button class="icon-btn ${storyUI.ngHeroId===h.id?"on":""}" data-nghero="${h.id}">${h.name.split(" ").pop()}</button>`).join("")}
+      ${Object.values(HEROES).map(h => {
+        const unlocked = isHeroUnlocked(h.id);
+        return `<button class="icon-btn ${storyUI.ngHeroId===h.id && unlocked ? "on" : ""}" data-nghero="${h.id}" style="${unlocked ? "" : "opacity:.55;"}">${unlocked ? "" : "🔒"}${h.name.split(" ").pop()}</button>`;
+      }).join("")}
       <button class="btn-secondary" id="btnStoryGoBuilder" style="padding:3px 8px;font-size:11px;">🃏 自組牌組 (${ui.customDeck.length}/20)</button>
     </div>` : "";
 
@@ -6613,6 +6789,10 @@ function finishStoryScene() {
   }
   if (ph === "ending") {
     ui.screen = "story_map";
+    if (storyUI.lastUnlockSummary) {
+      ui.modal = { type: "storyReward", summary: storyUI.lastUnlockSummary };
+      storyUI.lastUnlockSummary = null;
+    }
     render();
     return;
   }
@@ -6638,7 +6818,9 @@ function bindStoryMap() {
   if (bq) bq.addEventListener("click", (e) => { e.stopPropagation(); toggleBgm(); });
 
   document.querySelectorAll("[data-nghero]").forEach(el => el.addEventListener("click", () => {
-    storyUI.ngHeroId = el.dataset.nghero;
+    const hid = el.dataset.nghero;
+    if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
+    storyUI.ngHeroId = hid;
     render();
   }));
   const goB = document.getElementById("btnStoryGoBuilder");
@@ -6696,6 +6878,7 @@ function bindStoryChoice() {
 
 /* ================= RENDERING ================= */
 function render() {
+  sanitizeUnlockedSelection();
   if (ui.screen === "battle" && !G) ui.screen = "menu";
   if (ui.screen !== "battle") {
     clearBattleTimers();
@@ -6722,15 +6905,19 @@ function render() {
 }
 
 function menuHTML() {
-  const heroTiles = Object.values(HEROES).map(h => `
-    <div class="hero-tile ${ui.heroId===h.id?"selected":""}" data-hero="${h.id}">
-      <div class="hero-img-box" data-fallback="👑">${heroPortraitHTML(h.id, h.name)}</div>
+  sanitizeUnlockedSelection();
+  const heroTiles = Object.values(HEROES).map(h => {
+    const unlocked = isHeroUnlocked(h.id);
+    return `
+    <div class="hero-tile ${ui.heroId===h.id && unlocked ? "selected" : ""} ${unlocked ? "" : "locked"}" data-hero="${h.id}" title="${unlocked ? escHTML(h.name) : escHTML(getHeroLockReason(h.id))}">
+      <div class="hero-img-box" data-fallback="👑">${heroPortraitHTML(h.id, h.name)}${unlocked ? "" : `<span class="hero-lock-badge">🔒 未解鎖</span>`}</div>
       <div class="hero-tile-name">${h.name.split(" ").pop()} <span style="color:#9e2721;font-size:10px;font-family:var(--font-display);">❤${h.maxHp}</span></div>
-      <div class="hero-tile-sub">${h.passive}</div>
-    </div>`).join("");
+      <div class="hero-tile-sub">${unlocked ? h.passive : "完成故事第一週目解鎖"}</div>
+    </div>`;
+  }).join("");
 
   const st = deckStats(ui.customDeck);
-  const curHero = HEROES[ui.heroId];
+  const curHero = HEROES[ui.heroId] || HEROES.leo;
   const body = ui.menuTab === "standard" ? `
     <div class="hero-row">${heroTiles}</div>
     <div class="hero-detail-box">
@@ -6743,7 +6930,7 @@ function menuHTML() {
     </div>
     <div class="menu-footer">
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-        <button class="btn-secondary" id="btnGoBuilder">🃏 ${escHTML(ui.activeDeckName ? ui.activeDeckName : "組牌準備")}（${st.total}/20）</button>
+        <button class="btn-secondary" id="btnGoBuilder" title="${escHTML(st.reason || "編輯牌組")}">🃏 ${escHTML(ui.activeDeckName ? ui.activeDeckName : "組牌準備")}（${st.total}/20${st.lockedCards.length ? "·🔒含未解鎖" : ""}）</button>
         ${(() => {
           const cds = getCurrentUserCloudDecks();
           if (!cds.length) return "";
@@ -6755,7 +6942,7 @@ function menuHTML() {
         <button class="icon-btn ${ui.difficulty==="normal"?"on":""}" data-diff="normal">普通</button>
         <button class="icon-btn ${ui.difficulty==="hard"?"on":""}" data-diff="hard" title="困難模式 AI 會使用對應英雄的 20 張專精卡組">困難(專精組)</button>
       </div>
-      <button class="btn-primary" id="btnStartBattle" ${!st.valid?"disabled":""}>⚔️ 開始對戰</button>
+      <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始標準對戰")}">⚔️ 開始對戰</button>
     </div>` : `
     <div class="puzzle-grid">
       <div class="puzzle-card">
@@ -6814,17 +7001,20 @@ function builderHTML() {
   }
   const poolCards = slice.map(id => {
     const d = CARD_DEFS[id], isSp = d.kind === "spell", cnt = st.counts[id] || 0, lim = d.maxCopies || (isSp ? 3 : 4);
-    const kingBlocked = (id === "white_king" && (st.counts.black_king || 0) > 0) || (id === "black_king" && (st.counts.white_king || 0) > 0);
-    const maxed = cnt >= lim || st.total >= 20 || (isSp && st.spells >= 10) || kingBlocked;
+    const locked = !isCardUnlocked(id);
+    const kingBlocked = !locked && ((id === "white_king" && (st.counts.black_king || 0) > 0) || (id === "black_king" && (st.counts.white_king || 0) > 0));
+    const maxed = locked || cnt >= lim || st.total >= 20 || (isSp && st.spells >= 10) || kingBlocked;
     const spSpec = isSp && d.maxCopies === 1 ? "special-spell" : "";
     const isInsp = builderInspectId === id ? "inspected" : "";
-    return `<div class="pool-card ${isSp?"spell":""} ${spSpec} ${maxed?"maxed":""} ${isInsp}" data-add="${id}" data-inspect="${id}">
+    const poolDescTxt = locked ? getCardLockReason(id) : d.desc;
+    const badgeHtml = locked ? `<div class="card-lock-badge">🔒 未解鎖</div>` : (kingBlocked ? `<div class="king-lock-tag">互斥</div>` : `<div class="count-badge">${cnt}/${lim}</div>`);
+    return `<div class="pool-card ${isSp?"spell":""} ${spSpec} ${locked?"locked":""} ${maxed?"maxed":""} ${isInsp}" data-add="${id}" data-inspect="${id}">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>
-      ${kingBlocked ? `<div class="king-lock-tag">互斥</div>` : `<div class="count-badge">${cnt}/${lim}</div>`}
+      ${badgeHtml}
       <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : unitPortraitHTML(id, d.name)}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
       <div class="pool-name">${d.name}</div>
       <div class="pool-sub">${isSp ? (d.maxCopies === 1 ? "特魔法·限1" : "魔法卡") : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
-      <div class="pool-desc" title="${escHTML(d.desc)}">${escHTML(d.desc)}</div>
+      <div class="pool-desc" title="${escHTML(poolDescTxt)}">${escHTML(poolDescTxt)}</div>
       <button class="info-mini" data-cinfo="${id}" title="詳情">i</button>
     </div>`;
   }).join("");
@@ -6856,7 +7046,7 @@ function builderHTML() {
         <button class="btn-gold" id="btnDeckSlots">💾 卡組${ui.savedDecks.length ? `(${ui.savedDecks.length})` : ""}</button>
         <button class="btn-secondary" id="btnPresetDeck">預組</button>
         <button class="btn-secondary" id="btnClearDeck">清空</button>
-        <button class="btn-primary" id="btnStartFromBuilder" ${!st.valid?"disabled":""} title="${st.reason}">⚔️ 開戰</button>
+        <button class="btn-primary" id="btnStartFromBuilder" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason)}">⚔️ 開戰</button>
       </div>
     </div>
 
@@ -7264,7 +7454,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（57項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（60項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -7345,7 +7535,10 @@ function overlaysHTML() {
         </div>
       </div></div>`;
     } else if (m.type === "heroPick") {
-      const rows = Object.values(HEROES).map(h => `<button class="choice-btn" data-hpick="${h.id}">${ui.heroId===h.id?"✅ ":""}${h.name} — ${h.passive}</button>`).join("");
+      const rows = Object.values(HEROES).map(h => {
+        const unlocked = isHeroUnlocked(h.id);
+        return `<button class="choice-btn" data-hpick="${h.id}" style="${unlocked ? "" : "opacity:.62;filter:grayscale(0.5);"}">${unlocked ? (ui.heroId===h.id ? "✅ " : "") : "🔒 "}${h.name} — ${unlocked ? h.passive : "完成故事模式第一週目解鎖"}</button>`;
+      }).join("");
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>👑 選擇主將</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">${rows}</div>
@@ -7472,12 +7665,42 @@ function overlaysHTML() {
           <div class="modal-body">${btns}</div>
         </div></div>`;
       }
+    } else if (m.type === "storyReward") {
+      const s = m.summary || {};
+      html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()" style="text-align:center;">
+        <div class="modal-head"><h2>🏆 故事通關解鎖獎勵</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+        <div class="modal-body">
+          <div class="unlock-reward-card">
+            <div class="unlock-reward-item"><span>🔓 解鎖第 6 英雄：灰燼首領 塞拉</span><span class="badge buff">${s.newlySera ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+            <div class="unlock-reward-item"><span>🔓 解鎖傳說特魔卡：${s.kingIcon || "✨"} ${escHTML(s.kingName || "")}</span><span class="badge buff">${s.newlyKing ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+            <div class="unlock-reward-tip">${s.bothUnlocked
+              ? "🏆 雙王結局全通關！已解鎖全部 6 位英雄與黑白雙王傳說特魔卡（故事榜另享 +100 雙結局加成）！"
+              : `🧭 下一目標：開啟「二周目 NG+」並於故事中走向【${escHTML(s.otherRouteLabel || "")}】，即可解鎖另一張雙王卡《${escHTML(s.otherKingName || "")}》！`}</div>
+          </div>
+        </div>
+        <div class="modal-foot" style="justify-content:center;">
+          ${!s.bothUnlocked ? `<button class="btn-gold" id="btnRewardStartNgPlus">⚔️ 立即開啟二周目（NG+）</button>` : ""}
+          <button class="btn-primary" id="btnCloseModal2">確定</button>
+        </div>
+      </div></div>`;
     } else if (m.type === "gameover") {
       const syncMsg = cloud.lastMatchSync && cloud.lastMatchSync.msg
         ? `<div class="sync-pill ${cloud.lastMatchSync.state === "cloud" ? "ok" : ""}">${escHTML(cloud.lastMatchSync.msg)}</div>`
         : "";
       const isStoryWin = G.mode === "story" && G.winner === 0;
       const isStoryLoss = G.mode === "story" && G.winner !== 0;
+      const rewardBox = (isStoryWin && G.storyIsBoss && storyUI.lastUnlockSummary)
+        ? (() => {
+            const s = storyUI.lastUnlockSummary;
+            return `<div class="unlock-reward-card" style="margin:6px 0;">
+              <div class="unlock-reward-item"><span>🔓 解鎖第 6 英雄：灰燼首領 塞拉</span><span class="badge buff">${s.newlySera ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+              <div class="unlock-reward-item"><span>🔓 解鎖傳說特魔卡：${s.kingIcon} ${escHTML(s.kingName)}</span><span class="badge buff">${s.newlyKing ? "✨ 新解鎖" : "✅ 已持有"}</span></div>
+              <div class="unlock-reward-tip">${s.bothUnlocked
+                ? "🏆 雙王結局全通關！已解鎖全部 6 位英雄與黑白雙王特魔卡！"
+                : `🧭 提示：進入「二周目 NG+」改走【${escHTML(s.otherRouteLabel)}】，即可逐一解鎖另一張雙王卡《${escHTML(s.otherKingName)}》！`}</div>
+            </div>`;
+          })()
+        : "";
       const footBtns = isStoryWin
         ? (G.storyIsBoss
             ? `<button class="btn-gold" id="btnStoryGoEnding">🏆 觀賞結局動畫與解鎖獎勵</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
@@ -7488,6 +7711,7 @@ function overlaysHTML() {
       html += `<div class="modal-backdrop"><div class="modal-box" style="text-align:center;">
         <h2 style="font-size:20px;">${G.winner===0?"🏆 凱旋勝利！":G.winner===1?"💀 戰場敗北":"⚖️ 旗鼓相當"}</h2>
         <div class="log-row">${G.players[0].name} ${Math.max(0,G.players[0].hp)}血 vs ${G.players[1].name} ${Math.max(0,G.players[1].hp)}血（第${G.players[0].turns}回合）</div>
+        ${rewardBox}
         ${syncMsg}
         <div class="modal-foot" style="justify-content:center;">${footBtns}</div>
       </div></div>`;
@@ -7683,7 +7907,13 @@ function bindOverlays() {
   const pa = document.getElementById("btnPlayAgain");
   if (pa) pa.addEventListener("click", () => { ui.modal = null; if (G.mode === "puzzle" && G.puzzleId) startPuzzle(G.puzzleId); else if (G.mode === "story") startStoryBattle(G.storyChapter || 1); else startStandardBattle(); });
 
-  document.querySelectorAll("[data-hpick]").forEach(el => el.addEventListener("click", () => { ui.heroId = el.dataset.hpick; ui.modal = null; savePrefs(); render(); }));
+  document.querySelectorAll("[data-hpick]").forEach(el => el.addEventListener("click", () => {
+    const hid = el.dataset.hpick;
+    if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
+    ui.heroId = hid; ui.modal = null; savePrefs(); render();
+  }));
+  const btnRewNg = document.getElementById("btnRewardStartNgPlus");
+  if (btnRewNg) btnRewNg.addEventListener("click", () => { ui.modal = null; resetStoryRun(true); });
   const inpDk = document.getElementById("inpDeckName");
   if (inpDk) inpDk.addEventListener("input", () => { cloud.draft.deckName = inpDk.value; if (ui.modal) ui.modal.draftName = inpDk.value; });
   const btnSaveNow = document.getElementById("btnSaveDeckNow");
@@ -7813,7 +8043,11 @@ function bindMenu() {
   document.querySelectorAll("[data-mtab]").forEach(el => el.addEventListener("click", () => { ui.menuTab = el.dataset.mtab; render(); }));
   const btnStory = document.getElementById("btnOpenStoryMode");
   if (btnStory) btnStory.addEventListener("click", openStoryGateOrMap);
-  document.querySelectorAll("[data-hero]").forEach(el => el.addEventListener("click", () => { ui.heroId = el.dataset.hero; savePrefs(); render(); }));
+  document.querySelectorAll("[data-hero]").forEach(el => el.addEventListener("click", () => {
+    const hid = el.dataset.hero;
+    if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
+    ui.heroId = hid; savePrefs(); render();
+  }));
   document.querySelectorAll("[data-diff]").forEach(el => el.addEventListener("click", () => { ui.difficulty = el.dataset.diff; savePrefs(); render(); }));
   document.querySelectorAll("[data-puzzle]").forEach(el => el.addEventListener("click", () => startPuzzle(el.dataset.puzzle)));
   const bg = document.getElementById("btnGoBuilder");
@@ -7852,9 +8086,10 @@ function bindBuilder() {
   document.querySelectorAll("[data-cinfo]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation(); const id = el.dataset.cinfo, d = CARD_DEFS[id], r = el.getBoundingClientRect();
     builderInspectId = id;
+    const lockNote = !isCardUnlocked(id) ? `${getCardLockReason(id)}\n` : "";
     ui.popover = {
-      title: `${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
-      body: d.desc,
+      title: `${!isCardUnlocked(id) ? "🔒 " : ""}${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
+      body: `${lockNote}${d.desc}`,
       cardId: id,
       img: readyAssetUrl(d.kind === "unit" ? ASSETS.units[id] : (ASSETS.spells[id] || "")),
       icon: d.kind === "spell" ? d.icon : "🏹",
@@ -7866,6 +8101,7 @@ function bindBuilder() {
   document.querySelectorAll("[data-add]").forEach(el => el.addEventListener("click", () => {
     const id = el.dataset.add, st = deckStats(ui.customDeck), isSp = !!SPELL_DEFS[id];
     builderInspectId = id;
+    if (!isCardUnlocked(id)) { showToast(getCardLockReason(id)); updateBuilderInspector(id); return; }
     const lim = CARD_DEFS[id].maxCopies || (isSp ? 3 : 4);
     if ((id === "white_king" && (st.counts.black_king||0) > 0) || (id === "black_king" && (st.counts.white_king||0) > 0)) { showToast("⚠️ 白王・自由曙光 與 黑王・絕對王座 互斥，不可同時放入同一副牌組！"); updateBuilderInspector(id); return; }
     if ((st.counts[id]||0) >= lim || st.total >= 20 || (isSp && st.spells >= 10)) { updateBuilderInspector(id); return; }

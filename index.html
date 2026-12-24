@@ -2693,6 +2693,25 @@ function beginTurn(pIdx) {
     }
   });
   drawCard(pIdx);
+  if (p.heroId === "traveler" && p.turns % 2 === 1 && !G.over) {
+    const healed = p.hp < p.maxHp ? 1 : 0;
+    if (healed) p.hp += 1;
+    const allies = getAllUnits(pIdx);
+    if (allies.length > 0) {
+      const target = allies[Math.floor(Math.random() * allies.length)].unit;
+      const g = Math.min(1, shieldCap(p) - target.shield);
+      if (g > 0) {
+        target.shield += g;
+        spawnFloat(`[data-uid="${target.uid}"]`, "+1盾", "#6ab7ff");
+      }
+      addLog(`✨ ${p.name}【雙痕庇佑】：${healed ? "主將回1血、" : ""}${UNIT_DEFS[target.type].name}+${g}盾！`, p.isAI ? "ai" : "skill");
+    } else if (p.deck.length > 0) {
+      drawCard(pIdx);
+      addLog(`✨ ${p.name}【雙痕庇佑】：${healed ? "主將回1血、" : ""}場上無兵，額外抽 1 張牌！`, p.isAI ? "ai" : "skill");
+    } else if (healed) {
+      addLog(`✨ ${p.name}【雙痕庇佑】：主將回 1 血！`, p.isAI ? "ai" : "skill");
+    }
+  }
   if (p.heroId === "eileen" && p.turns % 2 === 1 && !G.over) {
     p.hand.push("acolyte");
     addLog(`✨ ${p.name} 被動：獲得專屬「信徒」（1費1攻1血）加入手牌！`, p.isAI ? "ai" : "skill");
@@ -4121,9 +4140,9 @@ const STORY_HEROES = {
     name: "無名旅人",
     unit: null,
     maxHp: 8,
-    passive: "身負黑白雙色傷痕的灰民旅人（一周目無主將被動與技能）",
+    passive: "【雙痕庇佑】每2回合主將回1血，隨機1友軍+1盾（無兵則多抽1張牌）",
     skillName: "無主將技",
-    skillDesc: "一周目初心者路線不啟用主將技"
+    skillDesc: "無主將技（靠【雙痕庇佑】續航與補牌）"
   },
   boss_black_king: {
     id: "boss_black_king",

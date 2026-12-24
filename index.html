@@ -1431,6 +1431,52 @@
     display: flex; flex-direction: column; gap: 6px;
   }
   .prep-deck-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  /* Pre-Battle First/Second Turn Order Modal */
+  .to-banner {
+    text-align: center; font-family: var(--font-display); font-size: 16px; font-weight: 900;
+    padding: 8px 12px; border-radius: 10px; border: 2px solid #D4A24C;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  }
+  .to-banner.ally {
+    background: linear-gradient(180deg, #1F456E, #122944); color: #FFE8A3;
+  }
+  .to-banner.enemy {
+    background: linear-gradient(180deg, #7A1E1B, #46100E); color: #FFE8A3;
+  }
+  .to-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
+  }
+  .to-card {
+    border-radius: 11px; padding: 10px; display: flex; flex-direction: column; align-items: center;
+    gap: 5px; text-align: center; border: 2px solid #96723C;
+    background: linear-gradient(180deg, #FFFBF0, #EEDDB8);
+  }
+  .to-card.first {
+    border-color: #C9922B; box-shadow: 0 0 0 2px rgba(242, 201, 107, 0.55), 0 4px 12px rgba(34, 20, 6, 0.22);
+  }
+  .to-card.second { border-color: #6B7B94; background: linear-gradient(180deg, #F6F4EE, #E3DFD3); }
+  .to-order-tag {
+    font-size: 11.5px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+    border: 1.5px solid #B58735; background: #2D1B0D; color: #F9E19C;
+  }
+  .to-card.second .to-order-tag { background: #2B3447; border-color: #8EA1BD; color: #E2ECFF; }
+  .to-av {
+    width: 60px; height: 60px; border-radius: 50%; overflow: hidden;
+    border: 2.5px solid #B58735; background: #24170E; flex-shrink: 0;
+  }
+  .to-av img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .to-av .he-sub { display: none; }
+  .to-who { font-size: 13px; font-weight: 900; color: #24160A; }
+  .to-side-pill {
+    display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; margin-right: 3px;
+  }
+  .to-side-pill.ally { background: #DCEBFA; color: #163E68; border: 1px solid #3C72AA; }
+  .to-side-pill.enemy { background: #FBE2DF; color: #7C1914; border: 1px solid #B03A33; }
+  .to-rule {
+    font-size: 11px; font-weight: 800; color: #4A331C; line-height: 1.35;
+    background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(150, 114, 60, 0.45);
+    border-radius: 7px; padding: 4px 7px; width: 100%;
+  }
 
   /* New v0.7 Cut-In Themes */
   .cutin-theme-sera {
@@ -1678,6 +1724,12 @@
     .prep-hero-av { width: 38px; height: 38px; }
     .prep-hero-name { font-size: 9.5px; }
     .prep-detail-strip { font-size: 10.5px; padding: 5px 7px; }
+    .to-banner { font-size: 14px; padding: 7px 9px; }
+    .to-grid { grid-template-columns: 1fr; gap: 6px; }
+    .to-card { flex-direction: row; text-align: left; padding: 7px 9px; gap: 8px; }
+    .to-av { width: 46px; height: 46px; }
+    .to-rule { font-size: 10px; padding: 3px 6px; }
+    #btnSupply { padding: 4px 5px; font-size: 10px; }
   }
   @media (max-width: 520px) {
     .menu-title-en { display: none; }
@@ -2602,6 +2654,16 @@ function drawCard(pIdx) {
   const c = p.deck.pop(); p.hand.push(c); return c;
 }
 
+function buildTurnOrderModal(gameObj, nextStep = "mulligan") {
+  const firstIdx = gameObj && gameObj.first === 1 ? 1 : 0;
+  return {
+    type: "turnOrder",
+    firstIdx,
+    secondIdx: 1 - firstIdx,
+    nextStep
+  };
+}
+
 function startStandardBattle() {
   if (!isHeroUnlocked(ui.heroId)) {
     ui.heroId = "leo"; savePrefs();
@@ -2637,8 +2699,8 @@ function startStandardBattle() {
   addLog(`對戰開始！${first === 0 ? "你先手（4張，第1回合照抽牌）" : "AI先手（你後手5張＋2臨時點）"}${hardDeckNote}。`, "sys");
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
-  ui.modal = { type: "mulligan" };
-  render();
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, "mulligan");
+  if (!window.__SIM_MODE__) render();
 }
 
 function startPuzzle(puzzleId) {
@@ -2670,7 +2732,8 @@ function startPuzzle(puzzleId) {
     const bm = createUnit("black", 1, 2, false); bm.casting = true; bm.castDueTurn = 6; ai.board.back[1] = bm;
     addLog("🧩 殘局目標：打斷火雨詠唱並清場反攻！提示：白魔法士可打斷，再派鐵錘＋衝鋒＋祝福。", "sys");
   }
-  render();
+  ui.modal = window.__SIM_MODE__ ? null : buildTurnOrderModal(G, "puzzle");
+  if (!window.__SIM_MODE__) render();
 }
 
 function beginTurn(pIdx) {
@@ -2764,7 +2827,7 @@ function beginTurn(pIdx) {
   ui.selection = null;
   if (pIdx === 0) startTurnTimer(); else stopTurnTimer();
   if (pIdx === 0 && G.mode === "story" && !window.__SIM_MODE__) {
-    if (G.storyIsBoss && p.turns === 1 && ui.backpackItems.length > 0) maybeTriggerTutorial(8);
+    if (p.turns === 1 && ui.backpackItems.length > 0) maybeTriggerTutorial(8);
     else if (p.turns === 1) maybeTriggerTutorial(1);
     else if (G.phase === "advance") maybeTriggerTutorial(5);
     else if (p.turns === 2) maybeTriggerTutorial(3);
@@ -4023,6 +4086,37 @@ function runSelfTests() {
   storySave = prevSS4; ui.difficulty = prevDiff4; ui.screen = prevScr4; ui.modal = prevMod4; ui.backpackItems = prevBp4;
   ok("60. 故事逐章解鎖我方主將池(Ch1旅人→Ch6六將/NG+含塞拉)與自組故事牌組出戰正確", ngPoolsOk && ngpNoSera && ngpWithSera && ch2CustomOk && ch3CustomOk && ch1ForcedOk);
 
+  // Test 61: Story Backpack items usable in Ch2-Ch5 (and Ch6 Boss) once per battle without depleting storySave.backpackItemIds
+  const prevSS5 = storySave, prevDiff5 = ui.difficulty, prevScr5 = ui.screen, prevMod5 = ui.modal, prevBp5 = ui.backpackItems.slice();
+  storySave = defaultStorySave(); storySave.ngPlus = false; storySave.backpackItemIds = ["bp_seed"];
+  startStoryBattle(2, { heroId: "leo", deck: STANDARD_DECK });
+  const ch2LoadedBp = ui.backpackItems.length === 1 && ui.backpackItems[0].id === "bp_seed";
+  const allyCh2 = createUnit("sword", 0, 1, false); G.players[0].board.front[0] = allyCh2;
+  playSpellEffect(0, "bp_seed", { uid: allyCh2.uid });
+  ui.backpackItems.splice(0, 1);
+  const usedOnceInCh2 = ui.backpackItems.length === 0 && allyCh2.hp === 4 && allyCh2.permAtk === 1 && storySave.backpackItemIds.includes("bp_seed");
+  startStoryBattle(3, { heroId: "brown", deck: STANDARD_DECK });
+  const ch3PersistedBp = ui.backpackItems.length === 1 && ui.backpackItems[0].id === "bp_seed";
+  ok("61. 故事第2章起即可使用已收集背包道具(每戰限1次且保留至後續章節與BOSS)", ch2LoadedBp && usedOnceInCh2 && ch3PersistedBp);
+
+  // Test 62: Pre-battle Turn Order announcement modal reflects G.first===0 vs G.first===1 accurately before Mulligan/Puzzle
+  const prevG62 = G;
+  mk("leo", "brown");
+  const toP0 = buildTurnOrderModal({ first: 0 }, "mulligan");
+  const toP1 = buildTurnOrderModal({ first: 1 }, "mulligan");
+  const toPuz = buildTurnOrderModal({ first: 0 }, "puzzle");
+  ui.modal = toP0; const htmlToP0 = overlaysHTML();
+  ui.modal = toP1; const htmlToP1 = overlaysHTML();
+  ui.modal = toPuz; const htmlToPuz = overlaysHTML();
+  const toOk = toP0.type === "turnOrder" && toP0.firstIdx === 0 && toP0.secondIdx === 1 && toP0.nextStep === "mulligan"
+    && htmlToP0.includes("本場由【我方】先手！") && htmlToP0.includes("確認，進入起手換牌")
+    && toP1.type === "turnOrder" && toP1.firstIdx === 1 && toP1.secondIdx === 0 && toP1.nextStep === "mulligan"
+    && htmlToP1.includes("本場由【敵方】先手，我方為後手！")
+    && toPuz.type === "turnOrder" && toPuz.firstIdx === 0 && toPuz.nextStep === "puzzle"
+    && htmlToPuz.includes("確認，開始對決");
+  G = prevG62; storySave = prevSS5; ui.difficulty = prevDiff5; ui.screen = prevScr5; ui.modal = prevMod5; ui.backpackItems = prevBp5;
+  ok("62. 戰前先後手判定彈窗狀態與渲染精確對應我方／敵方先手並銜接換牌或殘局", toOk);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -4197,7 +4291,7 @@ const STORY_TUTORIAL_STEPS = {
   5: { title: "5/8 ⬆️ 免費補位階段", body: "回合開始若前排有空位且後排有單位，會先進入「補位階段」：你可以免費把後排單位移向前排，或直接按右下金色「跳過補位」進入主行動階段。" },
   6: { title: "6/8 ✨ 魔法卡施放", body: "紫色邊框的是「魔法卡」，不佔場上格子！點選魔法卡後，只需點選高亮目標（或即時生效），就能打出傷害、回血、加盾或逆轉戰局。" },
   7: { title: "7/8 🔄 結束回合與敗北條件", body: "未花完的行動點最多保留 1 點到下回合；回合結束時手牌上限為 7 張。注意：只有「手牌與牌庫皆空」時結束回合才會判負！" },
-  8: { title: "8/8 🎒 最終章戰術背包", body: "點左上角「🎒」開啟戰術背包！你在前五章抉擇所獲得的盟友針對道具全為「0 費」、每件限用 1 次，善用它們破解雙王 BOSS 的三階段機制吧！" }
+  8: { title: "8/8 🎒 戰術背包（0 費盟友道具）", body: "點左上角「🎒」開啟戰術背包！你在前章抉擇中獲得的盟友針對道具全為「0 費」，每場故事戰鬥中每件皆可免費使用 1 次（不消耗行動點，戰後仍保留至後續章節與最終 BOSS 戰）！" }
 };
 
 const LOST_MEMORY_LABELS = {
@@ -6715,23 +6809,21 @@ function startStoryBattle(chapterNum, opts = {}) {
   for (let i = 0; i < (first === 1 ? 4 : 5); i++) drawCard(1);
   G.players[1 - first].tempAp = 2;
 
-  // Story Backpack: Final Boss loads all collected Story Items (0 AP, 1 use each)
-  if (cfg.isBoss) {
-    ui.backpackItems = storySave.backpackItemIds
-      .map(id => ALL_STORY_ITEMS_MAP[id])
-      .filter(Boolean)
-      .map(it => Object.assign({}, it));
-  } else {
-    ui.backpackItems = [];
-  }
+  // Story Backpack: ALL Story battles load currently collected Story Items (0 AP, 1 use per battle; storySave.backpackItemIds stays intact!)
+  ui.backpackItems = (storySave.backpackItemIds || [])
+    .map(id => ALL_STORY_ITEMS_MAP[id])
+    .filter(Boolean)
+    .map(it => Object.assign({}, it));
 
   addLog(`📖 ${cfg.title}（${ng ? "二周目" : "一周目"}）開戰！對手：${p1.name}（${p1.maxHp}血）`, "sys");
   if (cfg.isBoss) {
     addLog(`👑 三階段 BOSS 戰啟動！階段一生效，背包已裝載 ${ui.backpackItems.length} 件盟友針對道具！`, "skill");
+  } else if (ui.backpackItems.length > 0) {
+    addLog(`🎒 戰術背包已裝載 ${ui.backpackItems.length} 件盟友針對道具（0 費・本場各限用 1 次）！`, "skill");
   }
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
-  ui.modal = { type: "mulligan" };
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, "mulligan");
   if (!window.__SIM_MODE__) render();
 }
 
@@ -7509,7 +7601,7 @@ function battleHTML() {
     <div class="b-topbar">
       <div style="display:flex;gap:4px;align-items:center;">
         <button class="icon-btn" id="btnSettings" title="設定">⚙️</button>
-        <button class="icon-btn" id="btnBackpack" title="戰術背包">🎒${ui.backpackItems.length?`<span class="unread-dot" style="background:#f2c95d;"></span>`:""}</button>
+        <button class="icon-btn" id="btnBackpack" title="戰術背包">🎒${ui.backpackItems.length?`<span style="margin-left:1px;font-family:var(--font-display);font-weight:900;color:#FFE48A;">${ui.backpackItems.length}</span><span class="unread-dot" style="background:#f2c95d;"></span>`:""}</button>
         <button class="icon-btn" id="btnWiki" title="戰場百科">📖</button>
         <button class="icon-btn" id="btnBattleCloud" title="戰績殿堂 / Google Sheet">🏆<span class="hide-sm">戰績</span></button>
         ${bgmQuickBtnHTML()}
@@ -7579,7 +7671,7 @@ function battleHTML() {
             <div style="display:flex;gap:4px;">
               ${p.disableSkill ? `<button class="btn-secondary" disabled title="一周目無名旅人無主將技能">🧭旅人</button>` : `<button class="btn-gold" id="btnSkill" ${!(myTurn&&G.phase==="main"&&skillAvailable(0))?"disabled":""}>👑${getHeroDef(p.heroId).skillName}${p.skillUsed?"(完)":p.turns<5?`(${5-p.turns}回)`:`(${skillCost(p)}費)`}</button>`}
               <button class="btn-secondary" id="btnTempAp" ${!(myTurn&&G.phase==="main"&&p.tempAp>0)?"disabled":""}>✦×${p.tempAp}</button>
-              <button class="btn-secondary" id="btnSupply" ${!(myTurn&&G.phase==="main"&&!p.supplyUsed&&p.ap>=2)?"disabled":""}>補給</button>
+              <button class="btn-secondary" id="btnSupply" ${!(myTurn&&G.phase==="main"&&!p.supplyUsed&&p.ap>=2)?"disabled":""} title="消耗 2 行動點抽 1 張牌（每回合限一次）"><span class="hide-sm">🃏</span>抽牌(2費)</button>
               ${p.heroId==="brown"?`<button class="btn-secondary" id="btnBrownStorm" ${!(myTurn&&G.phase==="main"&&!p.brownStormUsed&&p.hp>2)?"disabled":""} title="自損2血獲得1張戰錘風暴（每回合限一次）">🌪️−2血</button>`:""}
             </div>
             <div style="display:flex;gap:4px;">
@@ -7655,7 +7747,7 @@ function overlaysHTML() {
     } else if (m.type === "backpack") {
       const tab = m.tab || "items";
       const body = tab === "items" ? (ui.backpackItems.length
-        ? `<div class="log-row sys">${G.mode==="story" ? "🎒 故事模式最終章戰術背包（0 費・每件限用 1 次，留存道具勝利時每件另加 +10 分）" : "🎁 試玩福利模式（僅供體驗背包連動；正式競技版移除，可在「⚙️設定」關閉）"}</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><div class="choice-card-row">${cardMiniThumbHTML(it.spellId)}<strong>${it.name}</strong></div><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
+        ? `<div class="log-row sys">${G.mode==="story" ? "🎒 故事模式戰術背包（0 費・本場每件限用 1 次，戰後保留至後續章節；最終 BOSS 戰留存勝利每件另加 +10 分）" : "🎁 試玩福利模式（僅供體驗背包連動；正式競技版移除，可在「⚙️設定」關閉）"}</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><div class="choice-card-row">${cardMiniThumbHTML(it.spellId)}<strong>${it.name}</strong></div><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
         : `<div class="log-row">消耗品背包目前為空（故事／遠征模式將掉落戰術道具）。</div>`)
         : `<div class="log-row"><strong>👑 主將被動：</strong>${getHeroDef(G.players[0].heroId).passive}</div>
            <div class="log-row"><strong>⚖️ 開局規則：</strong>${G.first===0?"先手：第1回合照常抽牌":"後手：開局獲2枚臨時行動點（平衡49.5/50.5）"}</div>`;
@@ -7708,7 +7800,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（63項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（65項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -7796,6 +7888,43 @@ function overlaysHTML() {
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>👑 選擇主將</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">${rows}</div>
+      </div></div>`;
+    } else if (m.type === "turnOrder") {
+      const fIdx = m.firstIdx === 1 ? 1 : 0;
+      const sIdx = 1 - fIdx;
+      const pF = G.players[fIdx], pS = G.players[sIdx];
+      const isPuz = m.nextStep === "puzzle";
+      const bannerCls = fIdx === 0 ? "ally" : "enemy";
+      const bannerTxt = fIdx === 0 ? "⚔️ 本場由【我方】先手！" : "🛡️ 本場由【敵方】先手，我方為後手！";
+      const fRule = isPuz ? "殘局限定・我方先攻斬殺" : "起手 4 張牌・第 1 回合正常抽牌先攻";
+      const sRule = isPuz ? "殘局防守方" : "起手 5 張牌 ＋ 2 枚臨時行動點";
+      const ctaTxt = isPuz ? "⚔️ 確認，開始對決" : "⚔️ 確認，進入起手換牌";
+      html += `<div class="modal-backdrop"><div class="modal-box">
+        <div class="modal-head"><h2>🪙 先後手判定</h2></div>
+        <div class="modal-body">
+          <div class="to-banner ${bannerCls}">${bannerTxt}</div>
+          <div class="to-grid">
+            <div class="to-card first">
+              <div class="to-av">${heroPortraitHTML(pF.heroId, pF.name)}</div>
+              <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;align-items:inherit;">
+                <span class="to-order-tag">🥇 先手（首攻）</span>
+                <div class="to-who"><span class="to-side-pill ${fIdx===0?"ally":"enemy"}">${fIdx===0?"我方":"敵方"}</span>${escHTML(pF.name)}</div>
+                <div class="to-rule">${fRule}</div>
+              </div>
+            </div>
+            <div class="to-card second">
+              <div class="to-av">${heroPortraitHTML(pS.heroId, pS.name)}</div>
+              <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;align-items:inherit;">
+                <span class="to-order-tag">🥈 後手（後攻）</span>
+                <div class="to-who"><span class="to-side-pill ${sIdx===0?"ally":"enemy"}">${sIdx===0?"我方":"敵方"}</span>${escHTML(pS.name)}</div>
+                <div class="to-rule">${sRule}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot" style="justify-content:center;">
+          <button class="btn-primary" id="btnTurnOrderConfirm">${ctaTxt}</button>
+        </div>
       </div></div>`;
     } else if (m.type === "mulligan") {
       const p = G.players[0];
@@ -8272,6 +8401,12 @@ function bindOverlays() {
   document.querySelectorAll("[data-mull]").forEach(el => el.addEventListener("click", () => {
     const i = Number(el.dataset.mull); if (ui.mulliganSel.has(i)) ui.mulliganSel.delete(i); else if (ui.mulliganSel.size < 2) ui.mulliganSel.add(i); render();
   }));
+  const toOkBtn = document.getElementById("btnTurnOrderConfirm");
+  if (toOkBtn) toOkBtn.addEventListener("click", () => {
+    const next = ui.modal && ui.modal.nextStep;
+    if (next === "mulligan") { ui.modal = { type: "mulligan" }; render(); }
+    else { ui.modal = null; render(); }
+  });
   const md = document.getElementById("btnMullDone");
   if (md) md.addEventListener("click", () => {
     const p = G.players[0], idxs = Array.from(ui.mulliganSel).sort((a,b)=>b-a), ret = [];

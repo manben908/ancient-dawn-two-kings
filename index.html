@@ -1782,7 +1782,7 @@ const ASSETS = {
     battle: "./assets/bgm_battle.mp3"
   },
   heroes: {
-    leo: "./assets/hero_leo.jpg",
+    leo: "./assets/hero_leo.jpg?v=2",
     glen: "./assets/hero_glen.jpg",
     brown: "./assets/hero_brown.jpg",
     eileen: "./assets/hero_eileen.jpg",
@@ -4389,6 +4389,8 @@ const READY_ASSETS = new Set([
   "./assets/hero_brown.jpg",
   "./assets/hero_eileen.jpg",
   "./assets/hero_vera.jpg",
+  "./assets/hero_sera.jpg",
+  "./assets/hero_traveler.jpg",
   "./assets/king_black.jpg",
   "./assets/unit_sword.jpg",
   "./assets/unit_shield.jpg",
@@ -4396,6 +4398,7 @@ const READY_ASSETS = new Set([
   "./assets/unit_hammer.jpg",
   "./assets/unit_black.jpg",
   "./assets/unit_acolyte.jpg",
+  "./assets/unit_ash_archer.jpg",
   "./assets/spell_bless.jpg",
   "./assets/spell_charge.jpg",
   "./assets/spell_charm.jpg",
@@ -4425,7 +4428,8 @@ const READY_ASSETS = new Set([
 ]);
 
 function readyAssetUrl(path) {
-  return (path && READY_ASSETS.has(path)) ? path : "";
+  const clean = String(path || "").split("?")[0];
+  return (clean && READY_ASSETS.has(clean)) ? path : "";
 }
 
 const HERALDIC_FALLBACK_STYLES = {

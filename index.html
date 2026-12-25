@@ -2815,7 +2815,7 @@ function beginTurn(pIdx) {
     }
   });
   drawCard(pIdx);
-  if (p.heroId === "traveler" && p.turns % 2 === 1 && !G.over) {
+  if (p.heroId === "traveler" && p.turns % 2 === 0 && !G.over) {
     const healed = p.hp < p.maxHp ? 1 : 0;
     if (healed) p.hp += 1;
     const allies = getAllUnits(pIdx);
@@ -4413,13 +4413,15 @@ function runSelfTests() {
   const continuesWithHand78 = !G.over;
   ok("78. 牌庫空但手牌仍有牌可繼續戰鬥；按抽牌不扣費不疲勞不判輸", noCostNoFatigue78 && continuesWithHand78);
 
-  // Test 73: Traveler passive 【雙痕庇佑】 triggers bespoke Cut-In VFX (and stays suppressed under __SIM_MODE__)
+  // Test 73: Traveler passive 【雙痕庇佑】 triggers on even turns (2, 4, 6...) with bespoke Cut-In VFX (suppressed under __SIM_MODE__)
   mk("leo", "glen");
   G.players[0] = createPlayer("traveler", STANDARD_DECK.slice(), false, "無名旅人 阿文");
   G.players[0].turns = 0; G.players[0].hand = [];
   CUTIN_QUEUE.length = 0; cutinActive = false;
-  beginTurn(0); // T1 under __SIM_MODE__ -> triggers 【雙痕庇佑】 log, Cut-In must stay suppressed
-  const simSuppressedOk = CUTIN_QUEUE.length === 0 && !cutinActive && G.log.some(e => String(e.text).includes("【雙痕庇佑】："));
+  beginTurn(0); // T1 -> must NOT trigger 【雙痕庇佑】
+  const t1NoTriggerOk = !G.log.some(e => String(e.text).includes("【雙痕庇佑】："));
+  beginTurn(0); // T2 under __SIM_MODE__ -> triggers 【雙痕庇佑】 log, Cut-In must stay suppressed
+  const simSuppressedOk = t1NoTriggerOk && CUTIN_QUEUE.length === 0 && !cutinActive && G.log.some(e => String(e.text).includes("【雙痕庇佑】："));
   // Now probe detectLogCutIns + showNextCutIn outside __SIM_MODE__ on this log
   window.__SIM_MODE__ = false;
   seenLogIndex.delete(G);

@@ -989,11 +989,12 @@
   .float-num {
     position: fixed; font-family: var(--font-display); font-weight: 900; font-size: 19px;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
-    animation: floatUp 0.85s ease-out forwards; pointer-events: none; white-space: nowrap;
+    animation: floatUp 1.15s ease-out forwards; pointer-events: none; white-space: nowrap;
   }
   @keyframes floatUp {
     0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -40px) scale(1.2); }
+    55% { opacity: 1; transform: translate(-50%, -26px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(1.2); }
   }
   @keyframes pulseGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
   @keyframes pulseGlowGreen { 0%, 100% { box-shadow: 0 0 0 2px rgba(56, 193, 99, 0.75); } 50% { box-shadow: 0 0 0 4px rgba(56, 193, 99, 1); } }
@@ -1869,7 +1870,7 @@ const HEROES = {
   brown: { id: "brown", name: "戰錘領主 布朗", unit: "hammer", maxHp: 10, passive: "鐵錘雙濺各2傷；每回合可自損2血換1張「戰錘風暴」", skillName: "大地震擊", skillDesc: "3費｜第5回合起｜敵方前線全體穿透護盾受固定3血傷（未死保留原盾）" },
   eileen: { id: "eileen", name: "聖光修女 艾琳", unit: "white", maxHp: 7, passive: "每2回合獲1張「信徒」；白魔回復+1盾且受到魔法傷害−2", skillName: "神聖復活", skillDesc: "2費｜第5回合起｜棄牌堆1友軍滿血帶盾回後線" },
   vera: { id: "vera", name: "暗夜魔女 薇拉", unit: "black", maxHp: 6, passive: "黑魔詛咒2傷封位；魔法×2；3張魔法獲「蠱惑人心」", skillName: "隕石天降", skillDesc: "3費｜第5回合起｜敵方所有兵種受2傷" },
-  sera: { id: "sera", name: "灰燼首領 塞拉", unit: "ash_archer", maxHp: 8, passive: "後排未攻【隱密】(破隱攻穿盾無視格擋)；每2回合獲「無名之刃」；☠️2死獲「亡者之骸」；灰燼箭手+1血", skillName: "灰燼奪王", skillDesc: "3費｜第5回合起｜奪1敵兵全盾轉友軍並傷2血（無盾3血）" }
+  sera: { id: "sera", name: "灰燼首領 塞拉", unit: "ash_archer", maxHp: 8, passive: "後排未攻【隱密】(破隱攻穿盾無視格擋)；每2回合獲「無名之刃」；☠️2死獲「亡者之骸」；灰燼箭手+1血且直破全盾扣全傷", skillName: "灰燼奪王", skillDesc: "3費｜第5回合起｜奪1敵兵全盾轉友軍並傷2血（無盾3血）" }
 };
 
 const UNIT_DEFS = {
@@ -1880,7 +1881,7 @@ const UNIT_DEFS = {
   black: { id: "black", kind: "unit", name: "黑魔導士", cost: 3, atk: 2, hp: 4, shield: 0, ranged: true, active: "black", pts: "11/11", desc: "遠程｜詛咒1傷−1攻／詠唱火雨全體受(自身攻擊力−1)傷" },
   acolyte: { id: "acolyte", kind: "unit", name: "信徒", cost: 1, atk: 1, hp: 1, shield: 0, melee: true, token: true, desc: "艾琳專屬｜每 2 回合自動獲得 1 張（1費1攻1血）" },
   undead_remains: { id: "undead_remains", kind: "unit", name: "亡者之骸", cost: 0, atk: 0, hp: 1, shield: 0, melee: true, token: true, desc: "塞拉專屬｜0費0攻1血｜每累計2名兵種死亡獲得（每回合最多1張，自身死亡不計入死亡數）" },
-  ash_archer: { id: "ash_archer", kind: "unit", name: "灰燼箭手", cost: 2, atk: 4, hp: 2, shield: 0, melee: false, ranged: true, stealth: true, pierce: true, maxCopies: 2, pts: "6/7", desc: "限放2張｜自帶隱密(攻即破)｜平攻(4攻)或貫穿(前2後2先打盾・無視格擋)｜塞拉+1血(4/3/0)" },
+  ash_archer: { id: "ash_archer", kind: "unit", name: "灰燼箭手", cost: 2, atk: 4, hp: 2, shield: 0, melee: false, ranged: true, stealth: true, pierce: true, maxCopies: 2, pts: "6/7", desc: "限放2張｜自帶隱密｜攻擊破盾後溢傷扣血｜貫穿(前2後2・無視格擋)｜塞拉+1血且直接清全盾並全額扣傷" },
   sera_boss: { id: "sera_boss", kind: "unit", name: "塞拉（奪核）", cost: 4, atk: 4, hp: 5, shield: 1, melee: false, ranged: true, stealth: true, token: true, desc: "最終章 BOSS 階段三｜在場時 BOSS 免疫主將傷害；唯一單位或攻擊後破隱" }
 };
 
@@ -1899,7 +1900,7 @@ const SPELL_DEFS = {
   roar: { id: "roar", kind: "spell", icon: "🦁", name: "野性的吼叫", cost: 1, desc: "在場所有劍士（包括敵方）永久 +1 攻擊力" },
   hero_sword: { id: "hero_sword", kind: "spell", icon: "🗡️", name: "勇者之劍", cost: 2, token: true, desc: "雷歐專屬｜必殺任一兵種，並令我方劍士各回 1 血且永久 +1 攻" },
   hammer_storm: { id: "hammer_storm", kind: "spell", icon: "🌪️", name: "戰錘風暴", cost: 1, token: true, desc: "布朗專屬｜敵方前排全體受 2 點固定傷害（不傷友軍）" },
-  charm: { id: "charm", kind: "spell", icon: "🌀", name: "蠱惑人心", cost: 3, token: true, desc: "薇拉專屬｜自損主將 1 血，奪取敵方任一兵種至我方陣營（保留所有加成）" },
+  charm: { id: "charm", kind: "spell", icon: "🌀", name: "蠱惑人心", cost: 3, token: true, desc: "薇拉專屬｜自損主將 1 血，奪取敵方任一兵種至我方陣營（保留所有加成）（不可指定亡者之骸）" },
   iron_wall: { id: "iron_wall", kind: "spell", icon: "🧱", name: "銅牆鐵壁", cost: 0, token: true, desc: "葛蘭專屬｜1 個友軍 +1 護盾（上限4）" },
   shield_to_atk: { id: "shield_to_atk", kind: "spell", icon: "⚡", name: "轉守為攻", cost: 2, desc: "我方所有單位將護盾值永久轉為攻擊力加成，護盾歸 0" },
   judgment_bell: { id: "judgment_bell", kind: "spell", icon: "🔔", name: "審判之鐘", cost: 3, maxCopies: 1, desc: "限放1張｜敵我全場單位受等於「敵方人數」的固定傷害" },
@@ -2451,7 +2452,7 @@ function spawnFloat(sel, text, color = "#fff") {
   n.className = "float-num"; n.textContent = text;
   n.style.left = (r.left + r.width / 2) + "px"; n.style.top = (r.top + r.height / 2) + "px"; n.style.color = color;
   document.getElementById("vfxLayer").appendChild(n);
-  setTimeout(() => n.remove(), 860);
+  setTimeout(() => n.remove(), 1160);
 }
 function shakeEl(sel) {
   if (window.__SIM_MODE__) return;
@@ -2526,6 +2527,13 @@ function previewDamage(unit, rawDmg, opts = {}) {
     const isOppTurn = opts.forceOpponentTurn !== undefined ? opts.forceOpponentTurn : (unit.ownerIdx !== G.current);
     if (!opts.ignoreParry && unit.parryReady && dmg > 0 && isOppTurn) { dmg = Math.max(0, dmg - 1); parryUsed = true; }
     if (owner.wallActive && dmg > 0) { dmg = Math.max(0, dmg - 1); wallReduced = true; }
+  }
+  if (opts.shatterFull) {
+    return { raw: rawDmg, finalDmg: dmg, shieldLoss: unit.shield, breakShield: unit.shield > 0, hpLoss: Math.min(unit.hp, dmg), kill: (unit.hp - dmg) <= 0, parryUsed, wallReduced, magicReduced };
+  }
+  if (opts.overflowShield) {
+    const shBefore = unit.shield, shLoss = Math.min(shBefore, dmg), rem = Math.max(0, dmg - shBefore);
+    return { raw: rawDmg, finalDmg: dmg, shieldLoss: shLoss, breakShield: shBefore > 0 && shLoss === shBefore, hpLoss: Math.min(unit.hp, rem), kill: (unit.hp - rem) <= 0, parryUsed, wallReduced, magicReduced };
   }
   if (opts.pierceShield) {
     return { raw: rawDmg, finalDmg: dmg, shieldLoss: 0, breakShield: false, hpLoss: Math.min(unit.hp, dmg), kill: (unit.hp - dmg) <= 0, parryUsed, wallReduced, magicReduced };
@@ -2658,7 +2666,7 @@ function spellPlayable(cardId, pIdx) {
     case "hammer_storm": return getFrontUnits(oppIdx).length > 0;
     case "charm": {
       const hasSpace = G.players[pIdx].board.front.some(s => !s) || G.players[pIdx].board.back.some(s => !s);
-      return p.hp > 1 && hasSpace && visEn.length > 0;
+      return p.hp > 1 && hasSpace && visEn.filter(x => x.unit.type !== "undead_remains").length > 0;
     }
     case "nameless_blade": return al.length > 0 || visEn.length > 0;
     case "white_king": return true;
@@ -2920,6 +2928,10 @@ function triggerBrownStormSacrifice(pIdx) {
 function useSupply(pIdx) {
   const p = G.players[pIdx];
   if (G.over || G.current !== pIdx || G.phase !== "main" || p.supplyUsed || p.ap < 2) return false;
+  if (p.deck.length === 0) {
+    if (!p.isAI) showToast("牌庫已空，無法抽牌！");
+    return false;
+  }
   p.ap -= 2; p.supplyUsed = true; const c = drawCard(pIdx);
   addLog(`${p.name} 軍需補給抽1張牌。`, p.isAI ? "ai" : ""); playSfx("card"); checkGameOver(); return !!c;
 }
@@ -2953,7 +2965,10 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   else {
     const adj = UNIT_DEFS[att.type].splash ? getSplashCandidates(tUid, oppIdx) : [];
     playSfx("slash");
-    const pv = applyDamageToUnit(tUnit, calc.raw, label, wasSeraStealthAtk ? { pierceShield: true, ignoreParry: true } : {});
+    const atkOpts = att.type === "ash_archer"
+      ? (p.heroId === "sera" ? { shatterFull: true, ...(wasSeraStealthAtk ? { ignoreParry: true } : {}) } : { overflowShield: true })
+      : (wasSeraStealthAtk ? { pierceShield: true, ignoreParry: true } : {});
+    const pv = applyDamageToUnit(tUnit, calc.raw, label, atkOpts);
     if (pv.parryUsed) playSfx("block");
     if (UNIT_DEFS[att.type].splash) {
       if (p.heroId === "brown") adj.forEach(s => applyDamageToUnit(s, 2, "橫掃濺射（布朗被動雙濺）"));
@@ -2982,8 +2997,9 @@ function executeAshPierce(pIdx, attUid, col) {
   const primaryTgt = fU || bU;
   showAttackProcess(attSel, `[data-uid="${primaryTgt.uid}"]`, `🏹 灰燼箭手 貫穿第${col + 1}列（前2後2）`, !!p.isAI);
   playSfx("slash");
-  if (fU) applyDamageToUnit(fU, 2, "灰燼貫穿(前排)", { ignoreParry: true });
-  if (bU) applyDamageToUnit(bU, 2, "灰燼貫穿(後排)", { ignoreParry: true });
+  const pierceOpts = p.heroId === "sera" ? { ignoreParry: true, shatterFull: true } : { ignoreParry: true, overflowShield: true };
+  if (fU) applyDamageToUnit(fU, 2, "灰燼貫穿(前排)", pierceOpts);
+  if (bU) applyDamageToUnit(bU, 2, "灰燼貫穿(後排)", pierceOpts);
   if (opp.trapSet && !G.over) {
     opp.trapSet = false; opp.discard.push("trap");
     const trapDmg = spellDmg(oppIdx, 2);
@@ -3116,7 +3132,7 @@ function playSpellEffect(pIdx, id, info = {}) {
   }
   else if (id === "charm") {
     const tp = findUnitPos(oppIdx, info.uid);
-    if (tp) {
+    if (tp && tp.unit.type !== "undead_remains") {
       const def = UNIT_DEFS[tp.unit.type];
       const prefRow = def.ranged ? (p.board.back.some(s => !s) ? "back" : "front") : (p.board.front.some(s => !s) ? "front" : "back");
       const col = p.board[prefRow].findIndex(s => !s);
@@ -3381,6 +3397,7 @@ function playSpell(pIdx, handIdx, info = {}) {
   if (id === "prayer" || id === "fireball" || id === "hero_sword" || id === "charm") {
     const et = info.uid && findUnitPos(1 - pIdx, info.uid);
     if (!et || et.unit.stealth) return false;
+    if (id === "charm" && et.unit.type === "undead_remains") return false;
   }
   if (id === "nameless_blade") {
     if (info.side === "enemy") {
@@ -3554,7 +3571,7 @@ function aiStep() {
           else if (unit.type === "acolyte" || (unit.hp <= 2 && unit.type !== "hammer")) cands.push({ type: "spell", idx, info: { uid: unit.uid, newType: "hammer" }, sc: 38 });
         });
       }
-      else if (id === "charm") visEn.forEach(({ unit }) => {
+      else if (id === "charm") visEn.filter(x => x.unit.type !== "undead_remains").forEach(({ unit }) => {
         cands.push({ type: "spell", idx, info: { uid: unit.uid }, sc: 74 + (unit.shield + unit.hp + (unit.permAtk || 0) * 2) * 5 + UNIT_DEFS[unit.type].cost * 6 });
       });
       else if (id === "last_stand") {
@@ -3628,19 +3645,20 @@ function aiStep() {
       visEn.forEach(({unit:t})=>{ const pv = previewDamage(t, cDmg); cands.push({type:"black",uid:unit.uid,mode:"curse",t:t.uid,sc:30+pv.finalDmg*8+(pv.kill?28:0)}); });
     }
     if (unit.type === "ash_archer") {
+      const pOpts = p.heroId === "sera" ? { ignoreParry: true, shatterFull: true } : { ignoreParry: true, overflowShield: true };
       for (let c = 0; c < 3; c++) {
         const fU = G.players[0].board.front[c], bU = G.players[0].board.back[c];
         if ((fU && !fU.stealth) || (bU && !bU.stealth)) {
           let pSc = 18;
-          if (fU) { const pv = previewDamage(fU, 2, { ignoreParry: true }); pSc += pv.finalDmg * 8 + (pv.kill ? 32 : 0); }
-          if (bU) { const pv = previewDamage(bU, 2, { ignoreParry: true }); pSc += pv.finalDmg * 8 + (pv.kill ? 30 : 0); }
+          if (fU) { const pv = previewDamage(fU, 2, pOpts); pSc += pv.finalDmg * 8 + pv.shieldLoss * 4 + (pv.kill ? 32 : 0); }
+          if (bU) { const pv = previewDamage(bU, 2, pOpts); pSc += pv.finalDmg * 8 + pv.shieldLoss * 4 + (pv.kill ? 30 : 0); }
           cands.push({ type: "pierce", uid: unit.uid, col: c, sc: pSc });
         }
       }
     }
     const vt = getValidAttackTargets(unit, 1);
     if (vt.general) { const c = attackRawDamage(unit, null, 1); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)}); }
-    vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), pv = previewDamage(t,c.raw, (unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+(pv.kill?34:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
+    vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), atkPvOpts = unit.type === "ash_archer" ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true }) : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}), pv = previewDamage(t,c.raw, atkPvOpts); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+pv.shieldLoss*3+(pv.kill?34:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
   });
   if (p.heroId === "brown" && !p.brownStormUsed && p.hp >= 5 && p.ap >= 1 && getFrontUnits(0).length >= 2) cands.push({ type: "brownStorm", sc: 42 });
   if (!p.supplyUsed && p.ap >= 2 && p.hand.length <= 4 && p.deck.length > 0) cands.push({type:"supply",sc:p.hand.length<=1?90:(p.hand.length<=2?42:16)});
@@ -4231,9 +4249,9 @@ function runSelfTests() {
   G.players[0].board.back[1] = sArch63;
   const eSwParry63 = createUnit("sword", 1); eSwParry63.shield = 2; eSwParry63.parryReady = true; // 4 HP, 2 Shield, parryReady
   G.players[1].board.front[0] = eSwParry63;
-  executeAttack(0, sArch63.uid, "unit", eSwParry63.uid); // 4 raw dmg -> pierces 2 shield AND ignores parry -> 4HP Sword dies, shield stays 2, stealth->false!
-  const seraPierceOk = eSwParry63.hp === 0 && !findUnitPos(1, eSwParry63.uid) && eSwParry63.shield === 2 && sArch63.stealth === false;
-  ok("63. 塞拉破隱普攻(灰燼箭手4攻)穿盾無視格擋並破隱，且每2回合(T1/T3)獲無名之刃", seraOddGrant && seraPierceOk);
+  executeAttack(0, sArch63.uid, "unit", eSwParry63.uid); // 4 raw dmg -> shatterFull clears 2 shield + deals full 4 dmg ignoring parry -> 4HP Sword dies, shield->0, stealth->false!
+  const seraPierceOk = eSwParry63.hp === 0 && !findUnitPos(1, eSwParry63.uid) && eSwParry63.shield === 0 && sArch63.stealth === false;
+  ok("63. 塞拉破隱普攻(灰燼箭手4攻)直破全盾扣全傷無視格擋並破隱，且每2回合(T1/T3)獲無名之刃", seraOddGrant && seraPierceOk);
 
   // Test 64: shadow_smoke grants stealth to front-row unit + heals 1 HP (respecting isHealBlocked)
   mk("leo", "vera"); G.players[0].ap = 5; G.players[0].hand = ["shadow_smoke", "shadow_smoke"];
@@ -4351,14 +4369,49 @@ function runSelfTests() {
   const cursedZeroRainOk = gTgt71.hp === 4;
   ok("71. 黑魔導士4血且火雨傷害=max(0,攻−1)：4攻隱密穿盾3傷、1攻詛咒0傷", blackHp4Ok && buffedStealthRainOk && cursedZeroRainOk);
 
-  // Test 72: Ash Archer Pierce deals 2 front + 2 back ignoring Sword parry, hitting shield first, and breaking stealth
+  // Test 72: Ash Archer Pierce & Normal Attack — Sera shatterFull (clears all shields + full dmg) vs non-Sera overflowShield (breaks shield + spills remainder)
   mk("sera", "glen");
   const aa72 = createUnit("ash_archer", 0); aa72.canAct = true; G.players[0].board.back[0] = aa72;
-  const fSh72 = createUnit("shield", 1); fSh72.shield = 1; // 5 HP, 1 Shield -> 2 dmg breaks 1 shield (no spill -> 5 HP, 0 Shield)
+  const fSh72 = createUnit("shield", 1); fSh72.shield = 3; // 5 HP, 3 Shield -> Sera pierce (shatterFull) clears all 3 shields + deals full 2 HP dmg -> 0 shield, 3 HP!
   const bSw72 = createUnit("sword", 1); bSw72.parryReady = true; // 4 HP, parryReady -> 2 dmg ignores parry -> 2 HP!
   G.players[1].board.front[0] = fSh72; G.players[1].board.back[0] = bSw72;
   executeAshPierce(0, aa72.uid, 0);
-  ok("72. 灰燼箭手貫穿前2後2：前排先打護盾、後排無視劍士格擋扣2血並破隱", fSh72.shield === 0 && fSh72.hp === 5 && bSw72.hp === 2 && aa72.stealth === false);
+  const seraShatterOk = fSh72.shield === 0 && fSh72.hp === 3 && bSw72.hp === 2 && aa72.stealth === false;
+  mk("leo", "glen");
+  const aa72b = createUnit("ash_archer", 0); aa72b.canAct = true; G.players[0].board.back[0] = aa72b;
+  const fSh72b = createUnit("shield", 1); fSh72b.shield = 2; // 5 HP, 2 Shield -> Leo normal attack 4 dmg (overflowShield) breaks 2 shield + spills 2 HP -> 0 shield, 3 HP!
+  G.players[1].board.front[0] = fSh72b;
+  const pv72b = previewDamage(fSh72b, 4, { overflowShield: true });
+  executeAttack(0, aa72b.uid, "unit", fSh72b.uid);
+  const leoOverflowOk = pv72b.shieldLoss === 2 && pv72b.breakShield && pv72b.hpLoss === 2 && fSh72b.shield === 0 && fSh72b.hp === 3;
+  mk("leo", "glen");
+  const aa72c = createUnit("ash_archer", 0); aa72c.canAct = true; G.players[0].board.back[0] = aa72c;
+  const fSh72c = createUnit("shield", 1); fSh72c.shield = 1; // 5 HP, 1 Shield -> Leo pierce 2 dmg (overflowShield) breaks 1 shield + spills 1 HP -> 0 shield, 4 HP!
+  G.players[1].board.front[0] = fSh72c;
+  executeAshPierce(0, aa72c.uid, 0);
+  const leoPierceOverflowOk = fSh72c.shield === 0 && fSh72c.hp === 4;
+  ok("72. 灰燼箭手破盾溢傷＋塞拉直破全盾扣全傷（普攻/貫穿/預覽一致）", seraShatterOk && leoOverflowOk && leoPierceOverflowOk);
+
+  // Test 77: Charm cannot target undead_remains (spellPlayable, playSpell, aiStep)
+  mk("vera", "sera");
+  G.players[0].ap = 5; G.players[0].hand = ["charm"];
+  const ur77 = createUnit("undead_remains", 1); G.players[1].board.front[0] = ur77;
+  const charmBlockedOnlyUndead = !spellPlayable("charm", 0) && !playSpell(0, 0, { uid: ur77.uid });
+  const sw77 = createUnit("sword", 1); G.players[1].board.front[1] = sw77;
+  const charmBlockedOnUndeadEvenWithOther = spellPlayable("charm", 0) && !playSpell(0, 0, { uid: ur77.uid });
+  G.current = 1; G.players[1].heroId = "vera"; G.players[1].ap = 5; G.players[1].hand = ["charm"];
+  G.players[0].board.front[0] = createUnit("undead_remains", 0);
+  const aiCharmSkipped = !spellPlayable("charm", 1);
+  ok("77. 蠱惑人心不可指定亡者之骸（spellPlayable/playSpell/AI皆排除）", charmBlockedOnlyUndead && charmBlockedOnUndeadEvenWithOther && aiCharmSkipped);
+
+  // Test 78: Empty deck with cards in hand -> battle continues; useSupply does NOT spend AP, fatigue, or lose
+  mk("leo", "glen");
+  G.players[0].deck = []; G.players[0].hand = ["sword"]; G.players[0].ap = 4; G.players[0].hp = 7;
+  const supRes78 = useSupply(0);
+  const noCostNoFatigue78 = !supRes78 && G.players[0].ap === 4 && !G.players[0].supplyUsed && G.players[0].hp === 7 && !G.over;
+  finalizeEndTurn(0); // hand still has 1 card, deck empty -> must NOT lose!
+  const continuesWithHand78 = !G.over;
+  ok("78. 牌庫空但手牌仍有牌可繼續戰鬥；按抽牌不扣費不疲勞不判輸", noCostNoFatigue78 && continuesWithHand78);
 
   // Test 73: Traveler passive 【雙痕庇佑】 triggers bespoke Cut-In VFX (and stays suppressed under __SIM_MODE__)
   mk("leo", "glen");
@@ -7808,15 +7861,17 @@ function unitPreviewHTML(ownerIdx, u) {
     if (!getValidAttackTargets(ap.unit, 0).units.includes(u.uid)) return "";
     const calc = attackRawDamage(ap.unit, u.type, 0);
     const seraStealth = !!(ap.unit.stealth && G.players[0].heroId === "sera");
-    const pvOpts = seraStealth ? { pierceShield: true, ignoreParry: true } : {};
-    const tag = (seraStealth ? "🌫️破隱穿盾 " : "") + (calc.counter > 0 ? "▲克" : calc.counter < 0 ? "▼被克" : "");
+    const pvOpts = ap.unit.type === "ash_archer"
+      ? (G.players[0].heroId === "sera" ? { shatterFull: true, ...(seraStealth ? { ignoreParry: true } : {}) } : { overflowShield: true })
+      : (seraStealth ? { pierceShield: true, ignoreParry: true } : {});
+    const tag = (ap.unit.type === "ash_archer" ? (G.players[0].heroId === "sera" ? "💥清盾全傷 " : "🏹破盾溢傷 ") : (seraStealth ? "🌫️破隱穿盾 " : "")) + (calc.counter > 0 ? "▲克" : calc.counter < 0 ? "▼被克" : "");
     return predBadgeHTML(previewDamage(u, calc.raw, pvOpts), tag.trim());
   }
   if (ui.selection.kind === "hand" && ui.selection.cardId === "shadow_smoke" && ownerIdx === 0) return `<div class="pred-badge heal">🌫️ 隱密${u.hp < u.maxHp && !isHealBlocked(0) ? "+1血" : ""}</div>`;
   if (ui.selection.kind === "hand" && ui.selection.cardId === "fireball" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, 2), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
   if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, getAllUnits(0).length), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
   if (ui.selection.kind === "hand" && ui.selection.cardId === "hero_sword" && ownerIdx === 1) return `<div class="pred-badge kill">🗡️ 必殺!</div>`;
-  if (ui.selection.kind === "hand" && ui.selection.cardId === "charm" && ownerIdx === 1) return `<div class="pred-badge break">🌀 奪取!</div>`;
+  if (ui.selection.kind === "hand" && ui.selection.cardId === "charm" && ownerIdx === 1 && !u.stealth && u.type !== "undead_remains") return `<div class="pred-badge break">🌀 奪取!</div>`;
   if (ui.selection.kind === "hand" && ui.selection.cardId === "underdog" && ownerIdx === 0) return `<div class="pred-badge break">✊ 1血 +2攻</div>`;
   if (ui.selection.kind === "hand" && ui.selection.cardId === "death_ward") return ownerIdx === 0 ? `<div class="pred-badge kill">💀 犧牲</div>` : (u.shield > 0 ? `<div class="pred-badge break">破全盾!</div>` : predBadgeHTML(previewDamage(u, spellDmg(0, 2), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":""));
   if (ui.selection.kind === "backpack" && ui.selection.spellId === "fireball" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, 2), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
@@ -7848,7 +7903,8 @@ function isUnitTarg(ownerIdx, u, row) {
     if (spId === "guard" || spId === "iron_wall") return ownerIdx === 0 && u.shield < shieldCap(G.players[0]);
     if (spId === "charge") return ownerIdx === 0 && !u.canAct && u.summonedTurn === G.players[0].turns && !u.casting;
     if (spId === "heal") return ownerIdx === 0 && u.hp < u.maxHp;
-    if (spId === "fireball" || spId === "prayer" || spId === "hero_sword" || spId === "charm") return ownerIdx === 1 && !u.stealth;
+    if (spId === "fireball" || spId === "prayer" || spId === "hero_sword") return ownerIdx === 1 && !u.stealth;
+    if (spId === "charm") return ownerIdx === 1 && !u.stealth && u.type !== "undead_remains";
     if (spId === "nameless_blade") return ownerIdx === 0 || (ownerIdx === 1 && !u.stealth);
     if (spId === "bp_seed") return ownerIdx === 0;
     if (spId === "bp_moon" || spId === "bp_assassinate") return ownerIdx === 1;
@@ -8341,8 +8397,8 @@ function overlaysHTML() {
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>🏹 灰燼箭手 行動模式</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">
-          <button class="choice-btn" data-arch="attack">⚔️ 普通攻擊（${atkVal} 傷｜遵循嘲諷與格擋，攻後破隱）</button>
-          <button class="choice-btn" data-arch="pierce" ${!hasPierceCol?"disabled":""}>🏹 貫穿射擊（選定同一直列：前排 2 傷・後排 2 傷｜先打盾・無視格擋，攻後破隱）</button>
+          <button class="choice-btn" data-arch="attack">⚔️ 普通攻擊（${atkVal} 傷｜${G.players[0].heroId==="sera"?"塞拉直破全盾扣全傷":"破盾後溢傷扣血"}，攻後破隱）</button>
+          <button class="choice-btn" data-arch="pierce" ${!hasPierceCol?"disabled":""}>🏹 貫穿射擊（選定同一直列：前排 2 傷・後排 2 傷｜${G.players[0].heroId==="sera"?"直破全盾扣全傷":"破盾溢傷"}・無視格擋，攻後破隱）</button>
         </div>
       </div></div>`;
     } else if (m.type === "pierceCol") {
@@ -9042,7 +9098,10 @@ function bindBattle() {
       if (id === "fireball" && o === 1) { playSpell(0, idx, { uid }); render(); return; }
       if (id === "prayer" && o === 1) { playSpell(0, idx, { targetKind: "unit", uid }); render(); return; }
       if (id === "hero_sword" && o === 1) { playSpell(0, idx, { uid }); render(); return; }
-      if (id === "charm" && o === 1) { playSpell(0, idx, { uid }); render(); return; }
+      if (id === "charm" && o === 1) {
+        if (pos.unit.type === "undead_remains") { showToast("無法對亡者之骸使用蠱惑人心！"); return; }
+        playSpell(0, idx, { uid }); render(); return;
+      }
       if (id === "shadow_smoke" && o === 0) { playSpell(0, idx, { uid }); render(); return; }
       if (id === "nameless_blade" && (o === 0 || (o === 1 && !pos.unit.stealth))) { playSpell(0, idx, { side: o===0?"ally":"enemy", uid }); render(); return; }
       if (id === "purify" && ((o===0&&(pos.unit.curses.length>0||(pos.unit.tempAtkDown||0)>0||isAdvanceBlocked(pos.unit)))||(o===1&&pos.unit.casting))) { playSpell(0, idx, { side: o===0?"ally":"enemy", uid }); render(); return; }

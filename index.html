@@ -1115,8 +1115,11 @@
     width: min(92vw, 680px); display: flex; flex-direction: column; align-items: center; gap: 12px;
     z-index: 10; text-align: center;
   }
-  @media (max-aspect-ratio: 4/5) {
-    .cover-overlay { top: 58%; width: min(88vw, 360px); }
+  @media (max-aspect-ratio: 4/5), (max-width: 640px) {
+    .cover-overlay { top: 61%; width: min(86vw, 320px); }
+    .cover-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cover-mode-btn { min-width: 0; padding: 9px 10px; font-size: 13px; border-radius: 10px; gap: 4px; letter-spacing: 0.5px; }
+    .cover-tap-hint { padding: 8px 18px; font-size: 14px; }
   }
   .cover-tap-hint {
     padding: 10px 26px; border-radius: 999px;
@@ -1131,11 +1134,12 @@
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
   .cover-actions {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%;
     animation: coverFadeIn 0.32s ease-out forwards;
   }
-  @media (max-aspect-ratio: 4/5) {
-    .cover-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .cover-mode-btn.tut {
+    color: #fff8e6; border-color: #9ed9a8;
+    background: linear-gradient(180deg, rgba(35, 108, 62, 0.94), rgba(19, 64, 36, 0.96));
   }
   .cover-mode-btn {
     flex: 1 1 165px; min-width: 155px; padding: 13px 18px; border-radius: 12px;
@@ -8368,6 +8372,7 @@ function coverHTML() {
       ${!ui.coverRevealed
         ? `<div class="cover-tap-hint">✨ 點擊畫面開始 ✨</div>`
         : `<div class="cover-actions">
+            <button class="cover-mode-btn tut" id="btnCoverTutorial">🎓 新手教學</button>
             <button class="cover-mode-btn gold" id="btnCoverStory">📖 故事模式</button>
             <button class="cover-mode-btn" id="btnCoverStandard">⚔️ 標準對戰</button>
             <button class="cover-mode-btn slate" id="btnCoverPuzzle">🧩 戰術殘局</button>
@@ -8391,6 +8396,8 @@ function bindCover() {
       render();
     });
   }
+  const bTut = document.getElementById("btnCoverTutorial");
+  if (bTut) bTut.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); startPrologueTutorial(1); });
   const bStory = document.getElementById("btnCoverStory");
   if (bStory) bStory.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); openStoryGateOrMap(); });
   const bStd = document.getElementById("btnCoverStandard");

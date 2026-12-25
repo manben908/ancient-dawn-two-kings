@@ -2814,9 +2814,11 @@ function spendAp(p, cost) {
   addLog(`✦ ${p.name} 自動動用 ${needTemp} 枚臨時行動點（剩 ${p.tempAp}）。`, p.isAI ? "ai" : "skill");
   return true;
 }
+function getBattleDiff() {
+  return (G && G.aiDiff) ? G.aiDiff : ui.difficulty;
+}
 function isGentleEasyMode() {
-  if (!G) return ui.difficulty === "easy";
-  return ui.difficulty === "easy" || (G.mode === "story" && !G.storyNgPlus && G.storyChapter >= 1 && G.storyChapter <= 3);
+  return getBattleDiff() === "easy";
 }
 function spellPlayable(cardId, pIdx) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, def = SPELL_DEFS[cardId];
@@ -2911,6 +2913,7 @@ function startStandardBattle() {
   const first = Math.random() < 0.5 ? 0 : 1;
   G = {
     mode: "standard",
+    aiDiff: ui.difficulty,
     players: [createPlayer(ui.heroId, pDeck, false, HEROES[ui.heroId].name), createPlayer(aiHero, aiDeck, true, HEROES[aiHero].name)],
     first, current: first, phase: "mulligan", totalTurns: 0, over: false, winner: null, log: []
   };
@@ -3679,7 +3682,7 @@ function finalizeEndTurn(pIdx) {
 /* ================= AI ================= */
 function aiStep() {
   if (G.over || G.current !== 1) return false;
-  const p = G.players[1], en = getAllUnits(0), visEn = en.filter(x => !x.unit.stealth), diff = ui.difficulty;
+  const p = G.players[1], en = getAllUnits(0), visEn = en.filter(x => !x.unit.stealth), diff = getBattleDiff();
   if (G.isPrologueTutorial) {
     if (G.phase === "advance") G.phase = "main";
     if (p.tutDemoDone) return false;
@@ -3878,9 +3881,9 @@ function aiStep() {
       const c = attackRawDamage(unit, null, 1);
       const skipTutGeneral = (G.prologueTutorial === 2) || (G.prologueTutorial === 1 && c.raw >= G.players[0].hp);
       const skipEasyLethal = gentle && c.raw >= G.players[0].hp && Math.random() < 0.7;
-      if (c.raw > 0 && !skipTutGeneral && !skipEasyLethal) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)});
+      if (c.raw > 0 && !skipTutGeneral && !skipEasyLethal) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:(diff==="hard"?62:44)+c.raw*(diff==="hard"?12:9)+(c.raw>=G.players[0].hp?300:0)});
     }
-    vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), atkPvOpts = unit.type === "ash_archer" ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true }) : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}), pv = previewDamage(t,c.raw, atkPvOpts); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+pv.shieldLoss*3+(pv.kill?34:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
+    vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), atkPvOpts = unit.type === "ash_archer" ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true }) : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}), pv = previewDamage(t,c.raw, atkPvOpts), hasSplash = UNIT_DEFS[unit.type].splash && getSplashCandidates(tu, 0).length > 0; if (c.raw > 0 || hasSplash) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+pv.shieldLoss*3+(pv.kill?34:0)+(hasSplash?12:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
   });
   if (!gentle && p.heroId === "brown" && !p.brownStormUsed && p.hp >= 5 && effectiveAp(p) >= 1 && getFrontUnits(0).length >= 2) cands.push({ type: "brownStorm", sc: 42 });
   if (!gentle && !p.supplyUsed && effectiveAp(p) >= 2 && p.hand.length <= 4 && p.deck.length > 0) cands.push({type:"supply",sc:p.hand.length<=1?90:(p.hand.length<=2?42:16)});
@@ -7466,6 +7469,7 @@ function startPrologueTutorial(step = 1) {
 
   G = {
     mode: "story",
+    aiDiff: "easy",
     storyChapter: 0,
     isPrologueTutorial: true,
     prologueTutorial: s,
@@ -7564,6 +7568,7 @@ function startStoryBattle(chapterNum, opts = {}) {
   const first = chapterNum === 1 && !ng ? 0 : (Math.random() < 0.5 ? 0 : 1);
   G = {
     mode: "story",
+    aiDiff: cfg.diff,
     storyChapter: cfg.ch,
     storyTitle: cfg.title,
     storyStageKey: cfg.stageKey,
@@ -7925,7 +7930,7 @@ function finishStoryScene() {
 
 function bindStoryMap() {
   const back = document.getElementById("btnStoryBackMenu");
-  if (back) back.addEventListener("click", () => { ui.screen = "menu"; render(); });
+  if (back) back.addEventListener("click", () => { if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff; ui.screen = "menu"; render(); });
   const sw = document.getElementById("btnStorySwitchUser");
   if (sw) sw.addEventListener("click", () => {
     storyUI.draftNick = cloud.profile ? cloud.profile.nickname : "";

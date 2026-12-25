@@ -20,14 +20,15 @@
 
 const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const VERSION = "1.2.1";
+const VERSION = "1.2.2";
 const API_VERSION = VERSION;
-const FEATURES = ["decks_v1", "story_v1", "scores_v1"];
+const FEATURES = ["decks_v1", "story_v1", "scores_v1", "feedback_v1"];
 
 const USERS_SHEET_NAME = "Users";
 const MATCHES_SHEET_NAME = "Matches";
 const DECKS_SHEET_NAME = "Decks";
 const STORY_SAVES_SHEET_NAME = "StorySaves";
+const FEEDBACK_SHEET_NAME = "Feedback";
 
 const USERS_HEADERS = [
   "userId",
@@ -88,6 +89,15 @@ const STORY_SAVES_HEADERS = [
   "blackPts",
   "storyJson",
   "updatedAt"
+];
+
+const FEEDBACK_HEADERS = [
+  "timestamp",
+  "nickname",
+  "message",
+  "screen",
+  "version",
+  "userAgent"
 ];
 
 const VALID_HEROES = [
@@ -207,6 +217,8 @@ function handleRequest_(params) {
       return jsonOutput_(handleGetStorySave_(params));
     case "saveStorySave":
       return jsonOutput_(handleSaveStorySave_(params));
+    case "submitFeedback":
+      return jsonOutput_(handleSubmitFeedback_(params));
     default:
       throw createError_("UNKNOWN_ACTION", "不支援的 action：" + (action || "(空白)"));
   }
@@ -2081,6 +2093,36 @@ function hashPin_(pin) {
 
 function generateUserId_() {
   return "U-" + Utilities.getUuid().replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
+function handleSubmitFeedback_(params) {
+  const message = String(params.message || "").trim();
+  if (!message) {
+    return { ok: true, skipped: true };
+  }
+  const nickname = String(params.nickname || "訪客").trim().slice(0, 40) || "訪客";
+  const screen = String(params.screen || "").trim().slice(0, 40);
+  const userAgent = String(params.userAgent || "").trim().slice(0, 200);
+  const cleanMsg = message.slice(0, 1000);
+  const nowIso = new Date().toISOString();
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = getSpreadsheet_();
+    const sheet = ensureSheet_(ss, FEEDBACK_SHEET_NAME, FEEDBACK_HEADERS);
+    sheet.appendRow([
+      nowIso,
+      safeSheetText_(nickname),
+      safeSheetText_(cleanMsg),
+      safeSheetText_(screen),
+      VERSION,
+      safeSheetText_(userAgent)
+    ]);
+    return { ok: true, saved: true, timestamp: nowIso };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function generateMatchId_(dateObj) {

@@ -1000,14 +1000,19 @@
     0%, 100% { box-shadow: 0 0 0 3px #ff3b30, 0 0 16px rgba(255, 59, 48, 0.95) !important; outline: 3px solid #ff3b30 !important; }
     50% { box-shadow: 0 0 0 6px #ff6b60, 0 0 28px rgba(255, 59, 48, 1) !important; outline: 3px solid #ff9a92 !important; }
   }
-  .tut-pulse-red { position: relative !important; z-index: 40 !important; animation: tutPulseRed 0.85s ease-in-out infinite !important; }
-  .tut-pulse-red::after {
-    content: "👇點這裡"; position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
-    background: #d9261c; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px;
-    border-radius: 999px; white-space: nowrap; pointer-events: none; z-index: 50;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  @keyframes tutPointerBob {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, -4px); }
   }
-  #enemyGeneral.tut-pulse-red::after { top: -20px; bottom: auto; }
+  .tut-pulse-red { position: relative !important; z-index: 40 !important; animation: tutPulseRed 0.85s ease-in-out infinite !important; }
+  .tut-pointer-pill {
+    position: fixed; z-index: 9999; pointer-events: none;
+    background: #d9261c; color: #fff; font-size: 12px; font-weight: 900;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    border: 1.5px solid #ffd5d2;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+    animation: tutPointerBob 0.85s ease-in-out infinite;
+  }
   @keyframes pulseGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
   @keyframes pulseGlowGreen { 0%, 100% { box-shadow: 0 0 0 2px rgba(56, 193, 99, 0.75); } 50% { box-shadow: 0 0 0 4px rgba(56, 193, 99, 1); } }
   @keyframes pulseCast { 0%, 100% { box-shadow: 0 0 0 2px rgba(232, 122, 30, 0.65); } 50% { box-shadow: 0 0 0 4px rgba(255, 155, 40, 1); } }
@@ -7775,6 +7780,8 @@ function render() {
   if (ui.screen === "battle" && !G) ui.screen = "menu";
   if (ui.screen !== "battle") {
     clearBattleTimers();
+    const oldPtr = document.getElementById("tutPointerPill");
+    if (oldPtr) oldPtr.remove();
     const vfx = document.getElementById("vfxLayer");
     if (vfx) vfx.innerHTML = "";
     if (typeof dismissCutIn === "function" && (cutinActive || CUTIN_QUEUE.length > 0)) {
@@ -7900,10 +7907,31 @@ function isPrologueGuidedClick(el) {
 function applyPrologueTutorialHighlight() {
   if (window.__SIM_MODE__ || ui.screen !== "battle") return;
   document.querySelectorAll(".tut-pulse-red").forEach(el => el.classList.remove("tut-pulse-red"));
+  const oldPtr = document.getElementById("tutPointerPill");
+  if (oldPtr) oldPtr.remove();
   const sel = getPrologueTutorialGuideSelector();
   if (!sel) return;
   const targetEl = document.querySelector(sel);
-  if (targetEl) targetEl.classList.add("tut-pulse-red");
+  if (!targetEl) return;
+  targetEl.classList.add("tut-pulse-red");
+  const placePointer = () => {
+    const cur = document.querySelector(sel);
+    const prev = document.getElementById("tutPointerPill");
+    if (prev) prev.remove();
+    if (!cur || !G || !G.isPrologueTutorial || G.over || ui.screen !== "battle") return;
+    const r = cur.getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) return;
+    const pill = document.createElement("div");
+    pill.id = "tutPointerPill";
+    pill.className = "tut-pointer-pill";
+    pill.textContent = "👇點這裡";
+    const cx = Math.max(46, Math.min(window.innerWidth - 46, r.left + r.width / 2));
+    const ty = r.top >= 34 ? (r.top - 28) : (r.top + 4);
+    pill.style.left = cx + "px";
+    pill.style.top = ty + "px";
+    document.body.appendChild(pill);
+  };
+  requestAnimationFrame(placePointer);
 }
 
 function menuHTML() {

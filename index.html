@@ -530,15 +530,18 @@
     display: flex; flex-direction: column; padding: 4px 7px 4px; gap: 3px; overflow: hidden;
   }
 
-  /* 2. Enemy General Bar: ~9% */
+  /* 2. Enemy General Bar: ~9% (Centered General Portrait) */
   .b-gen-enemy {
     height: 9dvh; min-height: 48px; max-height: 64px; flex-shrink: 0;
     background: linear-gradient(135deg, rgba(252, 234, 228, 0.96) 0%, rgba(237, 206, 198, 0.96) 100%);
     border: 2px solid #963029;
     border-radius: 10px; padding: 3px 9px;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
     box-shadow: inset 0 0 0 1px rgba(242, 198, 102, 0.45), 0 4px 12px rgba(0, 0, 0, 0.36);
   }
+  .b-gen-enemy .gen-center-av { display: flex; justify-content: center; align-items: center; }
+  .b-gen-enemy .gen-center-av .gen-av { width: 54px; height: 54px; border-width: 2.5px; border-color: #d4a24c; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48); }
+  .b-gen-enemy .gen-right { justify-content: flex-end; }
   .b-gen-enemy.targetable {
     cursor: pointer; border-color: #f5b700;
     box-shadow: 0 0 0 3px rgba(245, 183, 0, 0.8), 0 0 18px rgba(245, 183, 0, 0.5);
@@ -680,6 +683,22 @@
   .p-bar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
   }
+  .p-bar-row.p-top-row {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;
+  }
+  .p-bar-row.p-top-row .gen-center-av { display: flex; justify-content: center; align-items: center; }
+  .p-bar-row.p-top-row .gen-center-av .gen-av { width: 46px; height: 46px; border-width: 2.5px; border-color: #d4a24c; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); }
+  .p-bar-row.p-top-row .gen-right { justify-content: flex-end; }
+  .unit-info-btn {
+    position: absolute; right: 2px; bottom: 18px; z-index: 8;
+    width: 17px; height: 17px; border-radius: 50%; padding: 0;
+    border: 1.5px solid #d4a64a; background: rgba(34, 22, 11, 0.9);
+    color: #ffe8a3; font-family: Georgia, serif; font-style: italic;
+    font-size: 11px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  }
+  .unit-info-btn:hover { background: #7a231c; color: #fff; transform: scale(1.1); }
   .ap-gems { display: flex; align-items: center; gap: 2.5px; font-family: var(--font-display); font-size: 11.5px; font-weight: 900; color: #194770; }
   .gem {
     width: 10px; height: 10px; border-radius: 50%;
@@ -1012,6 +1031,21 @@
     border: 1.5px solid #ffd5d2;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
     animation: tutPointerBob 0.85s ease-in-out infinite;
+  }
+  .sleep-tag {
+    position: absolute; top: 3px; right: 4px; z-index: 6; pointer-events: none;
+    background: rgba(20, 14, 10, 0.84); color: #f6efe2;
+    font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    border: 1px solid rgba(255, 232, 185, 0.45);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  }
+  .chip.temp-ap {
+    background: linear-gradient(180deg, #fff5d6, #e9c97a); color: #4a2d06;
+    border: 1px solid #b58429; font-weight: 900;
+  }
+  .pile-btn.supply-ready {
+    border-color: #d4a24c; background: linear-gradient(180deg, #fff4d4, #edd08c);
+    color: #3d2408; box-shadow: 0 0 0 1.5px rgba(212, 162, 76, 0.55);
   }
 
   /* ================= RESPONSIVE 3-SIZE TITLE COVER ================= */
@@ -1814,9 +1848,10 @@
     .deck-pane-hint { display: none; }
     .gen-sub { display: none; }
     .gen-av { width: 34px; height: 34px; }
-    .b-gen-enemy { height: auto; min-height: 44px; max-height: 70px; padding: 3px 6px; flex-wrap: wrap; row-gap: 2px; column-gap: 5px; }
-    .b-gen-enemy .gen-left { flex: 1 1 130px; gap: 5px; min-width: 0; }
-    .b-gen-enemy .gen-av { width: 28px; height: 28px; }
+    .b-gen-enemy { height: auto; min-height: 50px; max-height: 74px; padding: 3px 6px; grid-template-columns: 1fr auto 1fr; gap: 4px; }
+    .b-gen-enemy .gen-left { gap: 4px; min-width: 0; }
+    .b-gen-enemy .gen-center-av .gen-av { width: 44px; height: 44px; }
+    .p-bar-row.p-top-row .gen-center-av .gen-av { width: 40px; height: 40px; }
     .b-gen-enemy .gen-title { font-size: 12px; }
     .b-gen-enemy .gen-right { flex-wrap: wrap; gap: 2.5px; justify-content: flex-end; }
     .b-gen-enemy .chip { font-size: 9.5px; padding: 1px 5px; border-width: 1px; }
@@ -2152,8 +2187,10 @@ const ui = {
   exitPromptShown: false,
   menuTab: "standard", // "standard" | "puzzle"
   heroId: "leo",
-  difficulty: "normal",
+  difficulty: "easy",
   fastMode: false,
+  hintHighlight: null,
+  hintTimer: null,
   customDeck: STANDARD_DECK.slice(),
   poolTab: "all", // "all" | "unit" | "spell"
   poolPage: 0,
@@ -2750,9 +2787,25 @@ function getSplashCandidates(tUid, oppIdx) {
   if (pos.col < 2 && row[pos.col + 1]) out.push(row[pos.col + 1]);
   return out;
 }
+function effectiveAp(p) {
+  return p.ap + (p.turns <= 3 ? (p.tempAp || 0) : 0);
+}
+function spendAp(p, cost) {
+  if (effectiveAp(p) < cost) return false;
+  if (p.ap >= cost) { p.ap -= cost; return true; }
+  const needTemp = cost - p.ap;
+  p.ap = 0;
+  p.tempAp -= needTemp;
+  addLog(`✦ ${p.name} 自動動用 ${needTemp} 枚臨時行動點（剩 ${p.tempAp}）。`, p.isAI ? "ai" : "skill");
+  return true;
+}
+function isGentleEasyMode() {
+  if (!G) return ui.difficulty === "easy";
+  return ui.difficulty === "easy" || (G.mode === "story" && !G.storyNgPlus && G.storyChapter >= 1 && G.storyChapter <= 3);
+}
 function spellPlayable(cardId, pIdx) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, def = SPELL_DEFS[cardId];
-  if (!def || p.ap < def.cost) return false;
+  if (!def || effectiveAp(p) < def.cost) return false;
   const al = getAllUnits(pIdx), en = getAllUnits(oppIdx), visEn = en.filter(x => !x.unit.stealth);
   switch (cardId) {
     case "bless": return al.length > 0;
@@ -2794,7 +2847,7 @@ function kingEligibleUnits(pIdx) {
 function skillCost(p) { return p.heroId === "glen" ? 1 : p.heroId === "eileen" ? 2 : 3; }
 function skillAvailable(pIdx) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx;
-  if (p.disableSkill || p.skillUsed || p.turns < 5 || p.ap < skillCost(p)) return false;
+  if (p.disableSkill || p.skillUsed || p.turns < 5 || effectiveAp(p) < skillCost(p)) return false;
   if (p.heroId === "leo") return kingEligibleUnits(pIdx).length > 0;
   if (p.heroId === "glen") return getAllUnits(pIdx).length > 0;
   if (p.heroId === "brown") return getFrontUnits(oppIdx).length > 0;
@@ -2857,7 +2910,8 @@ function startStandardBattle() {
   addLog(`對戰開始！${first === 0 ? "你先手（4張，第1回合照抽牌）" : "AI先手（你後手5張＋2臨時點）"}${hardDeckNote}。`, "sys");
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
-  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, "mulligan");
+  const skipMull = ui.difficulty === "easy";
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipMull ? "start" : "mulligan");
   if (!window.__SIM_MODE__) render();
 }
 
@@ -2898,7 +2952,7 @@ function beginTurn(pIdx) {
   if (G.over) return;
   G.current = pIdx; G.totalTurns += 1;
   const p = G.players[pIdx]; p.turns += 1;
-  p.supplyUsed = false; p.swapUsed = false; p.leoUsed = false; p.brownStormUsed = false; p.wallActive = false; p.seraBladeEarnedThisTurn = false; p.tutDemoDone = false;
+  p.supplyUsed = false; p.swapUsed = false; p.leoUsed = false; p.brownStormUsed = false; p.wallActive = false; p.seraBladeEarnedThisTurn = false; p.tutDemoDone = false; p.aiAdvDone = false; p.easyCardsPlayed = 0; p.easyAttacksDone = 0;
   if (p.heroInvuln) {
     p.heroInvuln = false;
     p.discard.push("otherworld_ward");
@@ -2997,19 +3051,17 @@ function beginTurn(pIdx) {
     if (aa) addLog(`🏹 【白王階段三】灰燼箭手（4/2/0）潛行增援進場！`, "ai");
   }
   if (checkGameOver()) { render(); return; }
-  const canAdv = p.board.front.some(s => !s) && getBackUnits(pIdx).some(x => !isAdvanceBlocked(x.unit));
-  G.phase = (canAdv && !(G.isPrologueTutorial && G.prologueTutorial === 2 && p.turns === 1)) ? "advance" : "main";
+  G.phase = "main";
+  const hasFreeAdv = pIdx === 0 && p.board.front.some(s => !s) && getBackUnits(0).some(x => !isAdvanceBlocked(x.unit));
   ui.lastTicker = (pIdx === 0 && G.prologueTutorial === 2 && p.turns === 2)
     ? "🌟 母親：送你一張 0 費專屬卡【信徒】體驗！"
-    : G.phase === "advance"
-    ? (p.isAI ? "AI 考慮補位…" : "⬆️ 補位階段（免費）：點高亮後線單位→前線空格，或按「跳過補位」")
-    : (p.isAI ? "AI 思考中…" : `輪到你行動（行動點 ${p.ap}）`);
+    : (p.isAI ? "AI 思考中…" : `輪到你行動（行動點 ${p.ap}${p.turns<=3&&p.tempAp>0?` ＋ ✦${p.tempAp}`:""}${hasFreeAdv?"｜後排可點前排免費前移":""}）`);
   ui.selection = null;
+  clearHintHighlight();
   if (pIdx === 0) startTurnTimer(); else stopTurnTimer();
   if (pIdx === 0 && G.mode === "story" && !G.prologueTutorial && !window.__SIM_MODE__) {
     if (p.turns === 1 && ui.backpackItems.length > 0) maybeTriggerTutorial(8);
     else if (p.turns === 1) maybeTriggerTutorial(1);
-    else if (G.phase === "advance") maybeTriggerTutorial(5);
     else if (p.turns === 2) maybeTriggerTutorial(3);
   }
   render();
@@ -3044,12 +3096,12 @@ function triggerBrownStormSacrifice(pIdx) {
 }
 function useSupply(pIdx) {
   const p = G.players[pIdx];
-  if (G.over || G.current !== pIdx || G.phase !== "main" || p.supplyUsed || p.ap < 2) return false;
+  if (G.over || G.current !== pIdx || G.phase !== "main" || p.supplyUsed || effectiveAp(p) < 2) return false;
   if (p.deck.length === 0) {
     if (!p.isAI) showToast("牌庫已空，無法抽牌！");
     return false;
   }
-  p.ap -= 2; p.supplyUsed = true; const c = drawCard(pIdx);
+  spendAp(p, 2); p.supplyUsed = true; const c = drawCard(pIdx);
   addLog(`${p.name} 軍需補給抽1張牌。`, p.isAI ? "ai" : ""); playSfx("card"); checkGameOver(); return !!c;
 }
 function effectiveCardCost(id) {
@@ -3058,8 +3110,8 @@ function effectiveCardCost(id) {
 }
 function summonUnit(pIdx, handIdx, row, col) {
   const p = G.players[pIdx], id = p.hand[handIdx], d = UNIT_DEFS[id], cost = effectiveCardCost(id);
-  if (!d || p.ap < cost || p.board[row][col]) return false;
-  p.ap -= cost; p.hand.splice(handIdx, 1);
+  if (!d || effectiveAp(p) < cost || p.board[row][col]) return false;
+  spendAp(p, cost); p.hand.splice(handIdx, 1);
   const u = createUnit(id, pIdx, null, true, row); p.board[row][col] = u;
   const glenTag = (p.heroId === "glen" && id === "shield") ? "（葛蘭被動+1盾）" : "";
   addLog(`${p.name} 派出 ${d.name}${glenTag} 至${row === "front" ? "前線" : "後線"}${col + 1}。`, p.isAI ? "ai" : (glenTag ? "skill" : ""));
@@ -3529,7 +3581,7 @@ function playSpell(pIdx, handIdx, info = {}) {
   if (id === "shadow_smoke") {
     if (!info.uid || !findUnitPos(pIdx, info.uid)) return false;
   }
-  p.ap -= d.cost; p.hand.splice(handIdx, 1);
+  spendAp(p, d.cost); p.hand.splice(handIdx, 1);
   if (id !== "charm" && p.veraLockedSpells > 0) p.veraLockedSpells -= 1;
   if (id === "trap") { p.trapSet = true; addLog(`${p.name} 蓋放了一張秘密卡片。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   if (id === "otherworld_ward") { p.heroInvuln = true; drawCard(pIdx); drawCard(pIdx); addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片，並抽了 2 張牌！` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始），並抽了 2 張牌！`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
@@ -3538,7 +3590,7 @@ function playSpell(pIdx, handIdx, info = {}) {
 function executeHeroSkill(pIdx, payload = {}) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx;
   if (!skillAvailable(pIdx)) return false;
-  p.ap -= skillCost(p); p.skillUsed = true;
+  spendAp(p, skillCost(p)); p.skillUsed = true;
   if (p.heroId === "leo") { (payload.uids || []).slice(0,2).forEach(uid => { const pos = findUnitPos(pIdx, uid); if (pos) pos.unit.extraAttacks += 1; }); addLog(`👑 王者號令發動！`, "skill"); playSfx("heal"); }
   else if (p.heroId === "glen") {
     p.wallActive = true;
@@ -3634,19 +3686,24 @@ function aiStep() {
     }
     return false;
   }
-  if (G.phase === "advance") {
+  if (!p.aiAdvDone) {
+    p.aiAdvDone = true;
     const prio = { shield: 5, hammer: 4, sword: 3, acolyte: 2, white: 1, black: 1 };
+    let movedAny = false;
     while (p.board.front.some(s => !s)) {
-      const cands = getBackUnits(1).filter(x => !isAdvanceBlocked(x.unit) && UNIT_DEFS[x.unit.type].melee);
-      if (!cands.length) break;
-      cands.sort((a,b) => (prio[b.unit.type]||0) - (prio[a.unit.type]||0));
-      moveUnitAdvance(1, cands[0].unit.uid, p.board.front.findIndex(s => !s));
+      const candsAdv = getBackUnits(1).filter(x => !isAdvanceBlocked(x.unit) && UNIT_DEFS[x.unit.type].melee);
+      if (!candsAdv.length) break;
+      candsAdv.sort((a,b) => (prio[b.unit.type]||0) - (prio[a.unit.type]||0));
+      moveUnitAdvance(1, candsAdv[0].unit.uid, p.board.front.findIndex(s => !s));
+      movedAny = true;
     }
-    G.phase = "main"; return true;
+    G.phase = "main";
+    if (movedAny) return true;
   }
-  if (p.tempAp > 0 && p.ap < 5 && (p.turns === 3 || p.hand.some(id => CARD_DEFS[id].cost === p.ap + 1))) { useTempAp(1); return true; }
+  const gentle = isGentleEasyMode();
+  if (gentle && (p.easyCardsPlayed || 0) >= 1 && (p.easyAttacksDone || 0) >= 1) return false;
   const cands = [];
-  if (skillAvailable(1)) {
+  if (!gentle && skillAvailable(1)) {
     let sc = 0;
     if (p.heroId === "leo") { const el = kingEligibleUnits(1); sc = (en.length > 0 && el.length >= 2) ? 58 : (en.length === 0 && el.length > 0 ? 45 : -99); }
     else if (p.heroId === "brown") sc = getFrontUnits(0).length * 24;
@@ -3657,8 +3714,11 @@ function aiStep() {
     if (sc >= 30) cands.push({ type: "skill", sc });
   }
   const lastCardGuard = ((G.mode === "standard" || G.mode === "story") && p.hand.length <= 1 && p.deck.length === 0);
+  const canPlayCardAi = !gentle || (p.easyCardsPlayed || 0) < 1;
+  const canAttackAi = !gentle || (p.easyAttacksDone || 0) < 1;
   p.hand.forEach((id, idx) => {
-    const d = UNIT_DEFS[id]; if (d && p.ap >= d.cost && !lastCardGuard) {
+    if (!canPlayCardAi) return;
+    const d = UNIT_DEFS[id]; if (d && effectiveAp(p) >= d.cost && !lastCardGuard) {
       const row = d.ranged ? (p.board.back.some(s=>!s)?"back":"front") : (p.board.front.some(s=>!s)?"front":"back");
       const col = p.board[row].findIndex(s=>!s); if (col >= 0) cands.push({ type: "summon", idx, row, col, sc: 38 + d.cost * 5 + (d.taunt && row==="front"?10:0) });
     }
@@ -3773,7 +3833,7 @@ function aiStep() {
     }
   });
   getAllUnits(1).forEach(({ unit }) => {
-    if (!canUnitAct(unit, 1)) return;
+    if (!canAttackAi || !canUnitAct(unit, 1)) return;
     if (unit.type === "white" && unit.canAct) {
       const c = en.find(x=>x.unit.casting); if (c) cands.push({type:"white",uid:unit.uid,mode:"interrupt",t:c.unit.uid,sc:55});
       const cursed = getAllUnits(1).find(x=>x.unit.curses.length>0); if (cursed) cands.push({type:"white",uid:unit.uid,mode:"purify",t:cursed.unit.uid,sc:42});
@@ -3802,12 +3862,13 @@ function aiStep() {
     if (vt.general) {
       const c = attackRawDamage(unit, null, 1);
       const skipTutGeneral = (G.prologueTutorial === 2) || (G.prologueTutorial === 1 && c.raw >= G.players[0].hp);
-      if (c.raw > 0 && !skipTutGeneral) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)});
+      const skipEasyLethal = gentle && c.raw >= G.players[0].hp && Math.random() < 0.7;
+      if (c.raw > 0 && !skipTutGeneral && !skipEasyLethal) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)});
     }
     vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), atkPvOpts = unit.type === "ash_archer" ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true }) : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}), pv = previewDamage(t,c.raw, atkPvOpts); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+pv.shieldLoss*3+(pv.kill?34:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
   });
-  if (p.heroId === "brown" && !p.brownStormUsed && p.hp >= 5 && p.ap >= 1 && getFrontUnits(0).length >= 2) cands.push({ type: "brownStorm", sc: 42 });
-  if (!p.supplyUsed && p.ap >= 2 && p.hand.length <= 4 && p.deck.length > 0) cands.push({type:"supply",sc:p.hand.length<=1?90:(p.hand.length<=2?42:16)});
+  if (!gentle && p.heroId === "brown" && !p.brownStormUsed && p.hp >= 5 && effectiveAp(p) >= 1 && getFrontUnits(0).length >= 2) cands.push({ type: "brownStorm", sc: 42 });
+  if (!gentle && !p.supplyUsed && effectiveAp(p) >= 2 && p.hand.length <= 4 && p.deck.length > 0) cands.push({type:"supply",sc:p.hand.length<=1?90:(p.hand.length<=2?42:16)});
   if (!cands.length) return false;
   cands.sort((a,b)=>b.sc-a.sc);
   const pick = diff === "easy" ? cands[Math.floor(Math.random()*Math.min(3,cands.length))] : cands[0];
@@ -3818,12 +3879,12 @@ function aiStep() {
       : p.heroId==="sera" ? { targetUid: (visEn.slice().sort((a,b)=>b.unit.shield-a.unit.shield)[0]||{}).unit?.uid, allyUid: (getAllUnits(1)[0]||{}).unit?.uid }
       : {};
     executeHeroSkill(1, payload);
-  } else if (pick.type === "pierce") executeAshPierce(1, pick.uid, pick.col);
-  else if (pick.type === "summon") summonUnit(1, pick.idx, pick.row, pick.col);
-  else if (pick.type === "spell") playSpell(1, pick.idx, pick.info);
-  else if (pick.type === "white") executeWhiteAbility(1, pick.uid, pick.mode, pick.t);
-  else if (pick.type === "black") executeBlackAbility(1, pick.uid, pick.mode, pick.t);
-  else if (pick.type === "atk") executeAttack(1, pick.uid, pick.tk, pick.tu);
+  } else if (pick.type === "pierce") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeAshPierce(1, pick.uid, pick.col); }
+  else if (pick.type === "summon") { p.easyCardsPlayed = (p.easyCardsPlayed || 0) + 1; summonUnit(1, pick.idx, pick.row, pick.col); }
+  else if (pick.type === "spell") { p.easyCardsPlayed = (p.easyCardsPlayed || 0) + 1; playSpell(1, pick.idx, pick.info); }
+  else if (pick.type === "white") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeWhiteAbility(1, pick.uid, pick.mode, pick.t); }
+  else if (pick.type === "black") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeBlackAbility(1, pick.uid, pick.mode, pick.t); }
+  else if (pick.type === "atk") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeAttack(1, pick.uid, pick.tk, pick.tu); }
   else if (pick.type === "brownStorm") triggerBrownStormSacrifice(1);
   else if (pick.type === "supply") useSupply(1);
   return true;
@@ -3971,12 +4032,13 @@ function runSelfTests() {
   executeAttack(0, G.players[0].board.front[1].uid, "general", null);
   ok("21. 殘局 1 可於單回合內完成斬殺", G.over && G.winner === 0);
   // Test 22: Vera AI actually casts charm inside aiStep()
-  mk("leo","vera"); G.current = 1; G.phase = "main"; G.players[1].ap = 5; G.players[1].hand = ["charm"];
+  const prevDiff22 = ui.difficulty; ui.difficulty = "normal";
+  mk("leo","vera"); G.current = 1; G.phase = "main"; G.players[1].ap = 5; G.players[1].hand = ["charm"]; G.players[1].aiAdvDone = true;
   const pTarget = createUnit("hammer", 0); G.players[0].board.front[0] = pTarget;
   aiStep();
   ok("22. 薇拉 AI 於 aiStep 正確施放蠱惑人心奪取敵兵", !G.players[1].hand.includes("charm") && !!findUnitPos(1, pTarget.uid));
   // Test 23: AI actually casts last_stand, judgment_bell, revive, retreat, swap
-  const prepAI = (hand) => { mk("leo","glen"); G.current = 1; G.phase = "main"; G.players[1].ap = 5; G.players[1].skillUsed = true; G.players[1].supplyUsed = true; G.players[1].hand = hand; };
+  const prepAI = (hand) => { mk("leo","glen"); G.current = 1; G.phase = "main"; G.players[1].ap = 5; G.players[1].skillUsed = true; G.players[1].supplyUsed = true; G.players[1].aiAdvDone = true; G.players[1].hand = hand; };
   prepAI(["last_stand"]); G.players[1].hp = 2; G.players[1].board.front[0] = createUnit("sword", 1); aiStep();
   const aiLS = !G.players[1].hand.includes("last_stand") && G.players[1].board.front[0].permAtk === 2;
   prepAI(["judgment_bell"]); G.players[0].board.front[0] = createUnit("sword",0); G.players[0].board.front[1] = createUnit("sword",0); G.players[0].board.front[2] = createUnit("sword",0); aiStep();
@@ -3987,6 +4049,7 @@ function runSelfTests() {
   const aiRet = !G.players[1].hand.includes("retreat") && G.players[1].hand.includes("hammer");
   prepAI(["swap"]); G.players[1].board.front[0] = createUnit("white", 1); G.players[1].board.back[0] = createUnit("shield", 1); aiStep();
   const aiSw = !G.players[1].hand.includes("swap") && G.players[1].board.front[0].type === "shield";
+  ui.difficulty = prevDiff22;
   ok("23. AI 於 aiStep 正確施放背水一戰/審判之鐘/英靈復甦/撤退/換陣", aiLS && aiBell && aiRev && aiRet && aiSw);
   // Test 24: Vera Black Mage curse deals 2 dmg & sets noAdvance = true
   mk("vera","glen"); const vb2=createUnit("black",0); vb2.canAct=true; G.players[0].board.back[0]=vb2;
@@ -4620,19 +4683,55 @@ function runSelfTests() {
   beginTurn(1);
   const t2AiDid = aiStep();
   const t2GentleOk = !t2AiDid && t2P0.hp === 6 && !G.over;
-  // Advance to Player Turn 2 -> no fatigue/draw, triggers 【雙痕庇佑】 (+1 HP, +1 shield) + 0-cost acolyte + guidance ticker
+  // Advance to Player Turn 2 -> no fatigue/draw, triggers 【雙痕庇佑】 (+1 HP, +1 shield) + 0-cost acolyte + guidance ticker (stays in main phase!)
   beginTurn(0);
   const t2Turn2Ok = t2P0.turns === 2 && t2P0.hp === 7 && t2P0.fatigue === 0
     && (t2P0.board.back[0].shield + t2P0.board.back[1].shield) === 1
     && t2P0.hand.includes("acolyte") && effectiveCardCost("acolyte") === 0
     && ui.lastTicker === "🌟 母親：送你一張 0 費專屬卡【信徒】體驗！"
-    && G.phase === "advance";
+    && G.phase === "main";
   // Verify 0-cost acolyte can be summoned with 0 AP & guide selector resolves cleanly
-  G.phase = "main"; t2P0.ap = 0;
+  t2P0.ap = 0;
   const acoIdx = t2P0.hand.indexOf("acolyte");
   const t2GuideSel = getPrologueTutorialGuideSelector();
   const t2AcoSummonOk = summonUnit(0, acoIdx, "front", 0) && t2P0.ap === 0 && t2P0.board.front[0] && t2P0.board.front[0].type === "acolyte";
-  ok("80. 序章教學戰2(母親)：極簡2張手牌、無疲勞、T2雙痕庇佑+0費信徒、母親不攻擊且紅框選擇器正常", t2SetupOk && t2GentleOk && t2Turn2Ok && !!t2GuideSel && t2AcoSummonOk);
+  ok("80. 序章教學戰2(母親)：極簡2張手牌、無疲勞、T2雙痕庇佑+0費信徒、main階段自由前移與紅框指引", t2SetupOk && t2GentleOk && t2Turn2Ok && !!t2GuideSel && t2AcoSummonOk);
+
+  // Test 81: Free advance in main phase (never locks into advance phase) + automatic tempAp deduction
+  mk("leo", "glen");
+  G.players[0].turns = 2; G.players[0].ap = 1; G.players[0].tempAp = 2;
+  const bkSw81 = createUnit("sword", 0); bkSw81.canAct = true; G.players[0].board.back[0] = bkSw81;
+  beginTurn(0); // T3 -> must enter main directly, NOT advance
+  const mainDirectOk = G.phase === "main";
+  const freeAdvOk = moveUnitAdvance(0, bkSw81.uid, 0) && G.players[0].board.front[0] === bkSw81 && bkSw81.canAct === true;
+  G.players[0].ap = 1; G.players[0].tempAp = 2; G.players[0].hand = ["hammer"]; // cost 3 -> auto spends 1 ap + 2 tempAp
+  const autoTempOk = summonUnit(0, 0, "front", 1) && G.players[0].ap === 0 && G.players[0].tempAp === 0 && G.players[0].board.front[1].type === "hammer";
+  ok("81. 取消補位鎖定(永遠直入main免費前移)＋臨時行動點自動補扣", mainDirectOk && freeAdvOk && autoTempOk);
+
+  // Test 82: computePlayerHint() recommends lethal > counter/kill > shield summon > free advance > end turn
+  mk("leo", "glen"); G.phase = "main"; G.current = 0; G.players[0].ap = 2; G.players[0].hand = ["shield"];
+  const hShield = computePlayerHint();
+  const hShieldOk = hShield && hShield.sel === '[data-hand="0"]' && hShield.text.includes("盾牌手");
+  G.players[0].hand = []; G.players[1].hp = 3;
+  const pSw82 = createUnit("sword", 0); pSw82.canAct = true; G.players[0].board.front[0] = pSw82;
+  const hLethal = computePlayerHint();
+  const hLethalOk = hLethal && hLethal.sel === `[data-uid="${pSw82.uid}"]` && hLethal.text.includes("主將");
+  pSw82.canAct = false;
+  const hEnd = computePlayerHint();
+  const hEndOk = hEnd && hEnd.sel === "#btnEndTurn";
+  ok("82. computePlayerHint() 依序精準推薦斬殺／出牌／結束回合", hShieldOk && hLethalOk && hEndOk);
+
+  // Test 83: Gentle easy AI caps to max 1 card + 1 attack per turn and skips Hero Skill
+  const prevDiff83 = ui.difficulty; ui.difficulty = "easy";
+  mk("leo", "vera"); G.current = 1; G.phase = "main"; G.players[1].turns = 5; G.players[1].ap = 5;
+  G.players[1].hand = ["sword", "shield", "hammer"]; G.players[1].aiAdvDone = true;
+  G.players[1].easyCardsPlayed = 0; G.players[1].easyAttacksDone = 0;
+  G.players[0].board.front[0] = createUnit("sword", 0);
+  aiStep(); // plays 1 card (no hero skill!)
+  const easyOneCardOnly = G.players[1].easyCardsPlayed === 1 && !G.players[1].skillUsed;
+  const easySecondCardBlocked = !aiStep(); // no acting units -> cannot play a 2nd card!
+  ui.difficulty = prevDiff83;
+  ok("83. 新手友善(easy) AI 放水規則：不主動放主將技且每回合最多出1牌＋1攻", easyOneCardOnly && easySecondCardBlocked);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -4985,7 +5084,10 @@ function getStoryPlayerName() {
 }
 
 function interpStoryText(txt) {
-  return String(txt || "").replace(/\{用戶名\}/g, getStoryPlayerName());
+  const nm = getStoryPlayerName();
+  return String(txt || "")
+    .replace(/無名旅人\s*\{用戶名\}/g, nm === "無名旅人" ? "無名旅人" : `無名旅人 ${nm}`)
+    .replace(/\{用戶名\}/g, nm);
 }
 
 function buildStoryFrames(actKey, phase, save) {
@@ -7149,19 +7251,11 @@ function hasStoryLogin() {
 }
 
 function openStoryGateOrMap() {
-  if (!hasStoryLogin()) {
-    storyUI.draftNick = cloud.profile ? cloud.profile.nickname : (storyUI.draftNick || "");
-    storyUI.draftPin = (cloud.profile && /^\d{4}$/.test(cloud.profile.pin || "")) ? cloud.profile.pin : (storyUI.draftPin || "");
-    storyUI.loginErr = "";
-    ui.modal = { type: "storyLogin" };
-    render();
-    return;
-  }
   ui.screen = "story_map";
   ui.modal = null;
   storyUI.confirmReset = false;
   render();
-  if (isGasConfigured()) fetchStorySaveCloud(true);
+  if (hasStoryLogin() && isGasConfigured()) fetchStorySaveCloud(true);
 }
 
 async function submitStoryLogin() {
@@ -7332,7 +7426,8 @@ function startPrologueTutorial(step = 1) {
   unlockAudio(); uidSeq = 1; clearBattleTimers();
   const prevDiff = ui.difficulty;
   ui.difficulty = "easy";
-  const pName = `無名旅人 ${getStoryPlayerName()}`;
+  const rawPName = getStoryPlayerName();
+  const pName = rawPName === "無名旅人" ? "無名旅人" : `無名旅人 ${rawPName}`;
   const enemyHeroId = s === 2 ? "tutor_mother" : "tutor_father";
 
   const p0 = createPlayer("traveler", [], false, pName);
@@ -7409,9 +7504,10 @@ function startStoryBattle(chapterNum, opts = {}) {
     else pHeroId = eligible[0] || "traveler";
     storySave.selectedHero = pHeroId;
   }
+  const rawPName = getStoryPlayerName();
   const pName = pHeroId === "traveler"
-    ? `無名旅人 ${getStoryPlayerName()}`
-    : `${getStoryPlayerName()}（${getHeroDef(pHeroId).name.split(" ").pop()}）`;
+    ? (rawPName === "無名旅人" ? "無名旅人" : `無名旅人 ${rawPName}`)
+    : `${rawPName}（${getHeroDef(pHeroId).name.split(" ").pop()}）`;
 
   let pDeck = STANDARD_DECK.slice();
   if (canPrep) {
@@ -7483,7 +7579,8 @@ function startStoryBattle(chapterNum, opts = {}) {
   }
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
-  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, "mulligan");
+  const skipStoryMull = !ng && cfg.ch >= 1 && cfg.ch <= 3;
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipStoryMull ? "start" : "mulligan");
   if (!window.__SIM_MODE__) render();
 }
 
@@ -7666,7 +7763,7 @@ function storyMapHTML() {
         </div>
       </div>
       <div class="menu-top-actions">
-        <button class="knight-pill" id="btnStorySwitchUser" title="切換旅人名字與 PIN">🧭 ${escHTML(playerName)}</button>
+        <button class="knight-pill" id="btnStorySwitchUser" title="${hasStoryLogin() ? "切換旅人名字與 PIN" : "目前以訪客遊玩，點擊登入以雲端儲存進度"}">${hasStoryLogin() ? `🧭 ${escHTML(playerName)}` : `☁️ <span class="hide-sm">登入雲端存檔（訪客）</span><span class="show-sm">登入存檔</span>`}</button>
         <button class="icon-btn" id="btnStoryFeedback" title="留下寶貴意見給 BenMan">💌<span class="hide-sm"> 意見</span></button>
         ${bgmQuickBtnHTML()}
         <button class="icon-btn" id="btnStorySettings">⚙️</button>
@@ -7930,13 +8027,13 @@ function getPrologueTutorialGuideSelector() {
     return null;
   }
   const p = G.players[0];
-  if (G.phase === "advance") {
-    if (ui.selection && ui.selection.kind === "advance") {
+  if (G.prologueTutorial === 2 && p.turns >= 2 && p.board.front.some(s => !s)) {
+    const bkSw = getBackUnits(0).find(x => x.unit.type === "sword" && !isAdvanceBlocked(x.unit));
+    if (bkSw) {
       const fCol = p.board.front.findIndex(s => !s);
-      return fCol >= 0 ? `[data-slot="0:front:${fCol}"]` : "#btnSkipAdv";
+      return (ui.selection && ui.selection.kind === "unit" && ui.selection.uid === bkSw.unit.uid)
+        ? `[data-slot="0:front:${fCol}"]` : `[data-uid="${bkSw.unit.uid}"]`;
     }
-    const bkMelee = getBackUnits(0).find(x => UNIT_DEFS[x.unit.type].melee && !isAdvanceBlocked(x.unit));
-    return bkMelee ? `[data-uid="${bkMelee.unit.uid}"]` : "#btnSkipAdv";
   }
   if (G.phase !== "main") return null;
 
@@ -8023,12 +8120,130 @@ function isPrologueGuidedClick(el) {
   return false;
 }
 
+function clearHintHighlight() {
+  if (ui.hintTimer) { clearTimeout(ui.hintTimer); ui.hintTimer = null; }
+  ui.hintHighlight = null;
+}
+
+function computePlayerHint() {
+  if (!G || G.over || G.current !== 0 || G.phase !== "main") return null;
+  const p = G.players[0], opp = G.players[1];
+  const myUnits = getAllUnits(0), enUnits = getAllUnits(1), visEn = enUnits.filter(x => !x.unit.stealth);
+  const acting = myUnits.filter(x => canUnitAct(x.unit, 0));
+
+  for (const { unit } of acting) {
+    const vt = getValidAttackTargets(unit, 0);
+    if (vt.general) {
+      const c = attackRawDamage(unit, null, 0);
+      if (c.raw >= opp.hp) {
+        const isSel = ui.selection && ui.selection.kind === "unit" && ui.selection.uid === unit.uid;
+        return {
+          sel: isSel ? "#enemyGeneral" : `[data-uid="${unit.uid}"]`,
+          text: isSel ? "💡 直接點擊敵方主將完成斬殺！" : `💡 用【${UNIT_DEFS[unit.type].name}】直擊敵方主將即可獲勝！`
+        };
+      }
+    }
+  }
+
+  let bestAtk = null;
+  for (const { unit } of acting) {
+    const vt = getValidAttackTargets(unit, 0);
+    for (const tu of vt.units) {
+      const tp = findUnitPos(1, tu); if (!tp) continue;
+      const t = tp.unit, c = attackRawDamage(unit, t.type, 0);
+      const pv = previewDamage(t, c.raw);
+      if (pv.finalDmg <= 0) continue;
+      const sc = pv.finalDmg * 8 + (pv.kill ? 36 : 0) + (pv.breakShield ? 16 : 0) + (c.counter > 0 ? 12 : 0);
+      if (!bestAtk || sc > bestAtk.sc) bestAtk = { unit, target: t, c, pv, sc };
+    }
+    if (vt.general) {
+      const c = attackRawDamage(unit, null, 0);
+      if (c.raw > 0 && (!bestAtk || (c.raw * 10 + 18) > bestAtk.sc)) {
+        bestAtk = { unit, target: null, c, pv: null, sc: c.raw * 10 + 18 };
+      }
+    }
+  }
+  if (bestAtk) {
+    const isSel = ui.selection && ui.selection.kind === "unit" && ui.selection.uid === bestAtk.unit.uid;
+    if (!bestAtk.target) {
+      return {
+        sel: isSel ? "#enemyGeneral" : `[data-uid="${bestAtk.unit.uid}"]`,
+        text: isSel ? "💡 點擊敵方主將造成直接傷害！" : `💡 用【${UNIT_DEFS[bestAtk.unit.type].name}】直接攻擊敵方主將！`
+      };
+    }
+    const uName = UNIT_DEFS[bestAtk.unit.type].name, tName = UNIT_DEFS[bestAtk.target.type].name;
+    const reason = bestAtk.c.counter > 0 ? "，克制 +1 傷！" : bestAtk.pv.kill ? "，可直接擊殺！" : bestAtk.pv.breakShield ? "，可破除護盾！" : "！";
+    return {
+      sel: isSel ? `[data-uid="${bestAtk.target.uid}"]` : `[data-uid="${bestAtk.unit.uid}"]`,
+      text: `💡 用【${uName}】打【${tName}】${reason}`
+    };
+  }
+
+  const eff = effectiveAp(p);
+  const fCol = p.board.front.findIndex(s => !s), bCol = p.board.back.findIndex(s => !s);
+  let bestCard = null;
+  p.hand.forEach((id, idx) => {
+    const d = CARD_DEFS[id], cost = effectiveCardCost(id);
+    if (!d || eff < cost) return;
+    if (d.kind === "unit") {
+      const row = d.ranged ? (bCol >= 0 ? "back" : (fCol >= 0 ? "front" : null)) : (fCol >= 0 ? "front" : (bCol >= 0 ? "back" : null));
+      if (!row) return;
+      const col = row === "front" ? fCol : bCol;
+      const sc = (id === "shield" && row === "front" ? 65 : 42 + cost * 5);
+      if (!bestCard || sc > bestCard.sc) {
+        const isSel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
+        bestCard = {
+          sc,
+          sel: isSel ? `[data-slot="0:${row}:${col}"]` : `[data-hand="${idx}"]`,
+          text: id === "shield" && row === "front" ? "💡 建議派【盾牌手】放前排擋刀！" : `💡 建議派出【${d.name}】到${row === "front" ? "前排" : "後排"}！`
+        };
+      }
+    } else if (spellPlayable(id, 0)) {
+      let sc = 0, tgtSel = null, txt = `💡 建議使用魔法【${d.name}】！`;
+      if (id === "fireball" && visEn.length > 0) {
+        const t = visEn[0].unit; sc = 55; tgtSel = `[data-uid="${t.uid}"]`; txt = `💡 用【火球術】直接轟擊敵方【${UNIT_DEFS[t.type].name}】！`;
+      } else if (id === "heal") {
+        const inj = myUnits.find(x => x.unit.hp < x.unit.maxHp);
+        if (inj) { sc = 46; tgtSel = `[data-uid="${inj.unit.uid}"]`; txt = `💡 用【治療藥水】幫受傷的【${UNIT_DEFS[inj.unit.type].name}】回血！`; }
+      } else if (id === "bless" && acting.length > 0) {
+        const a = acting[0].unit; sc = 48; tgtSel = `[data-uid="${a.uid}"]`; txt = `💡 給【${UNIT_DEFS[a.type].name}】套上【力量祝福】提升傷害！`;
+      } else if (id === "guard") {
+        const g = myUnits.find(x => x.unit.shield < shieldCap(p));
+        if (g) { sc = 44; tgtSel = `[data-uid="${g.unit.uid}"]`; txt = `💡 用【守護之光】幫【${UNIT_DEFS[g.unit.type].name}】加護盾！`; }
+      } else if (id === "roar" || id === "hammer_storm" || id === "trap" || id === "white_king" || id === "black_king" || id === "nameless_veil" || id === "otherworld_ward") {
+        sc = 45;
+      }
+      if (sc > 0 && (!bestCard || sc > bestCard.sc)) {
+        const isSel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
+        bestCard = { sc, sel: (isSel && tgtSel) ? tgtSel : `[data-hand="${idx}"]`, text: txt };
+      }
+    }
+  });
+  if (bestCard) return { sel: bestCard.sel, text: bestCard.text };
+
+  if (fCol >= 0) {
+    const bkMelee = getBackUnits(0).find(x => UNIT_DEFS[x.unit.type].melee && !isAdvanceBlocked(x.unit));
+    if (bkMelee) {
+      const isSel = ui.selection && ui.selection.kind === "unit" && ui.selection.uid === bkMelee.unit.uid;
+      return {
+        sel: isSel ? `[data-slot="0:front:${fCol}"]` : `[data-uid="${bkMelee.unit.uid}"]`,
+        text: isSel ? "💡 點擊前排綠框免費前移！" : `💡 點選後排【${UNIT_DEFS[bkMelee.unit.type].name}】免費前移到前排！`
+      };
+    }
+  }
+
+  return { sel: "#btnEndTurn", text: "💡 本回合已無更多推薦動作，點「結束回合」吧！" };
+}
+
 function applyPrologueTutorialHighlight() {
   if (window.__SIM_MODE__ || ui.screen !== "battle") return;
   document.querySelectorAll(".tut-pulse-red").forEach(el => el.classList.remove("tut-pulse-red"));
   const oldPtr = document.getElementById("tutPointerPill");
   if (oldPtr) oldPtr.remove();
-  const sel = getPrologueTutorialGuideSelector();
+  const tutSel = getPrologueTutorialGuideSelector();
+  const hintSel = (!tutSel && ui.hintHighlight && ui.hintHighlight.expiresAt > Date.now()) ? ui.hintHighlight.sel : null;
+  const sel = tutSel || hintSel;
+  const pillLabel = tutSel ? "👇點這裡" : "👇推薦";
   if (!sel) return;
   const targetEl = document.querySelector(sel);
   if (!targetEl) return;
@@ -8037,13 +8252,13 @@ function applyPrologueTutorialHighlight() {
     const cur = document.querySelector(sel);
     const prev = document.getElementById("tutPointerPill");
     if (prev) prev.remove();
-    if (!cur || !G || !G.isPrologueTutorial || G.over || ui.screen !== "battle") return;
+    if (!cur || !G || G.over || ui.screen !== "battle") return;
     const r = cur.getBoundingClientRect();
     if (!r || (r.width === 0 && r.height === 0)) return;
     const pill = document.createElement("div");
     pill.id = "tutPointerPill";
     pill.className = "tut-pointer-pill";
-    pill.textContent = "👇點這裡";
+    pill.textContent = pillLabel;
     const cx = Math.max(46, Math.min(window.innerWidth - 46, r.left + r.width / 2));
     const ty = r.top >= 34 ? (r.top - 28) : (r.top + 4);
     pill.style.left = cx + "px";
@@ -8056,8 +8271,8 @@ function applyPrologueTutorialHighlight() {
 function coverHTML() {
   return `<div class="cover-shell ${ui.coverRevealed ? "revealed" : ""}" id="coverShell">
     <picture class="cover-picture">
-      <source media="(max-aspect-ratio: 4/5)" srcset="./assets/cover_mobile.jpg"/>
-      <source media="(max-aspect-ratio: 3/2)" srcset="./assets/cover_tablet.jpg"/>
+      <source media="(max-width: 640px) and (orientation: portrait)" srcset="./assets/cover_mobile.jpg"/>
+      <source media="(max-width: 1080px)" srcset="./assets/cover_tablet.jpg"/>
       <img class="cover-img" src="./assets/cover_desktop.jpg" alt="上古曙光 Ancient Dawn: Two-Kings"/>
     </picture>
     <div class="cover-scrim"></div>
@@ -8099,8 +8314,11 @@ function bindCover() {
   bindOverlays();
 }
 
+const FEEDBACK_PROMPTED_KEY = "ancient_dawn_feedback_prompted_v1";
 function openFeedbackModal() {
   ui.feedbackSending = false;
+  ui.exitPromptShown = true;
+  try { localStorage.setItem(FEEDBACK_PROMPTED_KEY, "1"); } catch (e) {}
   ui.modal = { type: "feedback" };
   render();
 }
@@ -8172,7 +8390,7 @@ function menuHTML() {
             `<button class="menu-deck-chip ${ui.activeDeckName===d.name && ui.heroId===d.heroId ? "active" : ""}" data-mcloudslot="${d.slot}" title="一鍵載入雲端槽 ${d.slot}：${escHTML(d.name)}（${HEROES[d.heroId].name}）">☁️${d.slot}:${escHTML(d.name)}</button>`
           ).join("")}</span>`;
         })()}
-        <button class="icon-btn ${ui.difficulty==="easy"?"on":""}" data-diff="easy">簡單</button>
+        <button class="icon-btn ${ui.difficulty==="easy"?"on":""}" data-diff="easy">新手友善</button>
         <button class="icon-btn ${ui.difficulty==="normal"?"on":""}" data-diff="normal">普通</button>
         <button class="icon-btn ${ui.difficulty==="hard"?"on":""}" data-diff="hard" title="困難模式 AI 會使用對應英雄的 20 張專精卡組">困難(專精組)</button>
       </div>
@@ -8448,16 +8666,22 @@ function isUnitTarg(ownerIdx, u, row) {
 
 function laneHTML(ownerIdx, row) {
   const b = G.players[ownerIdx].board[row];
+  const selUnitPos = (G.current === 0 && G.phase === "main" && ui.selection && ui.selection.kind === "unit") ? findUnitPos(0, ui.selection.uid) : null;
+  const selCanFreeAdv = !!(selUnitPos && selUnitPos.row === "back" && !isAdvanceBlocked(selUnitPos.unit));
   return `<div class="lane">${b.map((u, col) => {
-    const empT = G.current === 0 && ownerIdx === 0 && !u && ((G.phase === "advance" && row === "front" && ui.selection && ui.selection.kind === "advance") || (G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId]));
-    if (!u) return `<div class="slot ${row} ${empT?"empty-target":""}" data-slot="${ownerIdx}:${row}:${col}"><span class="slot-label">${empT?"置此":""}</span></div>`;
+    const isSummonTarg = G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId];
+    const isAdvTarg = G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && row === "front" && selCanFreeAdv;
+    const empT = isSummonTarg || isAdvTarg;
+    if (!u) return `<div class="slot ${row} ${empT?"empty-target":""}" data-slot="${ownerIdx}:${row}:${col}"><span class="slot-label">${isAdvTarg?"⬆️前移":isSummonTarg?"置此":""}</span></div>`;
     const sel = ui.selection && ((ui.selection.kind==="unit"||ui.selection.kind==="advance") && ui.selection.uid===u.uid || ui.selection.firstSwapUid===u.uid);
     const targ = isUnitTarg(ownerIdx, u, row);
-    const adv = G.phase === "advance" && ownerIdx === 0 && row === "back" && !isAdvanceBlocked(u) && G.players[0].board.front.some(s => !s);
     const canAct = ownerIdx === 0 && canUnitAct(u, 0);
+    const isSleeping = ownerIdx === 0 && !u.canAct && u.extraAttacks <= 0 && !u.casting && u.summonedTurn === G.players[0].turns;
     return `<div class="slot ${row}">
-      <div class="unit ${ownerIdx===0?"player":"enemy"} ${u.stealth?"stealthed":""} ${sel?"selected":""} ${targ&&!adv?"targetable":""} ${adv?"advance-ready":""} ${canAct&&!sel&&!targ?"can-act":""} ${u.casting?"casting":""} ${u.parryReady?"parry-ring":""}" data-unit="${ownerIdx}:${u.uid}" data-uid="${u.uid}">
+      <div class="unit ${ownerIdx===0?"player":"enemy"} ${u.stealth?"stealthed":""} ${sel?"selected":""} ${targ?"targetable":""} ${canAct&&!sel&&!targ?"can-act":""} ${u.casting?"casting":""} ${u.parryReady?"parry-ring":""}" data-unit="${ownerIdx}:${u.uid}" data-uid="${u.uid}">
         ${unitPreviewHTML(ownerIdx, u)}
+        ${isSleeping ? `<span class="sleep-tag">💤 準備</span>` : ""}
+        <button class="unit-info-btn" data-uinfo="${ownerIdx}:${u.uid}" title="檢視單位詳細資訊與狀態">i</button>
         <div class="unit-top">
           <div class="unit-img" data-fallback="⚔️">${unitPortraitHTML(u.type, UNIT_DEFS[u.type].name)}</div>
           <div class="unit-meta">
@@ -8485,7 +8709,7 @@ function battleHTML() {
   const handCards = p.hand.map((id, idx) => {
     const d = CARD_DEFS[id], isSp = d.kind === "spell", cost = effectiveCardCost(id);
     const sel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
-    const ok = myTurn && G.phase === "main" && p.ap >= cost && (!isSp || spellPlayable(id, 0));
+    const ok = myTurn && G.phase === "main" && effectiveAp(p) >= cost && (!isSp || spellPlayable(id, 0));
     const hBonus = (!isSp && getHeroDef(p.heroId).unit === id) ? `<span class="hand-bonus-tag">👑加成</span>` : (p.heroId === "vera" && !d.noVeraDouble && (id === "fireball" || id === "trap" || id === "prayer" || id === "judgment_bell" || id === "death_ward")) ? `<span class="hand-bonus-tag">👑×2傷</span>` : (d.token ? `<span class="hand-bonus-tag">專屬</span>` : (d.maxCopies === 1) ? `<span class="hand-bonus-tag">特魔</span>` : "");
     const spCls = isSp && d.maxCopies === 1 ? "special-spell" : (d.token ? "exclusive-card" : "");
     return `<div class="h-card ${isSp?"spell":""} ${spCls} ${sel?"selected":""} ${!ok?"disabled":""}" data-hand="${idx}" style="z-index:${idx+1};">
@@ -8526,11 +8750,13 @@ function battleHTML() {
       <div class="b-center">
         <div class="b-gen-enemy ${enGenTarg?"targetable":""}" id="enemyGeneral">
           <div class="gen-left">
-            <div class="gen-av" data-fallback="👑">${heroPortraitHTML(ai.heroId, ai.name)}</div>
             <div style="min-width:0;">
               <div class="gen-title">${ai.name}</div>
               <div class="gen-sub">${getHeroDef(ai.heroId).passive}</div>
             </div>
+          </div>
+          <div class="gen-center-av">
+            <div class="gen-av" data-fallback="👑">${heroPortraitHTML(ai.heroId, ai.name)}</div>
           </div>
           <div class="gen-right">
             ${ai.bossType?`<span class="chip boss-phase">P${ai.bossPhase}</span>`:""}
@@ -8549,37 +8775,38 @@ function battleHTML() {
         <div class="b-board">
           ${laneHTML(1, "back")}
           ${laneHTML(1, "front")}
-          <div class="mid-line ${G.phase==="advance"&&myTurn?"adv-banner":""}">${G.phase==="advance"&&myTurn?(ui.selection&&ui.selection.kind==="advance"?"⬆️ 請點選我方前線高亮空格完成補位！":"⬆️ 補位階段（免費）：點高亮後線單位→前線空格，或按下方「跳過補位」"):"⚜️ 前線 → 後線 → 主將 ⚜️"}</div>
+          <div class="mid-line">⚜️ 前線 → 後線 → 主將 ⚜️</div>
           ${laneHTML(0, "front")}
           ${laneHTML(0, "back")}
         </div>
 
         <div class="b-player-bar" id="playerGeneral">
-          <div class="p-bar-row">
+          <div class="p-bar-row p-top-row">
             <div class="gen-left">
-              <div class="gen-av" style="width:32px;height:32px;" data-fallback="👑">${heroPortraitHTML(p.heroId, p.name)}</div>
               <span class="chip hp">❤${p.hp}/${p.maxHp}</span>
               ${(p.heroShield||0)>0?`<span class="chip hshield">🛡${p.heroShield}</span>`:""}
               ${p.heroId==="sera"?`<span class="chip ash" title="敵我每有2名非亡者之骸兵種陣亡獲得0費亡者之骸">☠️${p.ashCount||0}/2</span>`:""}
               <span class="ap-gems">⚡${p.ap}/${p.maxAp} ${gems.join("")}</span>
+              ${p.turns<=3 && p.tempAp>0 ? `<span class="chip temp-ap" title="前3回合出牌或放主將技時自動補扣臨時行動點">✦×${p.tempAp}</span>` : ""}
+            </div>
+            <div class="gen-center-av">
+              <div class="gen-av" data-fallback="👑">${heroPortraitHTML(p.heroId, p.name)}</div>
             </div>
             <div class="gen-right">
               ${isHealBlocked(0)?`<span class="chip noheal">⛓️禁療</span>`:""}
               ${(G.mode==="standard"||G.mode==="story")&&!G.isPrologueTutorial&&p.deck.length===0&&p.hand.length===1?`<span class="chip hp" title="牌庫已空，手牌歸0結束回合將戰敗！">⚠️庫空剩1牌</span>`:""}${p.trapSet?`<span class="chip trap">已蓋陷阱</span>`:""}${p.heroInvuln?`<span class="chip invuln" title="異界加護：主將無敵至下回合開始">✨異界加護</span>`:""}
               ${p.wallActive?`<span class="chip wall">牆−1</span>`:""}
-              <button class="pile-btn" data-pile="p-deck">庫${p.deck.length}</button>
+              <button class="pile-btn ${myTurn&&G.phase==="main"&&!p.supplyUsed&&effectiveAp(p)>=2&&p.deck.length>0?"supply-ready":""}" id="btnDeckSupply" title="點擊消耗 2 行動點抽 1 張牌（每回合限一次）">🃏庫${p.deck.length}${myTurn&&!p.supplyUsed&&effectiveAp(p)>=2&&p.deck.length>0?"(+1)":""}</button>
               <button class="pile-btn" data-pile="p-discard">棄${p.discard.length}</button>
             </div>
           </div>
           <div class="p-bar-row">
-            <div style="display:flex;gap:4px;">
+            <div style="display:flex;gap:5px;align-items:center;">
               ${p.disableSkill ? `<button class="btn-secondary" disabled title="一周目無名旅人無主將技能">🧭旅人</button>` : `<button class="btn-gold" id="btnSkill" ${!(myTurn&&G.phase==="main"&&skillAvailable(0))?"disabled":""}>👑${getHeroDef(p.heroId).skillName}${p.skillUsed?"(完)":p.turns<5?`(${5-p.turns}回)`:`(${skillCost(p)}費)`}</button>`}
-              <button class="btn-secondary" id="btnTempAp" ${!(myTurn&&G.phase==="main"&&p.tempAp>0)?"disabled":""}>✦×${p.tempAp}</button>
-              <button class="btn-secondary" id="btnSupply" ${!(myTurn&&G.phase==="main"&&!p.supplyUsed&&p.ap>=2)?"disabled":""} title="消耗 2 行動點抽 1 張牌（每回合限一次）"><span class="hide-sm">🃏</span>抽牌(2費)</button>
               ${p.heroId==="brown"?`<button class="btn-secondary" id="btnBrownStorm" ${!(myTurn&&G.phase==="main"&&!p.brownStormUsed&&p.hp>2)?"disabled":""} title="自損2血獲得1張戰錘風暴（每回合限一次）">🌪️−2血</button>`:""}
             </div>
-            <div style="display:flex;gap:4px;">
-              ${G.phase==="advance"&&myTurn?`<button class="btn-gold" id="btnSkipAdv">跳過補位</button>`:""}
+            <div style="display:flex;gap:5px;align-items:center;">
+              <button class="btn-secondary" id="btnHint" ${!(myTurn&&G.phase==="main")?"disabled":""} title="免費為你推薦當前最佳一步">💡 提示</button>
               <button class="btn-primary" id="btnEndTurn" ${!myTurn||G.phase==="discard"?"disabled":""}>結束回合</button>
             </div>
           </div>
@@ -8802,7 +9029,7 @@ function overlaysHTML() {
       const bannerTxt = fIdx === 0 ? "⚔️ 本場由【我方】先手！" : "🛡️ 本場由【敵方】先手，我方為後手！";
       const fRule = isPuz ? "殘局限定・我方先攻斬殺" : "起手 4 張牌・第 1 回合正常抽牌先攻";
       const sRule = isPuz ? "殘局防守方" : "起手 5 張牌 ＋ 2 枚臨時行動點";
-      const ctaTxt = isPuz ? "⚔️ 確認，開始對決" : "⚔️ 確認，進入起手換牌";
+      const ctaTxt = isPuz ? "⚔️ 確認，開始對決" : m.nextStep === "start" ? "⚔️ 確認，立即開戰！" : "⚔️ 確認，進入起手換牌";
       html += `<div class="modal-backdrop"><div class="modal-box">
         <div class="modal-head"><h2>🪙 先後手判定</h2></div>
         <div class="modal-body">
@@ -9041,6 +9268,50 @@ function overlaysHTML() {
           <button class="btn-primary" id="btnCloseModal2">確定</button>
         </div>
       </div></div>`;
+    } else if (m.type === "unitInfo") {
+      const up = G && findUnitPos(m.ownerIdx, m.uid);
+      if (up) {
+        const u = up.unit, d = UNIT_DEFS[u.type], ow = G.players[m.ownerIdx];
+        const curAtk = unitCurrentAtk(u);
+        const statuses = [];
+        if (m.ownerIdx === 0 && !u.canAct && u.extraAttacks <= 0 && !u.casting && u.summonedTurn === ow.turns) statuses.push({ tag: "💤 準備中", desc: "本回合剛派出，下回合起才能攻擊（若在後排可免費前移）。" });
+        if (d.taunt) statuses.push({ tag: "🛡️ 嘲諷", desc: STATUS_HELP.taunt.desc });
+        if (u.parryReady) statuses.push({ tag: "⚔️ 格擋就緒", desc: STATUS_HELP.parry.desc });
+        if (d.ambush) statuses.push({ tag: "⚡ 突襲", desc: STATUS_HELP.ambush.desc });
+        if (d.ranged) statuses.push({ tag: "🏹 遠程", desc: STATUS_HELP.ranged.desc });
+        if (d.splash) statuses.push({ tag: "🔨 橫掃", desc: STATUS_HELP.splash.desc });
+        if (u.stealth) statuses.push({ tag: "🌫️ 隱密", desc: STATUS_HELP.stealth.desc });
+        if (d.pierce) statuses.push({ tag: "🏹 貫穿", desc: STATUS_HELP.pierce.desc });
+        if (u.casting) statuses.push({ tag: "🔥 詠唱火雨中", desc: STATUS_HELP.casting.desc });
+        if (u.curses.length > 0) statuses.push({ tag: `☠️ 詛咒 ×${u.curses.length}`, desc: `目前攻擊力 −${u.curses.length}${u.curses.some(c=>c.noAdvance)?"，且無法前移補位":""}。` });
+        if ((u.tempAtkDown || 0) > 0) statuses.push({ tag: `↓ −${u.tempAtkDown}攻`, desc: STATUS_HELP.atkDown.desc });
+        if (u.bkLockUntil && u.bkLockUntil >= ow.turns) statuses.push({ tag: "🔒 鎖定位置", desc: STATUS_HELP.lock.desc });
+        if (u.permAtk > 0) statuses.push({ tag: `✨ 永久強化 +${u.permAtk}攻`, desc: "透過魔法或淨化獲得的永久攻擊力加成。" });
+        if (u.tempAtk > 0) statuses.push({ tag: `🔥 本回合 +${u.tempAtk}攻`, desc: "本回合臨時攻擊力加成。" });
+        const stHtml = statuses.length
+          ? statuses.map(s => `<div class="log-row"><strong>${s.tag}</strong>：${escHTML(s.desc)}</div>`).join("")
+          : `<div class="log-row">目前無特殊異常狀態。</div>`;
+        html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
+          <div class="modal-head"><h2>📋 ${escHTML(d.name)}（${m.ownerIdx===0?"我方":"敵方"}・${up.row==="front"?"前排":"後排"}）</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+          <div class="modal-body" style="gap:8px;">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div style="width:66px;height:66px;border-radius:10px;overflow:hidden;border:2px solid #b5832c;flex-shrink:0;">${unitPortraitHTML(u.type, d.name)}</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;font-family:var(--font-display);font-weight:900;font-size:13px;">
+                  <span class="chip">費用 ${effectiveCardCost(u.type)}</span>
+                  <span class="chip" style="color:#9c2c12;">⚔ 攻擊 ${curAtk}</span>
+                  <span class="chip" style="color:#1b558a;">🛡 護盾 ${u.shield}</span>
+                  <span class="chip hp">❤ 血量 ${u.hp}/${u.maxHp}</span>
+                </div>
+                <div style="font-size:12px;color:#3d2812;line-height:1.45;">${escHTML(d.desc)}</div>
+              </div>
+            </div>
+            <div style="font-size:11.5px;font-weight:900;color:#6b471d;margin-top:2px;">目前狀態與效果</div>
+            ${stHtml}
+          </div>
+          <div class="modal-foot"><button class="btn-primary" id="btnCloseModal2">關閉</button></div>
+        </div></div>`;
+      }
     } else if (m.type === "feedback") {
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>💌 給 BenMan 的意見箱</h2><button class="icon-btn" id="btnSkipFeedback">✕</button></div>
@@ -9353,6 +9624,7 @@ function bindOverlays() {
   if (toOkBtn) toOkBtn.addEventListener("click", () => {
     const next = ui.modal && ui.modal.nextStep;
     if (next === "mulligan") { ui.modal = { type: "mulligan" }; render(); }
+    else if (next === "start") { ui.modal = null; beginTurn(G.first); }
     else { ui.modal = null; render(); }
   });
   const md = document.getElementById("btnMullDone");
@@ -9617,9 +9889,11 @@ function bindBattle() {
   if (bfb) bfb.addEventListener("click", openFeedbackModal);
   document.getElementById("btnLog").addEventListener("click", () => { ui.unreadLog = false; ui.sheet = { type: "log", page: 0 }; render(); });
 
-  document.querySelectorAll("[data-st]").forEach(el => el.addEventListener("click", (e) => {
-    e.stopPropagation(); const h = STATUS_HELP[el.dataset.st], r = el.getBoundingClientRect();
-    ui.popover = { title: h.title, body: h.desc, x: r.left, y: r.bottom + 8 }; render();
+  document.querySelectorAll("[data-uinfo]").forEach(el => el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const [oStr, uid] = el.dataset.uinfo.split(":");
+    ui.modal = { type: "unitInfo", ownerIdx: Number(oStr), uid };
+    render();
   }));
   document.querySelectorAll("[data-pile]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation(); const k = el.dataset.pile;
@@ -9638,18 +9912,22 @@ function bindBattle() {
   });
   document.querySelectorAll("[data-slot]").forEach(el => el.addEventListener("click", () => {
     if (!isPrologueGuidedClick(el)) return;
+    clearHintHighlight();
     const [o, r, c] = el.dataset.slot.split(":");
     if (G.current !== 0 || Number(o) !== 0) return;
-    if (G.phase === "advance" && r === "front" && ui.selection && ui.selection.kind === "advance") { moveUnitAdvance(0, ui.selection.uid, Number(c)); render(); }
-    else if (G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId]) { summonUnit(0, ui.selection.idx, r, Number(c)); render(); }
+    if (G.phase === "main" && r === "front" && ui.selection && ui.selection.kind === "unit") {
+      const up = findUnitPos(0, ui.selection.uid);
+      if (up && up.row === "back" && !isAdvanceBlocked(up.unit)) { moveUnitAdvance(0, ui.selection.uid, Number(c)); render(); return; }
+    }
+    if (G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId]) { summonUnit(0, ui.selection.idx, r, Number(c)); render(); }
   }));
   document.querySelectorAll("[data-hand]").forEach(el => el.addEventListener("click", () => {
     if (G.over || G.current !== 0) return;
     if (!isPrologueGuidedClick(el)) return;
-    if (G.phase === "advance") { ui.lastTicker = "⬆️ 目前為補位階段！請先點高亮後線單位補位，或按下方「跳過補位」"; render(); return; }
+    clearHintHighlight();
     if (G.phase !== "main") return;
     const idx = Number(el.dataset.hand), p = G.players[0], id = p.hand[idx], d = CARD_DEFS[id];
-    if (p.ap < effectiveCardCost(id) || (d.kind === "spell" && !spellPlayable(id, 0))) { ui.lastTicker = `「${d.name}」目前無法使用`; render(); return; }
+    if (effectiveAp(p) < effectiveCardCost(id) || (d.kind === "spell" && !spellPlayable(id, 0))) { ui.lastTicker = `「${d.name}」目前無法使用`; render(); return; }
     if (d.kind === "unit") maybeTriggerTutorial(2); else maybeTriggerTutorial(6);
     if (id === "trap" || id === "roar" || id === "hammer_storm" || id === "shield_to_atk" || id === "judgment_bell" || id === "last_stand" || id === "white_king" || id === "black_king" || id === "otherworld_ward" || id === "nameless_veil") { playSpell(0, idx); render(); return; }
     if (id === "revive") { ui.modal = { type: "revive", handIdx: idx, units: [...new Set(p.discard.filter(x=>UNIT_DEFS[x] && !UNIT_DEFS[x].token))], isSkill: false }; render(); return; }
@@ -9722,28 +10000,61 @@ function bindBattle() {
       }
     }
     if (o === 0) {
-      if (!canUnitAct(pos.unit, 0)) { ui.lastTicker = "此單位不可行動"; render(); return; }
+      clearHintHighlight();
+      const canFreeAdv = pos.row === "back" && !isAdvanceBlocked(pos.unit) && G.players[0].board.front.some(s => !s);
+      const isSleeping = !pos.unit.canAct && pos.unit.extraAttacks <= 0 && !pos.unit.casting && pos.unit.summonedTurn === G.players[0].turns;
+      if (!canUnitAct(pos.unit, 0) && !canFreeAdv) {
+        if (isSleeping) showToast("剛派出的兵種下回合才能攻擊！");
+        else ui.lastTicker = "此單位不可行動";
+        render(); return;
+      }
+      if (!canUnitAct(pos.unit, 0) && canFreeAdv) {
+        ui.selection = (ui.selection && ui.selection.kind === "unit" && ui.selection.uid === uid) ? null : { kind: "unit", uid };
+        ui.lastTicker = ui.selection ? `已選後排「${UNIT_DEFS[pos.unit.type].name}」：請點前排綠框「⬆️前移」免費補位` : "已取消選擇";
+        render(); return;
+      }
       if ((pos.unit.type === "white" || pos.unit.type === "black") && pos.unit.canAct) { ui.selection = { kind: "unit", uid }; ui.modal = { type: "mageChoice", uid, unitType: pos.unit.type }; render(); return; }
       if (pos.unit.type === "ash_archer") { ui.selection = { kind: "unit", uid }; ui.modal = { type: "archerChoice", uid }; render(); return; }
       if (getAllUnits(1).some(x => x.unit.shield > 0 || counterMod(pos.unit.type, x.unit.type) !== 0)) maybeTriggerTutorial(4);
       ui.selection = (ui.selection && ui.selection.kind === "unit" && ui.selection.uid === uid) ? null : { kind: "unit", uid };
-      ui.lastTicker = ui.selection ? `已選「${UNIT_DEFS[pos.unit.type].name}」：請點高亮目標` : "已取消選擇"; render();
+      ui.lastTicker = ui.selection ? `已選「${UNIT_DEFS[pos.unit.type].name}」：請點高亮目標${canFreeAdv?"（或點前排綠框免費前移）":""}` : "已取消選擇"; render();
     }
   }));
   const bs = document.getElementById("btnSkill");
   if (bs) bs.addEventListener("click", () => {
+    clearHintHighlight();
     const h = G.players[0].heroId;
     if (h === "leo") { ui.kingSel.clear(); ui.modal = { type: "king", elig: kingEligibleUnits(0) }; render(); }
     else if (h === "eileen") { ui.modal = { type: "revive", units: [...new Set(G.players[0].discard.filter(x=>UNIT_DEFS[x] && !UNIT_DEFS[x].token))], isSkill: true }; render(); }
     else if (h === "sera") { ui.modal = { type: "seraSkill", targetUid: null }; render(); }
     else { executeHeroSkill(0); render(); }
   });
-  const bt = document.getElementById("btnTempAp"); if (bt) bt.addEventListener("click", () => { if (!isPrologueGuidedClick(bt)) return; useTempAp(0); render(); });
-  const bp = document.getElementById("btnSupply"); if (bp) bp.addEventListener("click", () => { if (!isPrologueGuidedClick(bp)) return; useSupply(0); render(); });
-  const bbs = document.getElementById("btnBrownStorm"); if (bbs) bbs.addEventListener("click", () => { if (!isPrologueGuidedClick(bbs)) return; triggerBrownStormSacrifice(0); render(); });
-  const bsa = document.getElementById("btnSkipAdv"); if (bsa) bsa.addEventListener("click", () => { if (!isPrologueGuidedClick(bsa)) return; G.phase = "main"; ui.selection = null; ui.lastTicker = `已跳過補位，進入主階段（行動點 ${G.players[0].ap}）`; render(); });
+  const bds = document.getElementById("btnDeckSupply");
+  if (bds) bds.addEventListener("click", () => {
+    if (!isPrologueGuidedClick(bds)) return;
+    clearHintHighlight();
+    const p = G.players[0];
+    if (G.current !== 0 || G.phase !== "main") return;
+    if (p.deck.length === 0) { showToast("牌庫已空，無法抽牌！"); return; }
+    if (p.supplyUsed) { showToast("本回合已抽過補給牌（每回合限一次）！"); return; }
+    if (effectiveAp(p) < 2) { showToast("需要 2 點行動點才能抽牌！"); return; }
+    useSupply(0); render();
+  });
+  const bbs = document.getElementById("btnBrownStorm"); if (bbs) bbs.addEventListener("click", () => { if (!isPrologueGuidedClick(bbs)) return; clearHintHighlight(); triggerBrownStormSacrifice(0); render(); });
+  const bh = document.getElementById("btnHint");
+  if (bh) bh.addEventListener("click", () => {
+    if (G.over || G.current !== 0 || G.phase !== "main") return;
+    const h = computePlayerHint();
+    if (!h) return;
+    clearHintHighlight();
+    ui.hintHighlight = { sel: h.sel, text: h.text, expiresAt: Date.now() + 4000 };
+    ui.lastTicker = h.text;
+    ui.hintTimer = setTimeout(() => { clearHintHighlight(); render(); }, 4000);
+    render();
+  });
   const be = document.getElementById("btnEndTurn"); if (be) be.addEventListener("click", () => {
     if (!isPrologueGuidedClick(be)) return;
+    clearHintHighlight();
     if (G && G.mode === "story" && storySave.tutorialEnabled && !storySave.tutorialSeenSteps.includes(7)) { maybeTriggerTutorial(7); render(); return; }
     if (G && (G.mode === "standard" || G.mode === "story") && !G.isPrologueTutorial && G.players[0].hand.length === 0 && G.players[0].deck.length === 0) {
       ui.modal = { type: "confirmEmptyEnd" }; render(); return;
@@ -9756,13 +10067,20 @@ function bindBattle() {
 }
 
 window.__GAME_BOOTED__ = true;
-if (!window.__SIM_MODE__ && typeof document !== "undefined" && document.addEventListener) {
-  document.addEventListener("mouseleave", (e) => {
-    if (e && typeof e.clientY === "number" && e.clientY <= 4 && !ui.exitPromptShown && !ui.modal) {
-      ui.exitPromptShown = true;
-      openFeedbackModal();
-    }
-  });
+if (!window.__SIM_MODE__ && typeof setTimeout === "function") {
+  let alreadyPrompted = false;
+  try { alreadyPrompted = localStorage.getItem(FEEDBACK_PROMPTED_KEY) === "1"; } catch (e) {}
+  if (!alreadyPrompted) {
+    const scheduleFeedbackPrompt = (delayMs) => {
+      setTimeout(() => {
+        try { if (localStorage.getItem(FEEDBACK_PROMPTED_KEY) === "1") return; } catch (e) {}
+        if (ui.exitPromptShown) return;
+        if (ui.modal) { scheduleFeedbackPrompt(30000); return; }
+        openFeedbackModal();
+      }, delayMs);
+    };
+    scheduleFeedbackPrompt(10 * 60 * 1000);
+  }
 }
 render();
 if (cloud.profile && isGasConfigured() && !window.__SIM_MODE__ && typeof fetch === "function") {

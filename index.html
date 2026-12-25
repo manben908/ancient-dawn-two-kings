@@ -532,10 +532,10 @@
 
   /* 2. Enemy General Bar: ~9% (Centered General Portrait) */
   .b-gen-enemy {
-    height: 9dvh; min-height: 48px; max-height: 64px; flex-shrink: 0;
+    height: auto; min-height: 54px; max-height: 76px; flex-shrink: 0;
     background: linear-gradient(135deg, rgba(252, 234, 228, 0.96) 0%, rgba(237, 206, 198, 0.96) 100%);
     border: 2px solid #963029;
-    border-radius: 10px; padding: 3px 9px;
+    border-radius: 10px; padding: 4px 9px;
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
     box-shadow: inset 0 0 0 1px rgba(242, 198, 102, 0.45), 0 4px 12px rgba(0, 0, 0, 0.36);
   }
@@ -671,15 +671,30 @@
   .pred-badge.zero { background: #6b6359; }
   .pred-badge.shield { background: #266096; }
 
-  /* 4. Player General & Controls Bar: ~12% */
+  /* 4. Player General & Controls Bar */
   .b-player-bar {
-    height: 12dvh; min-height: 64px; max-height: 84px; flex-shrink: 0;
+    height: auto; min-height: 70px; max-height: 112px; flex-shrink: 0;
     background: linear-gradient(135deg, rgba(247, 239, 222, 0.96) 0%, rgba(230, 213, 180, 0.96) 100%);
     border: 2px solid #285d8e;
-    border-radius: 10px; padding: 3px 8px;
-    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+    border-radius: 10px; padding: 5px 8px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
     box-shadow: inset 0 0 0 1px rgba(242, 203, 104, 0.48), 0 4px 12px rgba(0, 0, 0, 0.38);
   }
+  .p-passive-line {
+    flex: 1; min-width: 0; text-align: center; padding: 0 8px;
+    font-size: 10.5px; font-weight: 700; color: #543716;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hero-info-btn {
+    position: absolute; top: 5px; right: 5px; z-index: 6;
+    width: 19px; height: 19px; border-radius: 50%; padding: 0;
+    border: 1.5px solid #d4a64a; background: rgba(34, 22, 11, 0.9);
+    color: #ffe8a3; font-family: Georgia, serif; font-style: italic;
+    font-size: 12px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+  }
+  .hero-info-btn:hover { background: #7a231c; color: #fff; transform: scale(1.1); }
   .p-bar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
   }
@@ -8361,7 +8376,8 @@ function menuHTML() {
   const heroTiles = Object.values(HEROES).map(h => {
     const unlocked = isHeroUnlocked(h.id);
     return `
-    <div class="hero-tile ${ui.heroId===h.id && unlocked ? "selected" : ""} ${unlocked ? "" : "locked"}" data-hero="${h.id}" title="${unlocked ? escHTML(h.name) : escHTML(getHeroLockReason(h.id))}">
+    <div class="hero-tile ${ui.heroId===h.id && unlocked ? "selected" : ""} ${unlocked ? "" : "locked"}" data-hero="${h.id}" style="position:relative;" title="${unlocked ? escHTML(h.name) : escHTML(getHeroLockReason(h.id))}">
+      <button class="hero-info-btn" data-hinfo="${h.id}" title="檢視 ${escHTML(h.name)} 資訊與專精卡組">i</button>
       <div class="hero-img-box" data-fallback="👑">${heroPortraitHTML(h.id, h.name)}${unlocked ? "" : `<span class="hero-lock-badge">🔒 未解鎖</span>`}</div>
       <div class="hero-tile-name">${h.name.split(" ").pop()} <span style="color:#9e2721;font-size:10px;font-family:var(--font-display);">❤${h.maxHp}</span></div>
       <div class="hero-tile-sub">${unlocked ? h.passive : "完成故事第一週目解鎖"}</div>
@@ -8801,11 +8817,12 @@ function battleHTML() {
             </div>
           </div>
           <div class="p-bar-row">
-            <div style="display:flex;gap:5px;align-items:center;">
+            <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
               ${p.disableSkill ? `<button class="btn-secondary" disabled title="一周目無名旅人無主將技能">🧭旅人</button>` : `<button class="btn-gold" id="btnSkill" ${!(myTurn&&G.phase==="main"&&skillAvailable(0))?"disabled":""}>👑${getHeroDef(p.heroId).skillName}${p.skillUsed?"(完)":p.turns<5?`(${5-p.turns}回)`:`(${skillCost(p)}費)`}</button>`}
               ${p.heroId==="brown"?`<button class="btn-secondary" id="btnBrownStorm" ${!(myTurn&&G.phase==="main"&&!p.brownStormUsed&&p.hp>2)?"disabled":""} title="自損2血獲得1張戰錘風暴（每回合限一次）">🌪️−2血</button>`:""}
             </div>
-            <div style="display:flex;gap:5px;align-items:center;">
+            <div class="p-passive-line" title="${escHTML(getHeroDef(p.heroId).passive)}">${escHTML(getHeroDef(p.heroId).passive)}</div>
+            <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
               <button class="btn-secondary" id="btnHint" ${!(myTurn&&G.phase==="main")?"disabled":""} title="免費為你推薦當前最佳一步">💡 提示</button>
               <button class="btn-primary" id="btnEndTurn" ${!myTurn||G.phase==="discard"?"disabled":""}>結束回合</button>
             </div>
@@ -9268,6 +9285,49 @@ function overlaysHTML() {
           <button class="btn-primary" id="btnCloseModal2">確定</button>
         </div>
       </div></div>`;
+    } else if (m.type === "heroInfo") {
+      const h = getHeroDef(m.heroId);
+      const unlocked = isHeroUnlocked(h.id);
+      const spec = HERO_SPECIALIST_DECKS[h.id];
+      const counts = {};
+      if (spec && Array.isArray(spec.cards)) spec.cards.forEach(cid => { counts[cid] = (counts[cid] || 0) + 1; });
+      const deckChips = Object.entries(counts).map(([cid, cnt]) => {
+        const cd = CARD_DEFS[cid];
+        if (!cd) return "";
+        return `<span class="chip" style="font-size:11px;padding:2px 7px;">${cd.kind==="spell"?cd.icon:"⚔️"} ${escHTML(cd.name)} ×${cnt}</span>`;
+      }).join("");
+      const specHasLocked = spec && deckStats(spec.cards).lockedCards.length > 0;
+      html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box wide" onclick="event.stopPropagation()">
+        <div class="modal-head"><h2>👑 ${escHTML(h.name)}</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+        <div class="modal-body" style="gap:10px;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:76px;height:76px;border-radius:12px;overflow:hidden;border:2.5px solid #c99635;flex-shrink:0;">${heroPortraitHTML(h.id, h.name)}</div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span class="chip hp">❤ 主將血量 ${h.maxHp}</span>
+                ${h.unit && UNIT_DEFS[h.unit] ? `<span class="chip">⚔️ 專屬加成兵種：${escHTML(UNIT_DEFS[h.unit].name)}</span>` : ""}
+                ${!unlocked ? `<span class="chip" style="background:#fde6e4;border-color:#9e2724;color:#8c1f1a;">🔒 ${escHTML(getHeroLockReason(h.id))}</span>` : ""}
+              </div>
+              <div class="log-row"><strong>✨ 主將被動：</strong>${escHTML(h.passive)}</div>
+              <div class="log-row"><strong>👑 專屬技能【${escHTML(h.skillName)}】：</strong>${escHTML(h.skillDesc)}</div>
+            </div>
+          </div>
+          ${spec ? `
+            <div class="cloud-card" style="padding:10px 12px;">
+              <div class="cloud-card-title" style="margin-bottom:6px;">
+                <span>🃏 專精卡組：${escHTML(spec.name)}（20 張）</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">${deckChips}</div>
+              ${specHasLocked ? `<div style="font-size:11px;color:#8c1f1a;margin-top:6px;">🔒 此專精卡組含尚未解鎖卡牌（完成故事第一週目即可套用出戰），目前仍可先複製清單參考。</div>` : ""}
+            </div>
+          ` : ""}
+        </div>
+        <div class="modal-foot">
+          ${spec ? `<button class="btn-secondary" id="btnCopySpecDeck" data-spechero="${h.id}">📋 複製卡組清單</button>` : ""}
+          ${spec ? `<button class="btn-gold" id="btnApplySpecDeck" data-spechero="${h.id}" ${specHasLocked ? "disabled" : ""}>🃏 一鍵套用專精卡組</button>` : ""}
+          <button class="btn-primary" id="btnCloseModal2">關閉</button>
+        </div>
+      </div></div>`;
     } else if (m.type === "unitInfo") {
       const up = G && findUnitPos(m.ownerIdx, m.uid);
       if (up) {
@@ -9683,6 +9743,28 @@ function bindOverlays() {
     saveStoryProgress(true);
     ui.modal = null; openStoryScene("ch1", "pre");
   });
+  const btnCopySpec = document.getElementById("btnCopySpecDeck");
+  if (btnCopySpec) btnCopySpec.addEventListener("click", () => {
+    const hid = btnCopySpec.dataset.spechero, spec = HERO_SPECIALIST_DECKS[hid], h = getHeroDef(hid);
+    if (!spec) return;
+    const cnt = {}; spec.cards.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+    const txt = `【${h.name}｜${spec.name}（20張）】\n` + Object.entries(cnt).map(([c, n]) => `• ${CARD_DEFS[c] ? CARD_DEFS[c].name : c} ×${n}`).join("\n");
+    copyText(txt, `📋 已複製【${spec.name}】專精卡組清單！`);
+  });
+  const btnApplySpec = document.getElementById("btnApplySpecDeck");
+  if (btnApplySpec) btnApplySpec.addEventListener("click", () => {
+    const hid = btnApplySpec.dataset.spechero, spec = HERO_SPECIALIST_DECKS[hid];
+    if (!spec) return;
+    if (deckStats(spec.cards).lockedCards.length > 0) { showToast("🔒 此專精卡組含尚未解鎖卡牌，請先完成故事第一週目！"); return; }
+    ui.customDeck = spec.cards.slice();
+    ui.activeDeckName = spec.name;
+    if (isHeroUnlocked(hid)) ui.heroId = hid;
+    savePrefs();
+    ui.modal = null;
+    showToast(`✅ 已套用【${spec.name}】專精卡組（20/20 張）！`);
+    render();
+  });
+
   const inpFb = document.getElementById("inpFeedbackMsg");
   if (inpFb) inpFb.addEventListener("input", () => { ui.feedbackText = inpFb.value; });
   const closeFb = () => { ui.modal = null; ui.feedbackText = ""; render(); };
@@ -9793,6 +9875,11 @@ function bindMenu() {
   document.querySelectorAll("[data-mtab]").forEach(el => el.addEventListener("click", () => { ui.menuTab = el.dataset.mtab; render(); }));
   const btnStory = document.getElementById("btnOpenStoryMode");
   if (btnStory) btnStory.addEventListener("click", openStoryGateOrMap);
+  document.querySelectorAll("[data-hinfo]").forEach(el => el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    ui.modal = { type: "heroInfo", heroId: el.dataset.hinfo };
+    render();
+  }));
   document.querySelectorAll("[data-hero]").forEach(el => el.addEventListener("click", () => {
     const hid = el.dataset.hero;
     if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }

@@ -6992,7 +6992,7 @@ function showNextCutIn() {
     const thumbHtml = readySpSrc
       ? `<img src="${readySpSrc}" alt="${escHTML(item.title)}" onerror="this.style.display='none'"/>`
       : `<span>${(spDef && spDef.icon) || "✨"}</span>`;
-    layer.classList.add("dock-top");
+    layer.classList.remove("dock-top");
     layer.innerHTML = `
       <div class="spell-cast-card ${isEnemy ? "enemy" : ""}" id="activeCutInBanner" title="點擊關閉">
         <div class="spell-cast-thumb">${thumbHtml}</div>

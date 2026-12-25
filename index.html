@@ -1663,6 +1663,14 @@
     border-radius: 7px; overflow: hidden; border: 1.5px solid #8A642C; background: #24170E;
   }
   .sact-av img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .dual-kings-split { position: relative; width: 100%; height: 100%; display: flex; overflow: hidden; }
+  .dual-kings-half { width: 50%; height: 100%; overflow: hidden; position: relative; }
+  .dual-kings-half img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
+  .dual-kings-split::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%);
+    background: linear-gradient(180deg, #fff2bf, #d4a24c 50%, #9fb5d6);
+    box-shadow: 0 0 6px rgba(255, 236, 168, 0.85); pointer-events: none;
+  }
   .sact-num { font-family: var(--font-display); font-size: 10px; font-weight: 900; color: #8E2724; flex-shrink: 0; }
   .sact-name { font-size: 11px; font-weight: 900; color: #24160A; line-height: 1.2; flex-shrink: 0; }
   .sact-status { font-size: 9.5px; font-weight: 700; color: #59442E; flex-shrink: 0; }
@@ -7616,12 +7624,14 @@ function storyMapHTML() {
     const done = curCh > act.id;
     const current = curCh === act.id || (curCh === 7 && act.id === 6);
     const locked = act.id > curCh;
-    const hId = act.isFinal ? (storySave.whitePts + storySave.blackPts >= 5 ? (isWhiteRoute ? "boss_black_king" : "boss_white_king") : "boss_black_king") : act.heroId;
+    const avHtml = act.isFinal
+      ? `<div class="dual-kings-split" title="白王・自由曙光 × 黑王・絕對王座"><div class="dual-kings-half">${heroPortraitHTML("boss_white_king", "神化白王")}</div><div class="dual-kings-half">${heroPortraitHTML("boss_black_king", "神化黑王")}</div></div>`
+      : heroPortraitHTML(act.heroId, act.title);
     const subTxt = act.isPrologue ? "純劇情序幕"
       : act.isFinal ? (storySave.whitePts + storySave.blackPts >= 5 ? (isWhiteRoute ? "白王線・黑王BOSS" : "黑王線・白王BOSS") : "依5票多數決定")
       : (done ? "✅ 已通關" : current ? "⚔️ 當前章節" : "🔒 未解鎖");
     return `<div class="story-act-card ${done?"done":""} ${current?"current":""} ${locked?"locked":""}" data-sact="${act.id}">
-      <div class="sact-av">${heroPortraitHTML(hId, act.title)}</div>
+      <div class="sact-av">${avHtml}</div>
       <div class="sact-num">${act.short}</div>
       <div class="sact-name">${act.title}</div>
       <div class="sact-status">${subTxt}</div>

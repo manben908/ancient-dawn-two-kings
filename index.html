@@ -1528,10 +1528,17 @@
   .scar-mem { color: #E5C89E; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .scar-items { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .scar-item-pill {
+    display: inline-flex; align-items: center; gap: 3px;
     font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
     background: rgba(242, 201, 107, 0.16); border: 1px solid rgba(212, 162, 76, 0.65); color: #F9E3A6;
     white-space: nowrap;
   }
+  .story-item-thumb {
+    width: 15px; height: 15px; border-radius: 3px; object-fit: cover;
+    border: 1px solid #D4A24C; vertical-align: middle; flex-shrink: 0; display: inline-block;
+  }
+  .story-item-thumb.lg { width: 30px; height: 30px; border-radius: 6px; border-width: 1.5px; }
+  .fate-reward { display: flex; align-items: center; gap: 7px; }
 
   .story-track {
     flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -4423,6 +4430,12 @@ const READY_ASSETS = new Set([
   "./assets/spell_underdog.jpg",
   "./assets/spell_otherworld_ward.jpg",
   "./assets/spell_nameless_veil.jpg",
+  "./assets/spell_shadow_smoke.jpg",
+  "./assets/story/bp_seed.jpg",
+  "./assets/story/bp_chisel.jpg",
+  "./assets/story/bp_beacon.jpg",
+  "./assets/story/bp_dawn.jpg",
+  "./assets/story/bp_moon.jpg",
   "./assets/icon_unit.png",
   "./assets/icon_spell.png",
   "./assets/icon_exclusive.png",
@@ -7190,6 +7203,15 @@ function renderStoryArtStage(artPath, sceneTitle, speakerId, sceneTag) {
   </div>`;
 }
 
+function storyItemThumbHTML(id, cls = "") {
+  const it = ALL_STORY_ITEMS_MAP[id];
+  if (!it) return "";
+  const src = readyAssetUrl(ASSETS.storyItems && ASSETS.storyItems[id]);
+  return src
+    ? `<img class="story-item-thumb ${cls}" src="${src}" alt="${escHTML(it.name)}" onerror="this.style.display='none'"/>`
+    : `<span>${it.icon}</span>`;
+}
+
 function scarBarHTML() {
   const w = storySave.whitePts || 0, b = storySave.blackPts || 0;
   const total = Math.max(1, w + b);
@@ -7198,7 +7220,7 @@ function scarBarHTML() {
   const itemsHtml = storySave.backpackItemIds.length
     ? storySave.backpackItemIds.map(id => {
         const it = ALL_STORY_ITEMS_MAP[id];
-        return it ? `<span class="scar-item-pill" title="${escHTML(it.name)}：${escHTML(it.desc)}">${it.icon} ${escHTML(it.name)}</span>` : "";
+        return it ? `<span class="scar-item-pill" title="${escHTML(it.name)}：${escHTML(it.desc)}">${storyItemThumbHTML(id)} ${escHTML(it.name)}</span>` : "";
       }).join("")
     : `<span style="font-size:10px;color:#8c7352;">尚無戰術道具（完成各章抉擇獲得）</span>`;
   const memCount = storySave.lostMemories.length;
@@ -7369,7 +7391,7 @@ function storyChoiceHTML() {
           <div class="fate-head"><span>☀️ 白王之念 +1</span><span class="badge buff">自由・寬恕</span></div>
           <h3>${escHTML(c.white.title)}</h3>
           <p class="fate-desc">${escHTML(c.white.summary)}</p>
-          <div class="fate-reward"><strong>🎒 獲得最終戰道具：</strong>${wItem.icon} ${escHTML(wItem.name)}（${escHTML(wItem.desc)}）</div>
+          <div class="fate-reward">${storyItemThumbHTML(wItem.id, "lg")}<div><strong>🎒 獲得戰術道具：</strong>${escHTML(wItem.name)}（${escHTML(wItem.desc)}）</div></div>
           <div class="fate-cost">💔 ${escHTML(c.white.cost)}</div>
           <button class="btn-gold" data-storychoice="white" style="margin-top:auto;padding:8px 12px;font-size:13px;">☀️ 選擇白王之念（+1）</button>
         </div>
@@ -7378,7 +7400,7 @@ function storyChoiceHTML() {
           <div class="fate-head"><span>👑 黑王之念 +1</span><span class="badge curse">秩序・統一</span></div>
           <h3>${escHTML(c.black.title)}</h3>
           <p class="fate-desc">${escHTML(c.black.summary)}</p>
-          <div class="fate-reward"><strong>🎒 獲得最終戰道具：</strong>${bItem.icon} ${escHTML(bItem.name)}（${escHTML(bItem.desc)}）</div>
+          <div class="fate-reward">${storyItemThumbHTML(bItem.id, "lg")}<div><strong>🎒 獲得戰術道具：</strong>${escHTML(bItem.name)}（${escHTML(bItem.desc)}）</div></div>
           <div class="fate-cost">💔 ${escHTML(c.black.cost)}</div>
           <button class="btn-primary" data-storychoice="black" style="margin-top:auto;padding:8px 12px;font-size:13px;">👑 選擇黑王之念（+1）</button>
         </div>

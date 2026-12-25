@@ -7783,7 +7783,7 @@ function render() {
     }
   }
   if (G && ui.screen === "battle" && !window.__SIM_MODE__) detectLogCutIns(G);
-  if (G && G.over && !window.__SIM_MODE__ && !recordedGames.has(G)) {
+  if (G && G.over && !G.isPrologueTutorial && !window.__SIM_MODE__ && !recordedGames.has(G)) {
     recordedGames.add(G);
     recordFinishedMatchAsync(G);
   }
@@ -8808,7 +8808,7 @@ function overlaysHTML() {
         </div>
       </div></div>`;
     } else if (m.type === "gameover") {
-      const syncMsg = cloud.lastMatchSync && cloud.lastMatchSync.msg
+      const syncMsg = !G.isPrologueTutorial && cloud.lastMatchSync && cloud.lastMatchSync.msg
         ? `<div class="sync-pill ${cloud.lastMatchSync.state === "cloud" ? "ok" : ""}">${escHTML(cloud.lastMatchSync.msg)}</div>`
         : "";
       const isStoryWin = G.mode === "story" && G.winner === 0;

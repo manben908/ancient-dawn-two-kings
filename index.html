@@ -3601,6 +3601,14 @@ function playSpell(pIdx, handIdx, info = {}) {
   }
   spendAp(p, d.cost); p.hand.splice(handIdx, 1);
   if (id !== "charm" && p.veraLockedSpells > 0) p.veraLockedSpells -= 1;
+  const logHandledSpells = new Set(["hero_sword", "iron_wall", "hammer_storm", "charm", "nameless_blade", "white_king", "black_king"]);
+  if (!logHandledSpells.has(id)) {
+    if ((id === "trap" || id === "otherworld_ward") && pIdx === 1) {
+      queueCutIn({ kind: "spell", pIdx: 1, heroId: p.heroId, cardId: "", badgeLabel: "秘密蓋卡", title: "蓋放秘密卡片", desc: "敵方蓋放了一張隱藏的秘密卡片！" });
+    } else {
+      queueCutIn({ kind: d.maxCopies === 1 ? "special" : "spell", pIdx, heroId: p.heroId, cardId: id, title: d.name, desc: d.desc, badgeLabel: d.maxCopies === 1 ? "特殊魔法卡" : "魔法卡施放" });
+    }
+  }
   if (id === "trap") { p.trapSet = true; addLog(`${p.name} 蓋放了一張秘密卡片。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   if (id === "otherworld_ward") { p.heroInvuln = true; drawCard(pIdx); drawCard(pIdx); addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片，並抽了 2 張牌！` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始），並抽了 2 張牌！`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   p.discard.push(id); playSpellEffect(pIdx, id, info); ui.selection = null; checkGameOver(); return true;
@@ -6942,16 +6950,19 @@ function showNextCutIn() {
   const theme = CUTIN_THEMES[item.heroId] || CUTIN_THEMES.leo;
   const isEnemy = item.pIdx === 1;
   const durMs = ui.fastMode ? 1700 : (item.kind === "passive" ? 2200 : 2350);
-  const isCardLike = item.kind === "card" || item.kind === "special";
+  const isCardLike = (item.kind === "card" || item.kind === "special" || item.kind === "spell") && !!item.cardId;
   const rawCardSrc = isCardLike
     ? (UNIT_DEFS[item.cardId] ? (ASSETS.units[item.cardId] || "") : (ASSETS.spells[item.cardId] || ""))
     : "";
   const readyCardSrc = readyAssetUrl(rawCardSrc);
-  const badgeIcon = (item.kind === "special" || item.kind === "boss") ? ASSETS.icons.special_spell : ASSETS.icons.exclusive;
+  const badgeIcon = (item.kind === "special" || item.kind === "boss")
+    ? ASSETS.icons.special_spell
+    : (item.kind === "spell" ? ASSETS.icons.spell : ASSETS.icons.exclusive);
   const badgeLabel = item.badgeLabel
     || (item.kind === "passive" ? "✨ 旅人專屬被動"
       : item.kind === "boss" ? "BOSS 階段覺醒"
       : item.kind === "special" ? "傳說特魔法卡"
+      : item.kind === "spell" ? "魔法卡施放"
       : item.kind === "skill" ? "主將專屬技能"
       : "主將專屬卡牌");
   const cutinTitle = item.customTitle || ((!item.title || hero.name === item.title) ? hero.name : `${hero.name} · ${item.title}`);
@@ -7040,6 +7051,8 @@ function detectLogCutIns(gameObj) {
       queueCutIn({ kind: "card", pIdx, heroId: "brown", cardId: "hammer_storm", title: SPELL_DEFS.hammer_storm.name, desc: SPELL_DEFS.hammer_storm.desc });
     } else if (txt.includes(" 派出 信徒 ")) {
       queueCutIn({ kind: "card", pIdx, heroId: "eileen", cardId: "acolyte", title: UNIT_DEFS.acolyte.name, desc: UNIT_DEFS.acolyte.desc });
+    } else if (txt.includes(" 派出 亡者之骸 ")) {
+      queueCutIn({ kind: "card", pIdx, heroId: "sera", cardId: "undead_remains", title: UNIT_DEFS.undead_remains.name, desc: UNIT_DEFS.undead_remains.desc });
     } else if (txt.includes("施放「蠱惑人心」")) {
       queueCutIn({ kind: "card", pIdx, heroId: "vera", cardId: "charm", title: SPELL_DEFS.charm.name, desc: SPELL_DEFS.charm.desc });
     } else if (txt.includes("灰燼奪王發動")) {
@@ -8777,7 +8790,7 @@ function battleHTML() {
             </div>
           </div>
           <div class="gen-center-av">
-            <div class="gen-av" data-fallback="👑">${heroPortraitHTML(ai.heroId, ai.name)}</div>
+            <div class="gen-av" data-geninfo="1" style="cursor:pointer;" title="點擊查看敵方主將資料與被動" data-fallback="👑">${heroPortraitHTML(ai.heroId, ai.name)}</div>
           </div>
           <div class="gen-right">
             ${ai.bossType?`<span class="chip boss-phase">P${ai.bossPhase}</span>`:""}
@@ -8811,7 +8824,7 @@ function battleHTML() {
               ${p.turns<=3 && p.tempAp>0 ? `<span class="chip temp-ap" title="前3回合出牌或放主將技時自動補扣臨時行動點">✦×${p.tempAp}</span>` : ""}
             </div>
             <div class="gen-center-av">
-              <div class="gen-av" data-fallback="👑">${heroPortraitHTML(p.heroId, p.name)}</div>
+              <div class="gen-av" data-geninfo="0" style="cursor:pointer;" title="點擊查看我方主將資料與被動" data-fallback="👑">${heroPortraitHTML(p.heroId, p.name)}</div>
             </div>
             <div class="gen-right">
               ${isHealBlocked(0)?`<span class="chip noheal">⛓️禁療</span>`:""}
@@ -9317,7 +9330,7 @@ function overlaysHTML() {
               <div class="log-row"><strong>👑 專屬技能【${escHTML(h.skillName)}】：</strong>${escHTML(h.skillDesc)}</div>
             </div>
           </div>
-          ${spec ? `
+          ${spec && !m.inBattle ? `
             <div class="cloud-card" style="padding:10px 12px;">
               <div class="cloud-card-title" style="margin-bottom:6px;">
                 <span>🃏 專精卡組：${escHTML(spec.name)}（20 張）</span>
@@ -9328,8 +9341,8 @@ function overlaysHTML() {
           ` : ""}
         </div>
         <div class="modal-foot">
-          ${spec ? `<button class="btn-secondary" id="btnCopySpecDeck" data-spechero="${h.id}">📋 複製卡組清單</button>` : ""}
-          ${spec ? `<button class="btn-gold" id="btnApplySpecDeck" data-spechero="${h.id}" ${specHasLocked ? "disabled" : ""}>🃏 一鍵套用專精卡組</button>` : ""}
+          ${spec && !m.inBattle ? `<button class="btn-secondary" id="btnCopySpecDeck" data-spechero="${h.id}">📋 複製卡組清單</button>` : ""}
+          ${spec && !m.inBattle ? `<button class="btn-gold" id="btnApplySpecDeck" data-spechero="${h.id}" ${specHasLocked ? "disabled" : ""}>🃏 一鍵套用專精卡組</button>` : ""}
           <button class="btn-primary" id="btnCloseModal2">關閉</button>
         </div>
       </div></div>`;
@@ -9981,6 +9994,19 @@ function bindBattle() {
   if (bfb) bfb.addEventListener("click", openFeedbackModal);
   document.getElementById("btnLog").addEventListener("click", () => { ui.unreadLog = false; ui.sheet = { type: "log", page: 0 }; render(); });
 
+  document.querySelectorAll("[data-geninfo]").forEach(el => el.addEventListener("click", (e) => {
+    const idx = Number(el.dataset.geninfo);
+    // If player is currently targeting Enemy General for an attack, let the attack happen instead of opening info!
+    if (idx === 1 && !G.over && G.current === 0 && G.phase === "main" && ui.selection && ui.selection.kind === "unit") {
+      const ap = findUnitPos(0, ui.selection.uid);
+      if (ap && getValidAttackTargets(ap.unit, 0).general) return;
+    }
+    e.stopPropagation();
+    const gp = G && G.players && G.players[idx];
+    if (!gp) return;
+    ui.modal = { type: "heroInfo", heroId: gp.heroId, inBattle: true };
+    render();
+  }));
   document.querySelectorAll("[data-uinfo]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation();
     const [oStr, uid] = el.dataset.uinfo.split(":");

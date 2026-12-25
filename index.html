@@ -1002,12 +1002,12 @@
   }
   .tut-pulse-red { position: relative !important; z-index: 40 !important; animation: tutPulseRed 0.85s ease-in-out infinite !important; }
   .tut-pulse-red::after {
-    content: "👆點這裡"; position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+    content: "👇點這裡"; position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
     background: #d9261c; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; white-space: nowrap; pointer-events: none; z-index: 50;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   }
-  #enemyGeneral.tut-pulse-red::after { top: auto; bottom: -22px; }
+  #enemyGeneral.tut-pulse-red::after { top: -20px; bottom: auto; }
   @keyframes pulseGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
   @keyframes pulseGlowGreen { 0%, 100% { box-shadow: 0 0 0 2px rgba(56, 193, 99, 0.75); } 50% { box-shadow: 0 0 0 4px rgba(56, 193, 99, 1); } }
   @keyframes pulseCast { 0%, 100% { box-shadow: 0 0 0 2px rgba(232, 122, 30, 0.65); } 50% { box-shadow: 0 0 0 4px rgba(255, 155, 40, 1); } }
@@ -2900,7 +2900,7 @@ function beginTurn(pIdx) {
   }
   if (checkGameOver()) { render(); return; }
   const canAdv = p.board.front.some(s => !s) && getBackUnits(pIdx).some(x => !isAdvanceBlocked(x.unit));
-  G.phase = canAdv ? "advance" : "main";
+  G.phase = (canAdv && !(G.isPrologueTutorial && G.prologueTutorial === 2 && p.turns === 1)) ? "advance" : "main";
   ui.lastTicker = (pIdx === 0 && G.prologueTutorial === 2 && p.turns === 2)
     ? "🌟 母親：送你一張 0 費專屬卡【信徒】體驗！"
     : G.phase === "advance"
@@ -4508,7 +4508,7 @@ function runSelfTests() {
   // Test 80: Prologue Tutorial 2 (Mother) no-draw minimal hand, Turn 2 【雙痕庇佑】 + 0-cost acolyte + Mother gentle demo turn
   startPrologueTutorial(2);
   const t2P0 = G.players[0], t2P1 = G.players[1];
-  const t2SetupOk = G.isPrologueTutorial === true && G.prologueTutorial === 2 && G.phase === "advance"
+  const t2SetupOk = G.isPrologueTutorial === true && G.prologueTutorial === 2 && G.phase === "main"
     && t2P0.heroId === "traveler" && t2P0.hp === 6 && t2P0.maxHp === 8 && t2P0.disableSkill
     && t2P1.heroId === "tutor_mother" && t2P1.hp === 1 && t2P1.maxHp === 1 && t2P1.disableSkill
     && JSON.stringify(t2P0.hand) === JSON.stringify(["fireball","bless"])
@@ -7803,14 +7803,14 @@ function getPrologueTutorialGuideSelector() {
     if (ui.modal.type === "mageChoice") return '[data-mage="attack"]';
     return null;
   }
-  const p = G.players[0], opp = G.players[1];
+  const p = G.players[0];
   if (G.phase === "advance") {
     if (ui.selection && ui.selection.kind === "advance") {
       const fCol = p.board.front.findIndex(s => !s);
       return fCol >= 0 ? `[data-slot="0:front:${fCol}"]` : "#btnSkipAdv";
     }
-    const bkSw = getBackUnits(0).find(x => x.unit.type === "sword" && !isAdvanceBlocked(x.unit)) || getBackUnits(0).find(x => !isAdvanceBlocked(x.unit));
-    return bkSw ? `[data-uid="${bkSw.unit.uid}"]` : "#btnSkipAdv";
+    const bkMelee = getBackUnits(0).find(x => UNIT_DEFS[x.unit.type].melee && !isAdvanceBlocked(x.unit));
+    return bkMelee ? `[data-uid="${bkMelee.unit.uid}"]` : "#btnSkipAdv";
   }
   if (G.phase !== "main") return null;
 
@@ -7884,6 +7884,17 @@ function getPrologueTutorialGuideSelector() {
       ? "#enemyGeneral" : `[data-uid="${att.uid}"]`;
   }
   return "#btnEndTurn";
+}
+
+function isPrologueGuidedClick(el) {
+  if (!G || !G.isPrologueTutorial || G.over || G.current !== 0) return true;
+  const sel = getPrologueTutorialGuideSelector();
+  if (!sel) return true;
+  const target = document.querySelector(sel);
+  if (!target) return true;
+  if (el === target || (el && target.contains && target.contains(el))) return true;
+  showToast("👇 請跟著紅框「點這裡」的指引操作！");
+  return false;
 }
 
 function applyPrologueTutorialHighlight() {
@@ -9083,6 +9094,7 @@ function bindOverlays() {
     ui.mulliganSel.clear(); ui.modal = null; beginTurn(G.first);
   });
   document.querySelectorAll("[data-mage]").forEach(el => el.addEventListener("click", () => {
+    if (!isPrologueGuidedClick(el)) return;
     const v = el.dataset.mage, m = ui.modal; ui.modal = null;
     if (v === "attack") { ui.selection = { kind: "unit", uid: m.uid }; ui.lastTicker = "請點選高亮的敵方目標攻擊"; }
     else if (v === "black:rain") executeBlackAbility(0, m.uid, "rain");
@@ -9331,8 +9343,9 @@ function bindBattle() {
     const map = { "p-deck": ["我方牌庫（隱藏）", []], "p-discard": ["我方棄牌堆", G.players[0].discard], "ai-deck": ["敵方牌庫（隱藏）", []], "ai-discard": ["敵方棄牌堆", G.players[1].discard] };
     ui.sheet = { type: "pile", title: map[k][0], list: map[k][1], page: 0 }; render();
   }));
-  document.getElementById("enemyGeneral").addEventListener("click", () => {
+  document.getElementById("enemyGeneral").addEventListener("click", (e) => {
     if (G.over || G.current !== 0 || G.phase !== "main" || !ui.selection) return;
+    if (!isPrologueGuidedClick(e.currentTarget)) return;
     if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer") {
       ui.lastTicker = "🙏 祈禱的力量只能指定敵方兵種，不可直傷主將！"; render(); return;
     }
@@ -9341,6 +9354,7 @@ function bindBattle() {
     if (ap && getValidAttackTargets(ap.unit, 0).general) { executeAttack(0, ap.unit.uid, "general", null); render(); }
   });
   document.querySelectorAll("[data-slot]").forEach(el => el.addEventListener("click", () => {
+    if (!isPrologueGuidedClick(el)) return;
     const [o, r, c] = el.dataset.slot.split(":");
     if (G.current !== 0 || Number(o) !== 0) return;
     if (G.phase === "advance" && r === "front" && ui.selection && ui.selection.kind === "advance") { moveUnitAdvance(0, ui.selection.uid, Number(c)); render(); }
@@ -9348,6 +9362,7 @@ function bindBattle() {
   }));
   document.querySelectorAll("[data-hand]").forEach(el => el.addEventListener("click", () => {
     if (G.over || G.current !== 0) return;
+    if (!isPrologueGuidedClick(el)) return;
     if (G.phase === "advance") { ui.lastTicker = "⬆️ 目前為補位階段！請先點高亮後線單位補位，或按下方「跳過補位」"; render(); return; }
     if (G.phase !== "main") return;
     const idx = Number(el.dataset.hand), p = G.players[0], id = p.hand[idx], d = CARD_DEFS[id];
@@ -9360,6 +9375,7 @@ function bindBattle() {
   }));
   document.querySelectorAll("[data-unit]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation(); if (G.over || G.current !== 0) return;
+    if (!isPrologueGuidedClick(el)) return;
     const [oStr, uid] = el.dataset.unit.split(":"), o = Number(oStr), pos = findUnitPos(o, uid); if (!pos) return;
     if (G.phase === "advance" && o === 0 && pos.row === "back") {
       if (isAdvanceBlocked(pos.unit)) ui.lastTicker = "🔒 此單位受薇拉詛咒封鎖，不可補位";
@@ -9439,11 +9455,12 @@ function bindBattle() {
     else if (h === "sera") { ui.modal = { type: "seraSkill", targetUid: null }; render(); }
     else { executeHeroSkill(0); render(); }
   });
-  const bt = document.getElementById("btnTempAp"); if (bt) bt.addEventListener("click", () => { useTempAp(0); render(); });
-  const bp = document.getElementById("btnSupply"); if (bp) bp.addEventListener("click", () => { useSupply(0); render(); });
-  const bbs = document.getElementById("btnBrownStorm"); if (bbs) bbs.addEventListener("click", () => { triggerBrownStormSacrifice(0); render(); });
-  const bsa = document.getElementById("btnSkipAdv"); if (bsa) bsa.addEventListener("click", () => { G.phase = "main"; ui.selection = null; ui.lastTicker = `已跳過補位，進入主階段（行動點 ${G.players[0].ap}）`; render(); });
+  const bt = document.getElementById("btnTempAp"); if (bt) bt.addEventListener("click", () => { if (!isPrologueGuidedClick(bt)) return; useTempAp(0); render(); });
+  const bp = document.getElementById("btnSupply"); if (bp) bp.addEventListener("click", () => { if (!isPrologueGuidedClick(bp)) return; useSupply(0); render(); });
+  const bbs = document.getElementById("btnBrownStorm"); if (bbs) bbs.addEventListener("click", () => { if (!isPrologueGuidedClick(bbs)) return; triggerBrownStormSacrifice(0); render(); });
+  const bsa = document.getElementById("btnSkipAdv"); if (bsa) bsa.addEventListener("click", () => { if (!isPrologueGuidedClick(bsa)) return; G.phase = "main"; ui.selection = null; ui.lastTicker = `已跳過補位，進入主階段（行動點 ${G.players[0].ap}）`; render(); });
   const be = document.getElementById("btnEndTurn"); if (be) be.addEventListener("click", () => {
+    if (!isPrologueGuidedClick(be)) return;
     if (G && G.mode === "story" && storySave.tutorialEnabled && !storySave.tutorialSeenSteps.includes(7)) { maybeTriggerTutorial(7); render(); return; }
     if (G && (G.mode === "standard" || G.mode === "story") && !G.isPrologueTutorial && G.players[0].hand.length === 0 && G.players[0].deck.length === 0) {
       ui.modal = { type: "confirmEmptyEnd" }; render(); return;

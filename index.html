@@ -7267,7 +7267,6 @@ function startPrologueTutorial(step = 1) {
 
   ui.selection = null; ui.modal = null; ui.sheet = null; ui.backpackItems = [];
   ui.screen = "battle";
-  if (!window.__SIM_MODE__) playBgm("battle");
   beginTurn(0);
 }
 
@@ -7580,7 +7579,7 @@ function storySceneHTML() {
   const fr = frames[storyUI.frameIdx] || { art: "", sceneTag: "劇情", sceneTitle: "雙王編年史", speaker: "旁白", speakerId: "traveler", text: "" };
   const isLast = storyUI.frameIdx >= total - 1;
   const nextBtnTxt = !isLast ? "下一幕 ▶"
-    : storyUI.actKey === "ch0" ? "⚔️ 開始序章演武"
+    : storyUI.actKey === "ch0" ? "⚔️ 回憶父母的教導"
     : storyUI.phase === "pre" ? "⚔️ 進入戰鬥！"
     : storyUI.phase === "ending" ? "🏆 完成本週目・返回地圖"
     : "🗺️ 前往下一章";

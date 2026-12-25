@@ -8108,7 +8108,7 @@ async function submitFeedbackAsync() {
   const nick = (cloud.profile && cloud.profile.nickname) || (storySave && storySave.playerName) || "訪客";
   try {
     if (isGasConfigured() && typeof fetch === "function") {
-      await gasPost({
+      await callGasPost({
         action: "submitFeedback",
         nickname: nick,
         message: msg,

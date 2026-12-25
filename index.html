@@ -1046,9 +1046,13 @@
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65), 0 0 18px rgba(242, 201, 107, 0.35);
     animation: pulseGlow 1.8s ease-in-out infinite;
   }
+  @keyframes coverFadeIn {
+    0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
   .cover-actions {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%;
-    animation: bannerPop 0.38s ease forwards;
+    animation: coverFadeIn 0.32s ease-out forwards;
   }
   @media (max-aspect-ratio: 4/5) {
     .cover-actions { flex-direction: column; align-items: stretch; gap: 10px; }

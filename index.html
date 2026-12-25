@@ -2834,6 +2834,11 @@ function beginTurn(pIdx) {
       addLog(`✨ ${p.name}【雙痕庇佑】：主將回 1 血！`, p.isAI ? "ai" : "skill");
     }
   }
+  if (pIdx === 0 && G.prologueTutorial === 2 && p.turns === 2 && !G.over) {
+    p.hand.push("acolyte");
+    addLog("🌟 母親：送你一張 0 費專屬卡【信徒】體驗！", "skill");
+    if (!window.__SIM_MODE__) showToast("🌟 母親：送你一張 0 費專屬卡【信徒】體驗！");
+  }
   if (p.heroId === "eileen" && p.turns % 2 === 1 && !G.over) {
     p.hand.push("acolyte");
     addLog(`✨ ${p.name} 被動：獲得專屬「信徒」（1費1攻1血）加入手牌！`, p.isAI ? "ai" : "skill");
@@ -2884,12 +2889,14 @@ function beginTurn(pIdx) {
   if (checkGameOver()) { render(); return; }
   const canAdv = p.board.front.some(s => !s) && getBackUnits(pIdx).some(x => !isAdvanceBlocked(x.unit));
   G.phase = canAdv ? "advance" : "main";
-  ui.lastTicker = G.phase === "advance"
+  ui.lastTicker = (pIdx === 0 && G.prologueTutorial === 2 && p.turns === 2)
+    ? "🌟 母親：送你一張 0 費專屬卡【信徒】體驗！"
+    : G.phase === "advance"
     ? (p.isAI ? "AI 考慮補位…" : "⬆️ 補位階段（免費）：點高亮後線單位→前線空格，或按「跳過補位」")
     : (p.isAI ? "AI 思考中…" : `輪到你行動（行動點 ${p.ap}）`);
   ui.selection = null;
   if (pIdx === 0) startTurnTimer(); else stopTurnTimer();
-  if (pIdx === 0 && G.mode === "story" && !window.__SIM_MODE__) {
+  if (pIdx === 0 && G.mode === "story" && !G.prologueTutorial && !window.__SIM_MODE__) {
     if (p.turns === 1 && ui.backpackItems.length > 0) maybeTriggerTutorial(8);
     else if (p.turns === 1) maybeTriggerTutorial(1);
     else if (G.phase === "advance") maybeTriggerTutorial(5);
@@ -2935,10 +2942,14 @@ function useSupply(pIdx) {
   p.ap -= 2; p.supplyUsed = true; const c = drawCard(pIdx);
   addLog(`${p.name} 軍需補給抽1張牌。`, p.isAI ? "ai" : ""); playSfx("card"); checkGameOver(); return !!c;
 }
+function effectiveCardCost(id) {
+  if (G && G.prologueTutorial === 2 && id === "acolyte") return 0;
+  return CARD_DEFS[id] ? CARD_DEFS[id].cost : 0;
+}
 function summonUnit(pIdx, handIdx, row, col) {
-  const p = G.players[pIdx], id = p.hand[handIdx], d = UNIT_DEFS[id];
-  if (!d || p.ap < d.cost || p.board[row][col]) return false;
-  p.ap -= d.cost; p.hand.splice(handIdx, 1);
+  const p = G.players[pIdx], id = p.hand[handIdx], d = UNIT_DEFS[id], cost = effectiveCardCost(id);
+  if (!d || p.ap < cost || p.board[row][col]) return false;
+  p.ap -= cost; p.hand.splice(handIdx, 1);
   const u = createUnit(id, pIdx, null, true, row); p.board[row][col] = u;
   const glenTag = (p.heroId === "glen" && id === "shield") ? "（葛蘭被動+1盾）" : "";
   addLog(`${p.name} 派出 ${d.name}${glenTag} 至${row === "front" ? "前線" : "後線"}${col + 1}。`, p.isAI ? "ai" : (glenTag ? "skill" : ""));
@@ -3657,7 +3668,11 @@ function aiStep() {
       }
     }
     const vt = getValidAttackTargets(unit, 1);
-    if (vt.general) { const c = attackRawDamage(unit, null, 1); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)}); }
+    if (vt.general) {
+      const c = attackRawDamage(unit, null, 1);
+      const skipTutGeneral = (G.prologueTutorial === 2) || (G.prologueTutorial === 1 && c.raw >= G.players[0].hp);
+      if (c.raw > 0 && !skipTutGeneral) cands.push({type:"atk",uid:unit.uid,tk:"general",sc:44+c.raw*9+(c.raw>=G.players[0].hp?200:0)});
+    }
     vt.units.forEach(tu => { const t = findUnitPos(0,tu).unit, c = attackRawDamage(unit,t.type,1), atkPvOpts = unit.type === "ash_archer" ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true }) : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {}), pv = previewDamage(t,c.raw, atkPvOpts); if (c.raw > 0) cands.push({type:"atk",uid:unit.uid,tk:"unit",tu,sc:20+pv.finalDmg*7+pv.shieldLoss*3+(pv.kill?34:0)+(diff==="hard"&&t.type==="white"&&pv.kill?12:0)}); });
   });
   if (p.heroId === "brown" && !p.brownStormUsed && p.hp >= 5 && p.ap >= 1 && getFrontUnits(0).length >= 2) cands.push({ type: "brownStorm", sc: 42 });
@@ -4437,6 +4452,58 @@ function runSelfTests() {
   window.__SIM_MODE__ = true;
   ok("73. 無名旅人發動【雙痕庇佑】觸發專屬雙痕過場提示窗(且回歸自測期間自動靜音)", simSuppressedOk && travelerCutinOk);
 
+  // Test 79: Prologue Tutorial 1 (Father) locked hand/deck/board/canAct & gentle AI
+  startPrologueTutorial(1);
+  const t1P0 = G.players[0], t1P1 = G.players[1];
+  const t1SetupOk = G.prologueTutorial === 1 && G.phase === "main" && t1P0.heroId === "traveler" && t1P0.hp === 8 && t1P0.maxHp === 8 && t1P0.disableSkill
+    && t1P1.heroId === "tutor_father" && t1P1.hp === 1 && t1P1.maxHp === 1 && t1P1.disableSkill && ui.difficulty === "easy"
+    && JSON.stringify(t1P0.hand) === JSON.stringify(["sword","hammer","white","shield","sword"])
+    && JSON.stringify(t1P0.deck) === JSON.stringify(["hammer","white","shield"])
+    && JSON.stringify(t1P1.hand) === JSON.stringify(["sword","shield","black"])
+    && JSON.stringify(t1P1.deck) === JSON.stringify(["shield","white","sword"])
+    && t1P0.board.front[0] && t1P0.board.front[0].type === "sword" && t1P0.board.front[0].hp === 4 && t1P0.board.front[0].canAct === true
+    && t1P0.board.back.every(s => !s)
+    && t1P1.board.front[0] && t1P1.board.front[0].type === "shield" && t1P1.board.front[0].hp === 1 && t1P1.board.front[0].shield === 1
+    && t1P1.board.back[1] && t1P1.board.back[1].type === "black" && t1P1.board.back[1].hp === 2 && t1P1.board.back[1].shield === 0;
+  // Verify Father AI skips lethal direct hit on player general
+  t1P0.board.front = [null,null,null]; t1P0.board.back = [null,null,null]; t1P0.hp = 1;
+  t1P1.board.front[0].canAct = true; G.current = 1; G.phase = "main"; t1P1.ap = 0; t1P1.hand = [];
+  const t1AiDid = aiStep();
+  const t1GentleOk = !t1AiDid && t1P0.hp === 1 && !G.over;
+  ok("79. 序章教學戰1(父親)：固定手牌/牌庫不洗牌、開場站位canAct、溫和AI不斬殺主將", t1SetupOk && t1GentleOk);
+
+  // Test 80: Prologue Tutorial 2 (Mother) locked hand/deck/board, Turn 2 【雙痕庇佑】 + 0-cost acolyte + gentle AI
+  startPrologueTutorial(2);
+  const t2P0 = G.players[0], t2P1 = G.players[1];
+  const t2SetupOk = G.prologueTutorial === 2 && G.phase === "advance" && t2P0.heroId === "traveler" && t2P0.hp === 6 && t2P0.maxHp === 8 && t2P0.disableSkill
+    && t2P1.heroId === "tutor_mother" && t2P1.hp === 1 && t2P1.maxHp === 1 && t2P1.disableSkill && ui.difficulty === "easy"
+    && JSON.stringify(t2P0.hand) === JSON.stringify(["fireball","bless","heal","guard","sword"])
+    && JSON.stringify(t2P0.deck) === JSON.stringify(["heal","fireball","bless"])
+    && JSON.stringify(t2P1.hand) === JSON.stringify(["heal","guard","white"])
+    && JSON.stringify(t2P1.deck) === JSON.stringify(["shield","bless","white"])
+    && t2P0.board.front.every(s => !s)
+    && t2P0.board.back[0] && t2P0.board.back[0].type === "sword" && t2P0.board.back[0].hp === 2 && t2P0.board.back[0].canAct === true
+    && t2P0.board.back[1] && t2P0.board.back[1].type === "white" && t2P0.board.back[1].hp === 5 && t2P0.board.back[1].canAct === true
+    && t2P1.board.front[0] && t2P1.board.front[0].type === "shield" && t2P1.board.front[0].hp === 3 && t2P1.board.front[0].shield === 0
+    && t2P1.board.back[1] && t2P1.board.back[1].type === "black" && t2P1.board.back[1].hp === 2 && t2P1.board.back[1].shield === 0;
+  // Advance to Player Turn 2 -> triggers 【雙痕庇佑】 (+1 HP, +1 shield) + 0-cost acolyte + guidance ticker
+  beginTurn(0);
+  const t2Turn2Ok = t2P0.turns === 2 && t2P0.hp === 7
+    && (t2P0.board.back[0].shield + t2P0.board.back[1].shield) === 1
+    && t2P0.hand.includes("acolyte") && effectiveCardCost("acolyte") === 0
+    && ui.lastTicker === "🌟 母親：送你一張 0 費專屬卡【信徒】體驗！"
+    && G.phase === "advance";
+  // Verify 0-cost acolyte can be summoned with 0 AP
+  G.phase = "main"; t2P0.ap = 0;
+  const acoIdx = t2P0.hand.indexOf("acolyte");
+  const t2AcoSummonOk = summonUnit(0, acoIdx, "front", 0) && t2P0.ap === 0 && t2P0.board.front[0] && t2P0.board.front[0].type === "acolyte";
+  // Verify Mother AI never direct-attacks player general
+  t2P0.board.front = [null,null,null]; t2P0.board.back = [null,null,null];
+  t2P1.board.front[0].canAct = true; G.current = 1; G.phase = "main"; t2P1.ap = 0; t2P1.hand = [];
+  const t2AiDid = aiStep();
+  const t2GentleOk = !t2AiDid && t2P0.hp === 7;
+  ok("80. 序章教學戰2(母親)：固定手牌/牌庫/站位、T2雙痕庇佑+0費信徒+指引條、母親不直擊主將", t2SetupOk && t2Turn2Ok && t2AcoSummonOk && t2GentleOk);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -4522,6 +4589,8 @@ function readyAssetUrl(path) {
 const HERALDIC_FALLBACK_STYLES = {
   hero_sera:        { bg: "radial-gradient(circle at 50% 35%, #5c5460, #231f26 72%, #131015)", rim: "#c9b38c", glyph: "🗡️", sub: "灰燼首領" },
   hero_traveler:    { bg: "radial-gradient(circle at 50% 35%, #4a4332, #221d14 72%, #120f0a)", rim: "#d4a24c", glyph: "🧭", sub: "無名旅人" },
+  hero_tutor_father:{ bg: "radial-gradient(circle at 50% 35%, #3c4654, #1b2028 72%, #0e1116)", rim: "#b7c4d6", glyph: "🛡️", sub: "父親" },
+  hero_tutor_mother:{ bg: "radial-gradient(circle at 50% 35%, #5c4c2e, #2a2114 72%, #151009)", rim: "#f0d284", glyph: "🕊️", sub: "母親" },
   boss_black_king:  { bg: "radial-gradient(circle at 50% 35%, #3a3f54, #141724 70%, #090a10)", rim: "#9fb5d6", glyph: "👑", sub: "絕對王座" },
   boss_white_king:  { bg: "radial-gradient(circle at 50% 35%, #e6c675, #7d5b1a 70%, #2b1d07)", rim: "#fff0b8", glyph: "☀️", sub: "自由曙光" },
   unit_ash_archer:  { bg: "radial-gradient(circle at 50% 35%, #5a525e, #241f29 72%, #120f16)", rim: "#b9a7c7", glyph: "🏹", sub: "灰燼箭手" },
@@ -4590,6 +4659,24 @@ const STORY_HEROES = {
     passive: "【雙痕庇佑】每2回合主將回1血，隨機1友軍+1盾（無兵則多抽1張牌）",
     skillName: "無主將技",
     skillDesc: "無主將技（靠【雙痕庇佑】續航與補牌）"
+  },
+  tutor_father: {
+    id: "tutor_father",
+    name: "父親・演武導師",
+    unit: "shield",
+    maxHp: 1,
+    passive: "序章演武：教授軍陣站位、護盾與兵種克制",
+    skillName: "無主將技",
+    skillDesc: "序章演武不使用主將技"
+  },
+  tutor_mother: {
+    id: "tutor_mother",
+    name: "母親・詠唱導師",
+    unit: "white",
+    maxHp: 1,
+    passive: "序章演武：教授魔法詠唱、旅人被動與專屬卡",
+    skillName: "無主將技",
+    skillDesc: "序章演武不使用主將技"
   },
   boss_black_king: {
     id: "boss_black_king",
@@ -7090,6 +7177,67 @@ function exitStoryDeckBuilder(commitDeck) {
   render();
 }
 
+function startPrologueTutorial(step = 1) {
+  const s = Number(step) === 2 ? 2 : 1;
+  unlockAudio(); uidSeq = 1; clearBattleTimers();
+  const prevDiff = ui.difficulty;
+  ui.difficulty = "easy";
+  const pName = `無名旅人 ${getStoryPlayerName()}`;
+  const enemyHeroId = s === 2 ? "tutor_mother" : "tutor_father";
+
+  const p0 = createPlayer("traveler", [], false, pName);
+  p0.disableSkill = true;
+  const p1 = createPlayer(enemyHeroId, [], true, getHeroDef(enemyHeroId).name);
+  p1.hp = 1; p1.maxHp = 1; p1.disableSkill = true;
+
+  if (s === 1) {
+    p0.hp = 8; p0.maxHp = 8;
+    p0.hand = ["sword", "hammer", "white", "shield"];
+    p0.deck = ["hammer", "white", "shield", "sword"];
+    p1.hand = ["sword", "shield", "black"];
+    p1.deck = ["shield", "white", "sword"];
+  } else {
+    p0.hp = 6; p0.maxHp = 8;
+    p0.hand = ["fireball", "bless", "heal", "guard"];
+    p0.deck = ["heal", "fireball", "bless", "sword"];
+    p1.hand = ["heal", "guard", "white"];
+    p1.deck = ["shield", "bless", "white"];
+  }
+
+  G = {
+    mode: "story",
+    storyChapter: 0,
+    prologueTutorial: s,
+    storyTitle: s === 1 ? "序章演武 1：父親・軍陣與兵種克制" : "序章演武 2：母親・歌聲詠唱魔法、被動與專屬卡",
+    storyStageKey: s === 1 ? "prologue_tut_1" : "prologue_tut_2",
+    storyIsBoss: false,
+    storyRoute: null,
+    storyNgPlus: false,
+    storyDisableTimer: true,
+    storyPrevDiff: prevDiff,
+    players: [p0, p1],
+    first: 0, current: 0, phase: "main", totalTurns: 0, over: false, winner: null, log: []
+  };
+
+  if (s === 1) {
+    const pSw = createUnit("sword", 0); pSw.canAct = true; p0.board.front[0] = pSw;
+    const eSh = createUnit("shield", 1, 1, true); eSh.shield = 1; p1.board.front[0] = eSh;
+    const eBk = createUnit("black", 1, 2, false); eBk.shield = 0; p1.board.back[1] = eBk;
+    addLog("🛡️ 序章演武 1（父親）：學習軍陣站位、護盾與兵種克制！", "sys");
+  } else {
+    const pSw = createUnit("sword", 0, 2, false); pSw.canAct = true; p0.board.back[0] = pSw;
+    const pWh = createUnit("white", 0); pWh.canAct = true; p0.board.back[1] = pWh;
+    const eSh = createUnit("shield", 1, 3, false); eSh.shield = 0; p1.board.front[0] = eSh;
+    const eBk = createUnit("black", 1, 2, false); eBk.shield = 0; p1.board.back[1] = eBk;
+    addLog("🕊️ 序章演武 2（母親）：體驗免費補位、魔法詠唱、第2回合【雙痕庇佑】與0費專屬卡！", "sys");
+  }
+
+  ui.selection = null; ui.modal = null; ui.sheet = null; ui.backpackItems = [];
+  ui.screen = "battle";
+  if (!window.__SIM_MODE__) playBgm("battle");
+  beginTurn(0);
+}
+
 function startStoryBattle(chapterNum, opts = {}) {
   const cfg = getStoryChapterConfig(chapterNum);
   // NG Ch1 optional tutorial prompt before entering battle
@@ -7399,7 +7547,7 @@ function storySceneHTML() {
   const fr = frames[storyUI.frameIdx] || { art: "", sceneTag: "劇情", sceneTitle: "雙王編年史", speaker: "旁白", speakerId: "traveler", text: "" };
   const isLast = storyUI.frameIdx >= total - 1;
   const nextBtnTxt = !isLast ? "下一幕 ▶"
-    : storyUI.actKey === "ch0" ? "⚔️ 前往第一章"
+    : storyUI.actKey === "ch0" ? "⚔️ 開始序章演武"
     : storyUI.phase === "pre" ? "⚔️ 進入戰鬥！"
     : storyUI.phase === "ending" ? "🏆 完成本週目・返回地圖"
     : "🗺️ 前往下一章";
@@ -7487,6 +7635,7 @@ function finishStoryScene() {
   if (act === "ch0") {
     storySave.chapter = Math.max(storySave.chapter, 1);
     saveStoryProgress(true);
+    if (!storySave.ngPlus) { startPrologueTutorial(1); return; }
     openStoryScene("ch1", "pre");
     return;
   }
@@ -7960,13 +8109,13 @@ function battleHTML() {
   const tCls = G.current === 1 ? "ai" : G.phase === "advance" ? "adv" : "";
 
   const handCards = p.hand.map((id, idx) => {
-    const d = CARD_DEFS[id], isSp = d.kind === "spell";
+    const d = CARD_DEFS[id], isSp = d.kind === "spell", cost = effectiveCardCost(id);
     const sel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
-    const ok = myTurn && G.phase === "main" && p.ap >= d.cost && (!isSp || spellPlayable(id, 0));
+    const ok = myTurn && G.phase === "main" && p.ap >= cost && (!isSp || spellPlayable(id, 0));
     const hBonus = (!isSp && getHeroDef(p.heroId).unit === id) ? `<span class="hand-bonus-tag">👑加成</span>` : (p.heroId === "vera" && !d.noVeraDouble && (id === "fireball" || id === "trap" || id === "prayer" || id === "judgment_bell" || id === "death_ward")) ? `<span class="hand-bonus-tag">👑×2傷</span>` : (d.token ? `<span class="hand-bonus-tag">專屬</span>` : (d.maxCopies === 1) ? `<span class="hand-bonus-tag">特魔</span>` : "");
     const spCls = isSp && d.maxCopies === 1 ? "special-spell" : (d.token ? "exclusive-card" : "");
     return `<div class="h-card ${isSp?"spell":""} ${spCls} ${sel?"selected":""} ${!ok?"disabled":""}" data-hand="${idx}" style="z-index:${idx+1};">
-      <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>${hBonus}
+      <div class="cost-orb ${isSp?"spell":""}">${cost}</div>${hBonus}
       <div class="h-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : unitPortraitHTML(id, d.name)}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
       <div class="h-name">${d.name}</div>
       <div class="h-foot">${isSp ? (d.token ? "✦ 專屬" : d.maxCopies === 1 ? "✦ 特魔" : "✦ 魔法") : `⚔${d.atk} ❤${d.hp}`}</div>
@@ -8537,7 +8686,11 @@ function overlaysHTML() {
           })()
         : "";
       const footBtns = isStoryWin
-        ? (G.storyIsBoss
+        ? (G.prologueTutorial === 1
+            ? `<button class="btn-primary" id="btnPrologueNext2">🌟 進入序章演武 2（母親的詠唱）</button><button class="btn-secondary" id="btnPrologueToCh1">⚔️ 直接前往第一章</button>`
+            : G.prologueTutorial === 2
+            ? `<button class="btn-gold" id="btnPrologueToCh1">⚔️ 完成序章演武・前往第一章</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
+            : G.storyIsBoss
             ? `<button class="btn-gold" id="btnStoryGoEnding">🏆 觀賞結局動畫與解鎖獎勵</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
             : `<button class="btn-primary" id="btnStoryGoChoice">✨ 前往戰後黑白抉擇</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`)
         : isStoryLoss
@@ -8740,7 +8893,7 @@ function bindOverlays() {
   const gm = document.getElementById("btnGoMenuEnd");
   if (gm) gm.addEventListener("click", () => { ui.screen = "menu"; ui.modal = null; render(); });
   const pa = document.getElementById("btnPlayAgain");
-  if (pa) pa.addEventListener("click", () => { ui.modal = null; if (G.mode === "puzzle" && G.puzzleId) startPuzzle(G.puzzleId); else if (G.mode === "story") startStoryBattle(G.storyChapter || 1); else startStandardBattle(); });
+  if (pa) pa.addEventListener("click", () => { ui.modal = null; if (G.mode === "puzzle" && G.puzzleId) startPuzzle(G.puzzleId); else if (G.prologueTutorial) startPrologueTutorial(G.prologueTutorial); else if (G.mode === "story") startStoryBattle(G.storyChapter || 1); else startStandardBattle(); });
 
   document.querySelectorAll("[data-hpick]").forEach(el => el.addEventListener("click", () => {
     const hid = el.dataset.hpick;
@@ -8836,6 +8989,17 @@ function bindOverlays() {
   const btnSL = document.getElementById("btnStoryLoginSubmit");
   if (btnSL) btnSL.addEventListener("click", submitStoryLogin);
 
+  const btnPNext2 = document.getElementById("btnPrologueNext2");
+  if (btnPNext2) btnPNext2.addEventListener("click", () => {
+    ui.modal = null; startPrologueTutorial(2);
+  });
+  const btnPToCh1 = document.getElementById("btnPrologueToCh1");
+  if (btnPToCh1) btnPToCh1.addEventListener("click", () => {
+    if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
+    storySave.chapter = Math.max(storySave.chapter, 1);
+    saveStoryProgress(true);
+    ui.modal = null; openStoryScene("ch1", "pre");
+  });
   const btnSChoice = document.getElementById("btnStoryGoChoice");
   if (btnSChoice) btnSChoice.addEventListener("click", () => {
     if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
@@ -9057,7 +9221,7 @@ function bindBattle() {
     if (G.phase === "advance") { ui.lastTicker = "⬆️ 目前為補位階段！請先點高亮後線單位補位，或按下方「跳過補位」"; render(); return; }
     if (G.phase !== "main") return;
     const idx = Number(el.dataset.hand), p = G.players[0], id = p.hand[idx], d = CARD_DEFS[id];
-    if (p.ap < d.cost || (d.kind === "spell" && !spellPlayable(id, 0))) { ui.lastTicker = `「${d.name}」目前無法使用`; render(); return; }
+    if (p.ap < effectiveCardCost(id) || (d.kind === "spell" && !spellPlayable(id, 0))) { ui.lastTicker = `「${d.name}」目前無法使用`; render(); return; }
     if (d.kind === "unit") maybeTriggerTutorial(2); else maybeTriggerTutorial(6);
     if (id === "trap" || id === "roar" || id === "hammer_storm" || id === "shield_to_atk" || id === "judgment_bell" || id === "last_stand" || id === "white_king" || id === "black_king" || id === "otherworld_ward" || id === "nameless_veil") { playSpell(0, idx); render(); return; }
     if (id === "revive") { ui.modal = { type: "revive", handIdx: idx, units: [...new Set(p.discard.filter(x=>UNIT_DEFS[x] && !UNIT_DEFS[x].token))], isSkill: false }; render(); return; }

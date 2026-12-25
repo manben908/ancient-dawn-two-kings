@@ -20,7 +20,7 @@
 
 const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const VERSION = "1.2.2";
+const VERSION = "1.2.3";
 const API_VERSION = VERSION;
 const FEATURES = ["decks_v1", "story_v1", "scores_v1", "feedback_v1"];
 
@@ -2110,7 +2110,7 @@ function handleSubmitFeedback_(params) {
   lock.waitLock(10000);
   try {
     const ss = getSpreadsheet_();
-    const sheet = ensureSheet_(ss, FEEDBACK_SHEET_NAME, FEEDBACK_HEADERS);
+    const sheet = ensureSingleSheet_(ss, FEEDBACK_SHEET_NAME, FEEDBACK_HEADERS, [180, 120, 420, 100, 80, 260]);
     sheet.appendRow([
       nowIso,
       safeSheetText_(nickname),

@@ -726,6 +726,98 @@
   .spell-cast-side { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #285d8e; color: #fff; }
   .spell-cast-card.enemy .spell-cast-side { background: #a82921; }
   .spell-cast-desc { font-size: 11.5px; color: #4d351d; margin-top: 2px; line-height: 1.35; }
+
+  /* ================= ON-CARD INSTANT VFX (#vfxLayer) ================= */
+  .card-vfx {
+    position: fixed; pointer-events: none; overflow: hidden; border-radius: 8px; z-index: 96;
+  }
+  .card-vfx svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  @keyframes vfxSlashSweep {
+    0% { opacity: 0; transform: translate(35%, -35%) scale(0.7); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-35%, 35%) scale(1.15); }
+  }
+  @keyframes vfxSlashFlash {
+    0% { background: rgba(220, 38, 38, 0.45); transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    55% { transform: translateX(4px); background: rgba(220, 38, 38, 0.2); }
+    100% { background: rgba(220, 38, 38, 0); transform: translateX(0); }
+  }
+  .vfx-slash { animation: vfxSlashFlash var(--vfx-dur, 300ms) ease-out forwards; }
+  .vfx-slash svg { animation: vfxSlashSweep var(--vfx-dur, 300ms) cubic-bezier(.2,.8,.3,1) forwards; }
+
+  @keyframes vfxShieldUp {
+    0% { box-shadow: inset 0 0 0 2px rgba(96, 185, 255, 0.95), 0 0 0 0 rgba(96, 185, 255, 0.85); background: radial-gradient(circle, rgba(106,183,255,0.48) 0%, rgba(106,183,255,0) 65%); }
+    65% { box-shadow: inset 0 0 0 4px rgba(145, 212, 255, 0.95), 0 0 14px 4px rgba(80, 170, 255, 0.65); }
+    100% { box-shadow: inset 0 0 0 1px rgba(96, 185, 255, 0), 0 0 0 10px rgba(96, 185, 255, 0); background: transparent; }
+  }
+  @keyframes vfxRingExpand {
+    0% { opacity: 0.95; transform: scale(0.28); }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+  .vfx-shield_up { animation: vfxShieldUp var(--vfx-dur, 300ms) ease-out forwards; }
+  .vfx-shield_up .vfx-ring {
+    position: absolute; left: 50%; top: 50%; width: 72%; aspect-ratio: 1; margin-left: -36%; margin-top: -36%;
+    border-radius: 50%; border: 3px solid #7ec8ff; box-shadow: 0 0 12px rgba(106, 183, 255, 0.9);
+    animation: vfxRingExpand var(--vfx-dur, 300ms) ease-out forwards;
+  }
+
+  @keyframes vfxShardL { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 100% { opacity: 0; transform: translate(-24%, 14%) rotate(-18deg); } }
+  @keyframes vfxShardR { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 100% { opacity: 0; transform: translate(24%, 14%) rotate(18deg); } }
+  @keyframes vfxBreakFlash { 0% { background: rgba(255, 110, 48, 0.55); } 100% { background: rgba(255, 110, 48, 0); } }
+  .vfx-shield_down .vfx-sl, .vfx-shield_break .vfx-sl { transform-origin: center; animation: vfxShardL var(--vfx-dur, 300ms) ease-out forwards; }
+  .vfx-shield_down .vfx-sr, .vfx-shield_break .vfx-sr { transform-origin: center; animation: vfxShardR var(--vfx-dur, 300ms) ease-out forwards; }
+  .vfx-shield_break { animation: vfxBreakFlash var(--vfx-dur, 300ms) ease-out forwards; }
+
+  @keyframes vfxHealGlow {
+    0% { background: linear-gradient(0deg, rgba(64, 196, 99, 0.52), rgba(64, 196, 99, 0) 75%); opacity: 1; }
+    100% { background: linear-gradient(0deg, rgba(64, 196, 99, 0), rgba(140, 255, 170, 0.25) 100%); opacity: 0; }
+  }
+  @keyframes vfxPlusRise {
+    0% { opacity: 0; transform: translateY(10px) scale(0.75); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-22px) scale(1.15); }
+  }
+  .vfx-heal { animation: vfxHealGlow var(--vfx-dur, 350ms) ease-out forwards; }
+  .vfx-heal .vfx-plus {
+    position: absolute; font-weight: 900; font-size: 14px; color: #7dff9b;
+    text-shadow: 0 1px 5px rgba(10, 56, 22, 0.9);
+    animation: vfxPlusRise var(--vfx-dur, 350ms) ease-out forwards;
+  }
+
+  @keyframes vfxStealthIn {
+    0% { background: radial-gradient(circle, rgba(96, 62, 138, 0) 35%, rgba(56, 36, 86, 0.85) 100%); opacity: 1; }
+    60% { background: radial-gradient(circle, rgba(84, 58, 122, 0.62) 10%, rgba(34, 24, 52, 0.78) 100%); opacity: 0.95; }
+    100% { background: radial-gradient(circle, rgba(84, 58, 122, 0) 0%, rgba(34, 24, 52, 0) 100%); opacity: 0; }
+  }
+  @keyframes vfxStealthOut {
+    0% { background: radial-gradient(circle, rgba(255, 244, 196, 0.78) 0%, rgba(128, 86, 184, 0.65) 55%, transparent 100%); transform: scale(0.85); opacity: 1; }
+    100% { background: radial-gradient(circle, rgba(255, 244, 196, 0) 0%, rgba(128, 86, 184, 0) 100%); transform: scale(1.22); opacity: 0; }
+  }
+  .vfx-stealth_on { animation: vfxStealthIn var(--vfx-dur, 350ms) ease-out forwards; }
+  .vfx-stealth_off { animation: vfxStealthOut var(--vfx-dur, 350ms) ease-out forwards; }
+  .vfx-glyph {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 22px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.85));
+    animation: vfxPlusRise var(--vfx-dur, 350ms) ease-out forwards;
+  }
+
+  @keyframes vfxDeathGhost {
+    0% { opacity: 0.92; transform: scale(1) translateY(0); filter: grayscale(0.4) contrast(1.2); }
+    40% { opacity: 0.8; transform: scale(0.95) translateY(3px); filter: grayscale(0.9) brightness(0.75); }
+    100% { opacity: 0; transform: scale(0.76) translateY(16px); filter: grayscale(1) brightness(0.4); }
+  }
+  .vfx-death {
+    background: linear-gradient(180deg, rgba(120, 22, 20, 0.72), rgba(32, 10, 10, 0.88));
+    border: 2px solid rgba(255, 94, 82, 0.8);
+    animation: vfxDeathGhost var(--vfx-dur, 450ms) ease-in forwards;
+  }
+
+  @keyframes vfxBuffAura {
+    0% { box-shadow: inset 0 0 0 2px rgba(255, 214, 92, 0.95); background: radial-gradient(circle, rgba(255, 216, 102, 0.45), transparent 72%); opacity: 1; }
+    100% { box-shadow: inset 0 0 0 1px rgba(255, 214, 92, 0); background: transparent; opacity: 0; }
+  }
+  .vfx-buff { animation: vfxBuffAura var(--vfx-dur, 300ms) ease-out forwards; }
   .p-bar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
   }
@@ -2496,6 +2588,7 @@ function syncBossSeraState(bossIdx) {
     }
   } else if (all.length === 1 && seraEntry.unit.stealth) {
     seraEntry.unit.stealth = false;
+    spawnCardVfx(seraEntry.unit.uid, "stealth_off");
     addLog(`👁️ 塞拉（奪核）成為全場唯一單位，自動解除【隱密】！`, "sys");
   }
 }
@@ -2651,6 +2744,40 @@ function spawnFloat(sel, text, color = "#fff") {
   document.getElementById("vfxLayer").appendChild(n);
   setTimeout(() => n.remove(), 1160);
 }
+function spawnCardVfx(uidOrSel, type) {
+  if (window.__SIM_MODE__ || !uidOrSel || !type || ui.screen !== "battle") return;
+  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sel = (String(uidOrSel).startsWith("[") || String(uidOrSel).startsWith("#"))
+    ? uidOrSel
+    : `[data-uid="${uidOrSel}"]`;
+  const el = document.querySelector(sel);
+  const layer = document.getElementById("vfxLayer");
+  if (!el || !layer) return;
+  const r = el.getBoundingClientRect();
+  if (!r || (r.width === 0 && r.height === 0)) return;
+  const baseDur = type === "death" ? 450 : (type === "heal" || type.startsWith("stealth")) ? 350 : 300;
+  const dur = ui.fastMode ? Math.round(baseDur * 0.65) : baseDur;
+  const box = document.createElement("div");
+  box.className = `card-vfx vfx-${type}`;
+  box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--vfx-dur:${dur}ms;`;
+  if (type === "slash") {
+    box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="slG" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff8d6" stop-opacity="0.1"/><stop offset="50%" stop-color="#fff3b0" stop-opacity="1"/><stop offset="100%" stop-color="#ff9944" stop-opacity="0.15"/></linearGradient></defs><path d="M 92 8 L 8 92" stroke="url(#slG)" stroke-width="11" stroke-linecap="round"/><path d="M 88 12 L 12 88" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/></svg>`;
+  } else if (type === "shield_up") {
+    box.innerHTML = `<div class="vfx-ring"></div>`;
+  } else if (type === "shield_down" || type === "shield_break") {
+    box.innerHTML = `<svg viewBox="0 0 100 100"><path class="vfx-sl" d="M 48 18 L 22 28 L 26 60 L 47 82 L 44 50 Z" fill="rgba(106,183,255,0.72)" stroke="#d8f0ff" stroke-width="2.5"/><path class="vfx-sr" d="M 52 18 L 78 28 L 74 60 L 53 82 L 56 50 Z" fill="rgba(106,183,255,0.72)" stroke="#d8f0ff" stroke-width="2.5"/></svg>`;
+  } else if (type === "heal") {
+    box.innerHTML = `<span class="vfx-plus" style="left:22%;bottom:18%;animation-delay:0ms;">＋</span><span class="vfx-plus" style="left:52%;bottom:12%;animation-delay:45ms;">＋</span><span class="vfx-plus" style="left:74%;bottom:24%;animation-delay:85ms;">＋</span>`;
+  } else if (type === "stealth_on") {
+    box.innerHTML = `<span class="vfx-glyph">🌫️</span>`;
+  } else if (type === "stealth_off") {
+    box.innerHTML = `<span class="vfx-glyph">👁️</span>`;
+  } else if (type === "death") {
+    box.innerHTML = `<span class="vfx-glyph">💀</span>`;
+  }
+  layer.appendChild(box);
+  setTimeout(() => box.remove(), dur + 40);
+}
 function shakeEl(sel) {
   if (window.__SIM_MODE__) return;
   const el = document.querySelector(sel); if (!el) return;
@@ -2754,6 +2881,9 @@ function applyDamageToUnit(unit, rawDmg, label, opts = {}) {
   unit.shield = Math.max(0, unit.shield - pv.shieldLoss);
   unit.hp = Math.max(0, unit.hp - pv.hpLoss);
   const sel = `[data-uid="${unit.uid}"]`;
+  if (pv.shieldLoss > 0) spawnCardVfx(sel, pv.breakShield ? "shield_break" : "shield_down");
+  if (pv.hpLoss > 0) spawnCardVfx(sel, "slash");
+  if (pv.kill) spawnCardVfx(sel, "death");
   if (pv.finalDmg === 0) spawnFloat(sel, pv.magicReduced ? "魔抗0" : (pv.parryUsed ? "格擋0" : "0"), "#e6dfd3");
   else if (pv.hpLoss > 0) { spawnFloat(sel, `−${pv.hpLoss}`, "#ff5e52"); shakeEl(sel); }
   else spawnFloat(sel, `−${pv.shieldLoss}盾`, "#6ab7ff");
@@ -3041,6 +3171,7 @@ function beginTurn(pIdx) {
       const g = Math.min(1, shieldCap(p) - target.shield);
       if (g > 0) {
         target.shield += g;
+        spawnCardVfx(target.uid, "shield_up");
         spawnFloat(`[data-uid="${target.uid}"]`, "+1盾", "#6ab7ff");
       }
       addLog(`✨ ${p.name}【雙痕庇佑】：${healed ? "主將回1血、" : ""}${UNIT_DEFS[target.type].name}+${g}盾！`, p.isAI ? "ai" : "skill");
@@ -3125,7 +3256,7 @@ function moveUnitAdvance(pIdx, uid, destCol) {
   const p = G.players[pIdx], pos = findUnitPos(pIdx, uid);
   if (!pos || pos.row !== "back" || isAdvanceBlocked(pos.unit) || p.board.front[destCol]) return false;
   p.board.back[pos.col] = null; p.board.front[destCol] = pos.unit;
-  if (pos.unit.stealth && !UNIT_DEFS[pos.unit.type].stealth) pos.unit.stealth = false;
+  if (pos.unit.stealth && !UNIT_DEFS[pos.unit.type].stealth) { pos.unit.stealth = false; spawnCardVfx(`[data-slot="${pIdx}:front:${destCol}"]`, "stealth_off"); }
   addLog(`${p.name} 將 ${UNIT_DEFS[pos.unit.type].name} 補位至前線${destCol + 1}。`, p.isAI ? "ai" : ""); playSfx("card");
   if (!(p.board.front.some(s => !s) && getBackUnits(pIdx).some(x => !isAdvanceBlocked(x.unit)))) G.phase = "main";
   ui.selection = null; return true;
@@ -3167,6 +3298,9 @@ function summonUnit(pIdx, handIdx, row, col) {
   spendAp(p, cost); p.hand.splice(handIdx, 1);
   const u = createUnit(id, pIdx, null, true, row); p.board[row][col] = u;
   const glenTag = (p.heroId === "glen" && id === "shield") ? "（葛蘭被動+1盾）" : "";
+  const slotSel = `[data-slot="${pIdx}:${row}:${col}"]`;
+  if (glenTag || u.shield > 0) spawnCardVfx(slotSel, "shield_up");
+  if (u.stealth) spawnCardVfx(slotSel, "stealth_on");
   addLog(`${p.name} 派出 ${d.name}${glenTag} 至${row === "front" ? "前線" : "後線"}${col + 1}。`, p.isAI ? "ai" : (glenTag ? "skill" : ""));
   playSfx("card"); spawnFloat(`[data-uid="${u.uid}"]`, glenTag ? "葛蘭+1盾!" : "登場!", glenTag ? "#6ab7ff" : "#f2c95d"); checkLeoHeroSword(); ui.selection = null; checkGameOver(); return true;
 }
@@ -3179,7 +3313,7 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   else if (att.chargeOnlyUnit || att.generalAttacks >= 1) return false;
   if (att.canAct) att.canAct = false; else if (att.extraAttacks > 0) att.extraAttacks -= 1; else return false;
   const wasSeraStealthAtk = !!(att.stealth && p.heroId === "sera");
-  if (att.stealth) att.stealth = false;
+  if (att.stealth) { att.stealth = false; spawnCardVfx(att.uid, "stealth_off"); }
   const calc = attackRawDamage(att, defType, pIdx);
   if (att.type === "sword" && calc.leoBonus > 0) p.leoUsed = true;
   const label = UNIT_DEFS[att.type].name + (calc.leoBonus ? "(雷歐+1)" : "") + (wasSeraStealthAtk ? "(破隱穿盾破格擋)" : "");
@@ -3218,7 +3352,7 @@ function executeAshPierce(pIdx, attUid, col) {
   if (!fU && !bU) return false;
   const att = pos.unit;
   if (att.canAct) att.canAct = false; else if (att.extraAttacks > 0) att.extraAttacks -= 1; else return false;
-  att.stealth = false;
+  if (att.stealth) { att.stealth = false; spawnCardVfx(att.uid, "stealth_off"); }
   const attSel = `[data-uid="${att.uid}"]`;
   const primaryTgt = fU || bU;
   showAttackProcess(attSel, `[data-uid="${primaryTgt.uid}"]`, `🏹 灰燼箭手 貫穿第${col + 1}列（前2後2）`, !!p.isAI);
@@ -3238,7 +3372,7 @@ function executeAshPierce(pIdx, attUid, col) {
 function executeWhiteAbility(pIdx, cUid, mode, tUid) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, pos = findUnitPos(pIdx, cUid);
   if (!pos || pos.unit.type !== "white" || !pos.unit.canAct || pos.unit.casting) return false;
-  pos.unit.stealth = false;
+  if (pos.unit.stealth) { pos.unit.stealth = false; spawnCardVfx(pos.unit.uid, "stealth_off"); }
   if (mode === "heal") {
     const t = findUnitPos(pIdx, tUid).unit;
     const h = isHealBlocked(pIdx) ? 0 : Math.min(2, t.maxHp - t.hp);
@@ -3246,6 +3380,8 @@ function executeWhiteAbility(pIdx, cUid, mode, tUid) {
     let eileenShield = 0;
     if (p.heroId === "eileen" && t.shield < shieldCap(p)) { t.shield += 1; eileenShield = 1; }
     pos.unit.canAct = false;
+    if (h > 0) spawnCardVfx(t.uid, "heal");
+    if (eileenShield > 0) spawnCardVfx(t.uid, "shield_up");
     addLog(`白魔法士 回復 ${UNIT_DEFS[t.type].name} ${isHealBlocked(pIdx) ? "受禁療阻擋(0血)" : `+${h}血`}${eileenShield ? "（艾琳被動+1盾）" : ""}`, p.isAI ? "ai" : "skill");
     spawnFloat(`[data-uid="${t.uid}"]`, isHealBlocked(pIdx) ? "禁療0" : (eileenShield ? `+${h}血 +1盾` : `+${h}血`), "#40c463");
     playSfx("heal");
@@ -3254,6 +3390,7 @@ function executeWhiteAbility(pIdx, cUid, mode, tUid) {
     const hadCurse = t.curses.length > 0;
     t.curses = [];
     const h = Math.min(1, t.maxHp - t.hp); t.hp += h;
+    spawnCardVfx(t.uid, h > 0 ? "heal" : "buff");
     if (hadCurse) {
       pos.unit.permAtk = (pos.unit.permAtk || 0) + 1;
       spawnFloat(`[data-uid="${pos.unit.uid}"]`, "淨化+1攻!", "#ffd152");
@@ -3271,7 +3408,7 @@ function executeBlackAbility(pIdx, cUid, mode, tUid = null) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, pos = findUnitPos(pIdx, cUid);
   if (!pos || pos.unit.type !== "black" || !pos.unit.canAct || pos.unit.casting) return false;
   if (mode === "curse") {
-    pos.unit.stealth = false;
+    if (pos.unit.stealth) { pos.unit.stealth = false; spawnCardVfx(pos.unit.uid, "stealth_off"); }
     const t = findUnitPos(oppIdx, tUid).unit; pos.unit.canAct = false;
     showAttackProcess(`[data-uid="${pos.unit.uid}"]`, `[data-uid="${t.uid}"]`, `☠️ 黑魔導士 詛咒 ${UNIT_DEFS[t.type].name}`, !!p.isAI);
     const nc = { expiresTurn: G.players[oppIdx].turns + 1, noAdvance: p.heroId === "vera" };
@@ -3288,12 +3425,13 @@ function executeBlackAbility(pIdx, cUid, mode, tUid = null) {
 }
 function playSpellEffect(pIdx, id, info = {}) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx;
-  if (id === "bless") { const t = findUnitPos(pIdx, info.uid).unit; t.tempAtk += 1; addLog(`${p.name} 力量祝福 → ${UNIT_DEFS[t.type].name}+1攻`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
-  else if (id === "underdog") { const tp = findUnitPos(pIdx, info.uid); if (tp) { const t = tp.unit; t.hp = 1; t.permAtk = (t.permAtk || 0) + 2; spawnFloat(`[data-uid="${t.uid}"]`, "1血 永久+2攻!", "#ff8a50"); addLog(`✊ ${p.name} 施放「弱者的反攻」→ ${UNIT_DEFS[t.type].name} 血量變為 1，永久 +2 攻（目前 ${unitCurrentAtk(t)} 攻）！`, p.isAI ? "ai" : "skill"); playSfx("slash"); } }
+  if (id === "bless") { const t = findUnitPos(pIdx, info.uid).unit; t.tempAtk += 1; spawnCardVfx(t.uid, "buff"); spawnFloat(`[data-uid="${t.uid}"]`, "+1攻", "#ffd152"); addLog(`${p.name} 力量祝福 → ${UNIT_DEFS[t.type].name}+1攻`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
+  else if (id === "underdog") { const tp = findUnitPos(pIdx, info.uid); if (tp) { const t = tp.unit; t.hp = 1; t.permAtk = (t.permAtk || 0) + 2; spawnCardVfx(t.uid, "buff"); spawnFloat(`[data-uid="${t.uid}"]`, "1血 永久+2攻!", "#ff8a50"); addLog(`✊ ${p.name} 施放「弱者的反攻」→ ${UNIT_DEFS[t.type].name} 血量變為 1，永久 +2 攻（目前 ${unitCurrentAtk(t)} 攻）！`, p.isAI ? "ai" : "skill"); playSfx("slash"); } }
   else if (id === "death_ward") {
     const tp = findUnitPos(pIdx, info.uid);
     if (tp) {
       const sac = tp.unit;
+      spawnCardVfx(sac.uid, "death");
       p.board[tp.row][tp.col] = null;
       p.discard.push(sac.type);
       onUnitDeath(sac);
@@ -3305,6 +3443,7 @@ function playSpellEffect(pIdx, id, info = {}) {
         if (u.shield > 0) {
           const lost = u.shield;
           u.shield = 0;
+          spawnCardVfx(u.uid, "shield_break");
           spawnFloat(`[data-uid="${u.uid}"]`, `破${lost}盾!`, "#6ab7ff");
           addLog(`💀 亡者結界移除 ${UNIT_DEFS[u.type].name} 全部 ${lost} 層護盾！`, p.isAI ? "ai" : "skill");
         } else {
@@ -3313,9 +3452,9 @@ function playSpellEffect(pIdx, id, info = {}) {
       });
     }
   }
-  else if (id === "heal") { const t = findUnitPos(pIdx, info.uid).unit, h = isHealBlocked(pIdx) ? 0 : Math.min(2, t.maxHp - t.hp); t.hp += h; addLog(`${p.name} 治療 → ${UNIT_DEFS[t.type].name}${isHealBlocked(pIdx)?"受禁療(0血)":`+${h}血`}`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
-  else if (id === "guard") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(2, shieldCap(p) - t.shield); t.shield += g; addLog(`${p.name} 守護之光 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
-  else if (id === "iron_wall") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(1, shieldCap(p) - t.shield); t.shield += g; spawnFloat(`[data-uid="${t.uid}"]`, `+${g}盾`, "#6ab7ff"); addLog(`🧱 ${p.name} 銅牆鐵壁 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("block"); }
+  else if (id === "heal") { const t = findUnitPos(pIdx, info.uid).unit, h = isHealBlocked(pIdx) ? 0 : Math.min(2, t.maxHp - t.hp); t.hp += h; if (h > 0) spawnCardVfx(t.uid, "heal"); spawnFloat(`[data-uid="${t.uid}"]`, isHealBlocked(pIdx) ? "禁療0" : `+${h}血`, "#40c463"); addLog(`${p.name} 治療 → ${UNIT_DEFS[t.type].name}${isHealBlocked(pIdx)?"受禁療(0血)":`+${h}血`}`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
+  else if (id === "guard") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(2, shieldCap(p) - t.shield); t.shield += g; if (g > 0) spawnCardVfx(t.uid, "shield_up"); spawnFloat(`[data-uid="${t.uid}"]`, `+${g}盾`, "#6ab7ff"); addLog(`${p.name} 守護之光 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
+  else if (id === "iron_wall") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(1, shieldCap(p) - t.shield); t.shield += g; if (g > 0) spawnCardVfx(t.uid, "shield_up"); spawnFloat(`[data-uid="${t.uid}"]`, `+${g}盾`, "#6ab7ff"); addLog(`🧱 ${p.name} 銅牆鐵壁 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("block"); }
   else if (id === "fireball") { const t = findUnitPos(oppIdx, info.uid).unit; const fbDmg = spellDmg(pIdx, 2); showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🔥 火球術(${fbDmg}傷) → ${UNIT_DEFS[t.type].name}`, !!p.isAI); playSfx("fire"); applyDamageToUnit(t, fbDmg, p.heroId==="vera" ? "火球術（薇拉×2）" : "火球術", { isMagic: true }); }
   else if (id === "prayer") {
     const tp = findUnitPos(oppIdx, info.uid);
@@ -3331,14 +3470,16 @@ function playSpellEffect(pIdx, id, info = {}) {
   else if (id === "retreat") { const tp = findUnitPos(pIdx, info.uid); p.board[tp.row][tp.col] = null; p.hand.push(tp.unit.type); addLog(`${p.name} 撤退 ${UNIT_DEFS[tp.unit.type].name}`, p.isAI ? "ai" : ""); }
   else if (id === "swap") { const a = findUnitPos(pIdx, info.uid1), b = findUnitPos(pIdx, info.uid2); p.board[a.row][a.col] = b.unit; p.board[b.row][b.col] = a.unit; p.swapUsed = true; addLog(`${p.name} 換陣成功`, p.isAI ? "ai" : ""); }
   else if (id === "purify") {
-    if (info.side === "enemy") { const t = findUnitPos(oppIdx, info.uid).unit; t.casting = false; t.castDueTurn = null; t.fireRainFromStealth = false; addLog("淨化聖水打斷火雨詠唱！", "skill"); playSfx("block"); }
-    else { const tu = findUnitPos(pIdx, info.uid).unit; tu.curses = []; tu.tempAtkDown = 0; tu.tempAtkDownUntil = null; tu.bkLockUntil = null; addLog("淨化聖水清除負面！", "skill"); playSfx("heal"); }
+    if (info.side === "enemy") { const t = findUnitPos(oppIdx, info.uid).unit; t.casting = false; t.castDueTurn = null; t.fireRainFromStealth = false; spawnCardVfx(t.uid, "buff"); addLog("淨化聖水打斷火雨詠唱！", "skill"); playSfx("block"); }
+    else { const tu = findUnitPos(pIdx, info.uid).unit; tu.curses = []; tu.tempAtkDown = 0; tu.tempAtkDownUntil = null; tu.bkLockUntil = null; spawnCardVfx(tu.uid, "buff"); addLog("淨化聖水清除負面！", "skill"); playSfx("heal"); }
   } else if (id === "hero_sword") {
     const tp = findUnitPos(oppIdx, info.uid);
     if (tp) {
       const t = tp.unit;
       showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🗡️ 勇者之劍 必殺 → ${UNIT_DEFS[t.type].name}`, !!p.isAI);
       playSfx("slash");
+      spawnCardVfx(t.uid, "slash");
+      spawnCardVfx(t.uid, "death");
       G.players[oppIdx].board[tp.row][tp.col] = null;
       G.players[oppIdx].discard.push(t.type);
       onUnitDeath(t);
@@ -3348,7 +3489,8 @@ function playSpellEffect(pIdx, id, info = {}) {
         if (unit.type === "sword") {
           unit.permAtk = (unit.permAtk || 0) + 1;
           const healed = unit.hp < unit.maxHp;
-          if (healed) unit.hp = Math.min(unit.maxHp, unit.hp + 1);
+          if (healed) { unit.hp = Math.min(unit.maxHp, unit.hp + 1); spawnCardVfx(unit.uid, "heal"); }
+          else spawnCardVfx(unit.uid, "buff");
           buffCnt++;
           spawnFloat(`[data-uid="${unit.uid}"]`, healed ? "+1攻+1血" : "+1攻", "#ffd152");
         }
@@ -3474,7 +3616,8 @@ function playSpellEffect(pIdx, id, info = {}) {
     const blocked = isHealBlocked(pIdx);
     getAllUnits(pIdx).forEach(({ unit }) => {
       unit.curses = []; unit.tempAtkDown = 0; unit.tempAtkDownUntil = null; unit.bkLockUntil = null;
-      if (!blocked) unit.hp = Math.min(unit.maxHp, unit.hp + 2);
+      if (!blocked) { unit.hp = Math.min(unit.maxHp, unit.hp + 2); spawnCardVfx(unit.uid, "heal"); }
+      else spawnCardVfx(unit.uid, "buff");
       unit.permAtk = (unit.permAtk || 0) + 1;
       spawnFloat(`[data-uid="${unit.uid}"]`, blocked ? "+1攻(禁療)" : "+2血+1攻!", "#ffe680");
     });
@@ -3520,6 +3663,8 @@ function playSpellEffect(pIdx, id, info = {}) {
       u.stealth = true;
       const h = isHealBlocked(pIdx) ? 0 : Math.min(1, u.maxHp - u.hp);
       u.hp += h;
+      spawnCardVfx(u.uid, "stealth_on");
+      if (h > 0) spawnCardVfx(u.uid, "heal");
       spawnFloat(`[data-uid="${u.uid}"]`, h > 0 ? "🌫️隱密+1血" : "🌫️隱密!", "#d7c2ff");
       addLog(`🌫️ ${p.name} 施放「暗影煙幕」→ ${UNIT_DEFS[u.type].name} 獲得【隱密】${isHealBlocked(pIdx) ? "（受禁療未回血）" : (h > 0 ? "並回復 1 血" : "")}！`, p.isAI ? "ai" : "skill");
       playSfx("heal");
@@ -3529,6 +3674,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     const al = getAllUnits(pIdx);
     al.forEach(({ unit }) => {
       unit.stealth = true;
+      spawnCardVfx(unit.uid, "stealth_on");
       spawnFloat(`[data-uid="${unit.uid}"]`, "🌫️隱密!", "#d7c2ff");
     });
     let drew = false;
@@ -3541,6 +3687,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     if (tp) {
       const u = tp.unit, h = isHealBlocked(pIdx) ? 0 : Math.min(3, u.maxHp - u.hp);
       u.hp += h; u.permAtk = (u.permAtk || 0) + 1;
+      if (h > 0) spawnCardVfx(u.uid, "heal"); else spawnCardVfx(u.uid, "buff");
       spawnFloat(`[data-uid="${u.uid}"]`, h > 0 ? `+${h}血+1攻` : "+1攻", "#80e075");
       addLog(`🌱 莉亞的種子 → ${UNIT_DEFS[u.type].name} ${isHealBlocked(pIdx)?"(禁療)0血":`回${h}血`}並永久 +1 攻！`, "skill");
       playSfx("heal");
@@ -3548,7 +3695,7 @@ function playSpellEffect(pIdx, id, info = {}) {
   }
   else if (id === "bp_chisel") {
     let total = 0;
-    getAllUnits(oppIdx).forEach(({ unit }) => { if (unit.shield > 0) { total += unit.shield; unit.shield = 0; spawnFloat(`[data-uid="${unit.uid}"]`, "破全盾!", "#6ab7ff"); } });
+    getAllUnits(oppIdx).forEach(({ unit }) => { if (unit.shield > 0) { total += unit.shield; unit.shield = 0; spawnCardVfx(unit.uid, "shield_break"); spawnFloat(`[data-uid="${unit.uid}"]`, "破全盾!", "#6ab7ff"); } });
     addLog(`⚒️ 矮人破盾鑿發動！移除敵方全體共 ${total} 層護盾！`, "skill"); playSfx("block");
   }
   else if (id === "bp_beacon") {
@@ -3564,13 +3711,13 @@ function playSpellEffect(pIdx, id, info = {}) {
       spawnFloat(oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `−${rm}主將盾!`, "#ffe680");
       addLog(`🕊️ 聖光破曉發動！破除敵方主將 ${rm} 點護盾！`, "skill");
     } else {
-      getAllUnits(pIdx).forEach(({ unit }) => { unit.shield = Math.min(shieldCap(p), unit.shield + 1); spawnFloat(`[data-uid="${unit.uid}"]`, "+1盾", "#6ab7ff"); });
+      getAllUnits(pIdx).forEach(({ unit }) => { unit.shield = Math.min(shieldCap(p), unit.shield + 1); spawnCardVfx(unit.uid, "shield_up"); spawnFloat(`[data-uid="${unit.uid}"]`, "+1盾", "#6ab7ff"); });
       addLog(`🕊️ 聖光破曉發動！敵方無主將盾，改令我方全體 +1 護盾！`, "skill");
     }
     playSfx("heal");
   }
   else if (id === "bp_moon") {
-    getAllUnits(oppIdx).forEach(({ unit }) => { if (unit.stealth) { unit.stealth = false; spawnFloat(`[data-uid="${unit.uid}"]`, "破隱!", "#d09eff"); } });
+    getAllUnits(oppIdx).forEach(({ unit }) => { if (unit.stealth) { unit.stealth = false; spawnCardVfx(unit.uid, "stealth_off"); spawnFloat(`[data-uid="${unit.uid}"]`, "破隱!", "#d09eff"); } });
     const tp = findUnitPos(oppIdx, info.uid);
     if (tp) applyDamageToUnit(tp.unit, 2, "暗月揭幕(穿盾)", { pierceShield: true, trueDmg: true });
     addLog(`🌑 暗月揭幕發動！強制解除敵方全體【隱密】並穿盾造成 2 傷！`, "skill"); playSfx("curse");
@@ -3658,7 +3805,7 @@ function executeHeroSkill(pIdx, payload = {}) {
     const cap = shieldCap(p);
     getAllUnits(pIdx).forEach(({ unit }) => {
       const g = Math.min(2, cap - unit.shield);
-      if (g > 0) { unit.shield += g; spawnFloat(`[data-uid="${unit.uid}"]`, `+${g}盾`, "#6ab7ff"); }
+      if (g > 0) { unit.shield += g; spawnCardVfx(unit.uid, "shield_up"); spawnFloat(`[data-uid="${unit.uid}"]`, `+${g}盾`, "#6ab7ff"); }
     });
     addLog(`🛡️ 不落城牆（1費）發動！全體友軍 +2 護盾且受傷 −1！`, p.isAI ? "ai" : "skill");
     playSfx("block");
@@ -3674,9 +3821,11 @@ function executeHeroSkill(pIdx, payload = {}) {
       const stolen = target.shield;
       if (hadShield) {
         target.shield = 0;
+        spawnCardVfx(target.uid, "shield_break");
         const allyPos = payload.allyUid ? findUnitPos(pIdx, payload.allyUid) : getAllUnits(pIdx)[0];
         if (allyPos) {
           allyPos.unit.shield = Math.min(shieldCap(p), allyPos.unit.shield + stolen);
+          spawnCardVfx(allyPos.unit.uid, "shield_up");
           spawnFloat(`[data-uid="${allyPos.unit.uid}"]`, `奪+${stolen}盾!`, "#6ab7ff");
         }
         addLog(`🗡️ 灰燼奪王發動！奪取 ${UNIT_DEFS[target.type].name} ${stolen} 層護盾並造成 2 傷！`, p.isAI ? "ai" : "skill");

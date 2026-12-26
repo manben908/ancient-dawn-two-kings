@@ -1937,7 +1937,7 @@
     .to-card { flex-direction: row; text-align: left; padding: 7px 9px; gap: 8px; }
     .to-av { width: 46px; height: 46px; }
     .to-rule { font-size: 10px; padding: 3px 6px; }
-    #btnSupply { padding: 4px 5px; font-size: 10px; }
+    #btnDeckSupply { padding: 3px 6px; font-size: 10px; }
   }
   @media (max-width: 520px) {
     .menu-title-en { display: none; }
@@ -2181,11 +2181,11 @@ const STATUS_HELP = {
 };
 
 const TUTORIAL_PAGES = [
-  { t: "1/5 前後線與攻擊次序", b: "攻擊順序為：前線 → 後線 → 主將。戰士類必須在前線才可攻擊；法師有遠程在後線也能行動。補位階段可將後線單位免費移向前線空格。" },
+  { t: "1/5 前後線與攻擊次序", b: "攻擊順序為：前線 → 後線 → 主將。戰士類必須在前線才可攻擊；法師有遠程在後線也能行動。主行動階段可隨時將後線單位免費前移至前線空格。" },
   { t: "2/5 兵種三角克制（±1）", b: "劍士克盾牌手 → 盾牌手克鐵錘騎士 → 鐵錘騎士克劍士；白魔法士與黑魔導士為光暗互克（雙方普攻皆 +1 傷），白魔淨化詛咒更可永久 +1 攻。" },
   { t: "3/5 劍士突襲與盾牌嘲諷", b: "劍士可越過沒有盾牌手的前線直攻後線（不打主將）；一旦敵方前線有盾牌手，則必須先打盾牌手，突襲亦被封鎖。" },
   { t: "4/5 格擋姿態與反擊陷阱", b: "劍士格擋只在每個「對手回合」首次受傷 −1；自己回合攻擊撞上反擊陷阱不會消耗格擋。蓋放陷阱觸發前不會出現在棄牌堆。" },
-  { t: "5/5 單屏與三層視窗操作", b: "本版全程零滑動：點狀態徽章開「輕量浮窗」看說明；點牌堆或戰報開「底部抽屜」翻頁查閱；點背包、圖鑑與設定開「居中彈窗」。" }
+  { t: "5/5 單屏與三層視窗操作", b: "本版全程零滑動：點單位右下角 ⓘ 或主將頭像查看詳細資訊與狀態；點牌堆或戰報開「底部抽屜」翻頁查閱；點背包、圖鑑與設定開「居中彈窗」。" }
 ];
 
 /* ================= AUDIO ================= */
@@ -4794,6 +4794,19 @@ function runSelfTests() {
   ui.difficulty = prevDiff83;
   ok("83. 新手友善(easy) AI 放水規則：不主動放主將技且每回合最多出1牌＋1攻", easyOneCardOnly && easySecondCardBlocked);
 
+  // Test 84: Inspecting casting Black Warlock via unitInfo modal must NOT throw (STATUS_HELP.cast)
+  mk("leo", "vera");
+  const castBlk84 = createUnit("black", 1); castBlk84.casting = true; castBlk84.castDueTurn = 6;
+  G.players[1].board.back[0] = castBlk84;
+  ui.modal = { type: "unitInfo", ownerIdx: 1, uid: castBlk84.uid };
+  let castModalOk = false;
+  try {
+    const html84 = overlaysHTML();
+    castModalOk = html84.includes("詠唱火雨中") && html84.includes(STATUS_HELP.cast.desc);
+  } catch (e) { castModalOk = false; }
+  ui.modal = null;
+  ok("84. 檢視「詠唱中」黑魔導士 unitInfo 詳情窗正常渲染不崩潰", castModalOk);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -5018,7 +5031,7 @@ const STORY_TUTORIAL_STEPS = {
   2: { title: "2/8 🏰 前排擋刀、後排輸出", body: "「前排」能擋住敵人直接攻擊主將；若我方沒有前排且後排清空，敵人就能直擊主將！戰士類適合站前排，法師類有「遠程」可在後排安全支援。" },
   3: { title: "3/8 ⚔️ 發動攻擊", body: "剛派出的單位當回合不能行動；到了下回合，可行動的單位會發亮綠框——先點我方單位，再點發亮金框的敵人或敵方主將即可發動攻擊！" },
   4: { title: "4/8 🛡️ 護盾與克制三角", body: "護盾能優先抵擋傷害（單次攻擊不會溢傷扣血）。兵種存在克制（±1 傷）：劍士 → 盾牌手 → 鐵錘騎士 → 劍士；白魔 ⇄ 黑魔光暗互克 +1 傷！" },
-  5: { title: "5/8 ⬆️ 免費補位階段", body: "回合開始若前排有空位且後排有單位，會先進入「補位階段」：你可以免費把後排單位移向前排，或直接按右下金色「跳過補位」進入主行動階段。" },
+  5: { title: "5/8 ⬆️ 主行動階段免費前移", body: "若前排有空位且後排有未被封鎖的單位，在主行動階段可隨時點選後排單位，再點我方前排綠框「⬆️前移」免費補位（不扣行動點、不影響本回合攻擊）！" },
   6: { title: "6/8 ✨ 魔法卡施放", body: "紫色邊框的是「魔法卡」，不佔場上格子！點選魔法卡後，只需點選高亮目標（或即時生效），就能打出傷害、回血、加盾或逆轉戰局。" },
   7: { title: "7/8 🔄 結束回合與敗北條件", body: "未花完的行動點最多保留 1 點到下回合；回合結束時手牌上限為 7 張。注意：只有「手牌與牌庫皆空」時結束回合才會判負！" },
   8: { title: "8/8 🎒 戰術背包（0 費盟友道具）", body: "點左上角「🎒」開啟戰術背包！你在前章抉擇中獲得的盟友針對道具全為「0 費」，每場故事戰鬥中每件皆可免費使用 1 次（不消耗行動點，戰後仍保留至後續章節與最終 BOSS 戰）！" }
@@ -7402,7 +7415,7 @@ function getStoryChapterConfig(ch) {
     2: { ch: 2, title: "第二章：大地之錘", enemyHero: "brown", diff: ng ? "normal" : "easy", enemyHp: HEROES.brown.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch2" },
     3: { ch: 3, title: "第三章：風暴之帆", enemyHero: "glen", diff: ng ? "hard" : "normal", enemyHp: HEROES.glen.maxHp, disableEnemySkill: false, disableTimer: false, specialist: ng, isBoss: false, stageKey: "ch3" },
     4: { ch: 4, title: "第四章：聖光之冠", enemyHero: "eileen", diff: ng ? "hard" : "normal", enemyHp: HEROES.eileen.maxHp, disableEnemySkill: false, disableTimer: false, specialist: true, isBoss: false, stageKey: "ch4" },
-    5: { ch: 5, title: "第五章：暗月之誓", enemyHero: "vera", diff: "hard", enemyHp: HEROES.vera.maxHp, disableEnemySkill: false, disableTimer: false, specialist: true, isBoss: false, stageKey: "ch5" },
+    5: { ch: 5, title: "第五章：暗月之誓", enemyHero: "vera", diff: ng ? "hard" : "normal", enemyHp: HEROES.vera.maxHp, disableEnemySkill: false, disableTimer: false, specialist: true, isBoss: false, stageKey: "ch5" },
     6: isWhiteRoute
       ? { ch: 6, title: "最終章：黑王・絕對王座", enemyHero: "boss_black_king", diff: "hard", enemyHp: 10, disableEnemySkill: true, disableTimer: false, specialist: true, isBoss: true, bossType: "boss_black_king", stageKey: "boss_black", route: "white" }
       : { ch: 6, title: "最終章：白王・自由曙光", enemyHero: "boss_white_king", diff: "hard", enemyHp: 12, disableEnemySkill: true, disableTimer: false, specialist: true, isBoss: true, bossType: "boss_white_king", stageKey: "boss_white", route: "black" }
@@ -8428,7 +8441,7 @@ async function submitFeedbackAsync() {
   }
   ui.feedbackSending = true;
   render();
-  const nick = (cloud.profile && cloud.profile.nickname) || (storySave && storySave.playerName) || "訪客";
+  const nick = (cloud.profile && cloud.profile.nickname) || getStoryPlayerName() || "訪客";
   try {
     if (isGasConfigured() && typeof fetch === "function") {
       await callGasPost({
@@ -8914,7 +8927,7 @@ function battleHTML() {
 
       <aside class="b-side">
         <div class="side-card"><strong>⚡ 最新動態</strong><div style="margin-top:4px;font-size:10.5px;line-height:1.38;">${G.log.slice(-4).reverse().map(l=>`• ${l.text}`).join("<br/>") || "尚無動態"}</div></div>
-        <div class="side-card"><strong>💡 軍師提示</strong><br/>點狀態徽章可開浮窗說明。<br/>點選單位或手牌後，點高亮目標執行行動。</div>
+        <div class="side-card"><strong>💡 軍師提示</strong><br/>點單位右下角 ⓘ 或主將頭像看詳情與狀態。<br/>點選單位或手牌後，點高亮目標執行行動。</div>
       </aside>
     </div>
     ${overlaysHTML()}
@@ -9028,7 +9041,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（76項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（84項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -9422,7 +9435,7 @@ function overlaysHTML() {
         if (d.splash) statuses.push({ tag: "🔨 橫掃", desc: STATUS_HELP.splash.desc });
         if (u.stealth) statuses.push({ tag: "🌫️ 隱密", desc: STATUS_HELP.stealth.desc });
         if (d.pierce) statuses.push({ tag: "🏹 貫穿", desc: STATUS_HELP.pierce.desc });
-        if (u.casting) statuses.push({ tag: "🔥 詠唱火雨中", desc: STATUS_HELP.casting.desc });
+        if (u.casting) statuses.push({ tag: "🔥 詠唱火雨中", desc: STATUS_HELP.cast.desc });
         if (u.curses.length > 0) statuses.push({ tag: `☠️ 詛咒 ×${u.curses.length}`, desc: `目前攻擊力 −${u.curses.length}${u.curses.some(c=>c.noAdvance)?"，且無法前移補位":""}。` });
         if ((u.tempAtkDown || 0) > 0) statuses.push({ tag: `↓ −${u.tempAtkDown}攻`, desc: STATUS_HELP.atkDown.desc });
         if (u.bkLockUntil && u.bkLockUntil >= ow.turns) statuses.push({ tag: "🔒 鎖定位置", desc: STATUS_HELP.lock.desc });

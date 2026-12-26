@@ -91,6 +91,29 @@
       radial-gradient(circle at 20% 15%, rgba(242, 182, 74, 0.08), transparent 45%),
       radial-gradient(circle at 82% 85%, rgba(168, 42, 34, 0.08), transparent 45%);
   }
+  .bg-layer.specialist-arena {
+    background-color: #1c0806;
+    background-image:
+      radial-gradient(ellipse at 50% 44%, rgba(255, 96, 38, 0.14) 0%, rgba(36, 9, 6, 0.50) 64%, rgba(14, 3, 2, 0.86) 100%),
+      linear-gradient(180deg, rgba(28, 7, 5, 0.68) 0%, rgba(44, 12, 8, 0.22) 38%, rgba(42, 10, 7, 0.28) 68%, rgba(18, 4, 3, 0.82) 100%),
+      url("./assets/bg_specialist.jpg");
+  }
+  .bg-layer.specialist-arena::after {
+    background-image:
+      radial-gradient(circle at 12% 35%, rgba(255, 110, 32, 0.20), transparent 40%),
+      radial-gradient(circle at 88% 35%, rgba(255, 92, 28, 0.20), transparent 40%),
+      radial-gradient(circle at 50% 88%, rgba(220, 42, 24, 0.16), transparent 48%);
+  }
+  .battle-shell.specialist-arena .mid-line {
+    background: linear-gradient(90deg, rgba(96, 16, 12, 0.72), rgba(168, 34, 18, 0.90), rgba(96, 16, 12, 0.72));
+    color: #ffe2b0;
+    border-color: rgba(255, 134, 66, 0.55);
+    box-shadow: 0 0 12px rgba(235, 68, 28, 0.35);
+  }
+  .battle-shell.specialist-arena .slot {
+    border-color: rgba(255, 124, 68, 0.30);
+    background: rgba(28, 8, 6, 0.36);
+  }
 
   .app {
     position: relative; z-index: 1;
@@ -2131,6 +2154,7 @@ window.addEventListener("error", (ev) => {
 /* ================= ASSETS (NANO BANANA MEDIEVAL SUITE + BGM + SPELLS) ================= */
 const ASSETS = {
   bg: "./assets/bg.jpg",
+  bgSpecialist: "./assets/bg_specialist.jpg",
   logo: "./assets/logo.png",
   bgm: {
     menu: "./assets/bgm_menu.mp3",
@@ -5115,6 +5139,7 @@ function runSelfTests() {
 /* ================= v0.7 READY ASSETS & ZERO-404 HERALDIC FALLBACKS ================= */
 const READY_ASSETS = new Set([
   "./assets/bg.jpg",
+  "./assets/bg_specialist.jpg",
   "./assets/logo.png",
   "./assets/bgm_menu.mp3",
   "./assets/bgm_battle.mp3",
@@ -8397,9 +8422,17 @@ function bindStoryChoice() {
 
 
 /* ================= RENDERING ================= */
+function isSpecialistArena() {
+  if (ui.screen !== "battle" || !G) return false;
+  if (G.isPrologueTutorial) return false;
+  return getBattleDiff() === "hard" || !!G.storyNgPlus;
+}
+
 function render() {
   sanitizeUnlockedSelection();
   if (ui.screen === "battle" && !G) ui.screen = "menu";
+  const bgEl = document.querySelector(".bg-layer");
+  if (bgEl) bgEl.classList.toggle("specialist-arena", isSpecialistArena());
   if (ui.screen !== "battle") {
     clearBattleTimers();
     const oldPtr = document.getElementById("tutPointerPill");
@@ -9139,8 +9172,9 @@ function battleHTML() {
   const gems = [];
   for (let i = 0; i < Math.min(6, p.ap); i++) gems.push(`<span class="gem ${i===p.ap-1&&p.ap>p.maxAp?"carry":""}"></span>`);
 
+  const isSpecArena = isSpecialistArena();
   return `
-  <div class="battle-shell">
+  <div class="battle-shell ${isSpecArena ? "specialist-arena" : ""}">
     <div class="b-topbar">
       <div style="display:flex;gap:4px;align-items:center;">
         <button class="icon-btn" id="btnSettings" title="設定">⚙️</button>
@@ -9191,7 +9225,7 @@ function battleHTML() {
         <div class="b-board">
           ${laneHTML(1, "back")}
           ${laneHTML(1, "front")}
-          <div class="mid-line">⚜️ 前線 → 後線 → 主將 ⚜️</div>
+          <div class="mid-line">${isSpecArena ? "🔥 專精烈焰戰場 ｜ 前線 → 後線 → 主將 🔥" : "⚜️ 前線 → 後線 → 主將 ⚜️"}</div>
           ${laneHTML(0, "front")}
           ${laneHTML(0, "back")}
         </div>

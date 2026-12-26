@@ -770,19 +770,21 @@
   .vfx-shield_break { animation: vfxBreakFlash var(--vfx-dur, 300ms) ease-out forwards; }
 
   @keyframes vfxHealGlow {
-    0% { background: linear-gradient(0deg, rgba(64, 196, 99, 0.52), rgba(64, 196, 99, 0) 75%); opacity: 1; }
-    100% { background: linear-gradient(0deg, rgba(64, 196, 99, 0), rgba(140, 255, 170, 0.25) 100%); opacity: 0; }
+    0% { box-shadow: inset 0 0 0 3px rgba(93, 255, 138, 0.95), 0 0 18px rgba(64, 224, 110, 0.85); background: linear-gradient(0deg, rgba(46, 214, 98, 0.72) 0%, rgba(120, 255, 162, 0.35) 55%, rgba(120, 255, 162, 0) 100%); opacity: 1; }
+    65% { box-shadow: inset 0 0 0 4px rgba(140, 255, 175, 0.9), 0 0 22px rgba(64, 224, 110, 0.65); background: linear-gradient(0deg, rgba(46, 214, 98, 0.45) 0%, rgba(160, 255, 190, 0.38) 80%, rgba(160, 255, 190, 0) 100%); opacity: 0.95; }
+    100% { box-shadow: inset 0 0 0 1px rgba(93, 255, 138, 0), 0 0 0 rgba(64, 224, 110, 0); background: transparent; opacity: 0; }
   }
   @keyframes vfxPlusRise {
-    0% { opacity: 0; transform: translateY(10px) scale(0.75); }
-    25% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(-22px) scale(1.15); }
+    0% { opacity: 0; transform: translateY(14px) scale(0.75); }
+    20% { opacity: 1; transform: translateY(2px) scale(1.25); }
+    75% { opacity: 0.95; transform: translateY(-20px) scale(1.18); }
+    100% { opacity: 0; transform: translateY(-34px) scale(1.05); }
   }
-  .vfx-heal { animation: vfxHealGlow var(--vfx-dur, 350ms) ease-out forwards; }
+  .vfx-heal { animation: vfxHealGlow var(--vfx-dur, 500ms) ease-out forwards; }
   .vfx-heal .vfx-plus {
-    position: absolute; font-weight: 900; font-size: 14px; color: #7dff9b;
-    text-shadow: 0 1px 5px rgba(10, 56, 22, 0.9);
-    animation: vfxPlusRise var(--vfx-dur, 350ms) ease-out forwards;
+    position: absolute; font-weight: 900; font-size: 20px; color: #b8ffca;
+    text-shadow: 0 0 8px #1ed760, 0 2px 6px rgba(6, 48, 18, 0.95);
+    animation: vfxPlusRise var(--vfx-dur, 500ms) ease-out forwards;
   }
 
   @keyframes vfxStealthIn {
@@ -794,30 +796,55 @@
     0% { background: radial-gradient(circle, rgba(255, 244, 196, 0.78) 0%, rgba(128, 86, 184, 0.65) 55%, transparent 100%); transform: scale(0.85); opacity: 1; }
     100% { background: radial-gradient(circle, rgba(255, 244, 196, 0) 0%, rgba(128, 86, 184, 0) 100%); transform: scale(1.22); opacity: 0; }
   }
-  .vfx-stealth_on { animation: vfxStealthIn var(--vfx-dur, 350ms) ease-out forwards; }
-  .vfx-stealth_off { animation: vfxStealthOut var(--vfx-dur, 350ms) ease-out forwards; }
+  .vfx-stealth_on { animation: vfxStealthIn var(--vfx-dur, 500ms) ease-out forwards; }
+  .vfx-stealth_off { animation: vfxStealthOut var(--vfx-dur, 500ms) ease-out forwards; }
   .vfx-glyph {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    font-size: 22px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.85));
-    animation: vfxPlusRise var(--vfx-dur, 350ms) ease-out forwards;
+    font-size: 24px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.85));
+    animation: vfxPlusRise var(--vfx-dur, 500ms) ease-out forwards;
   }
 
   @keyframes vfxDeathGhost {
-    0% { opacity: 0.92; transform: scale(1) translateY(0); filter: grayscale(0.4) contrast(1.2); }
-    40% { opacity: 0.8; transform: scale(0.95) translateY(3px); filter: grayscale(0.9) brightness(0.75); }
-    100% { opacity: 0; transform: scale(0.76) translateY(16px); filter: grayscale(1) brightness(0.4); }
+    0% { opacity: 1; transform: scale(1.04) translateY(0); box-shadow: inset 0 0 0 3px #ff4f42, 0 0 22px rgba(255, 62, 48, 0.95); }
+    35% { opacity: 0.95; transform: scale(0.98) translateY(3px); box-shadow: inset 0 0 0 2px #ff786e, 0 0 16px rgba(200, 30, 24, 0.8); }
+    100% { opacity: 0; transform: scale(0.72) translateY(22px); box-shadow: none; }
+  }
+  @keyframes vfxDeathSkull {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    25% { opacity: 1; transform: translate(-50%, -52%) scale(1.38); }
+    65% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -25%) scale(0.85); }
   }
   .vfx-death {
-    background: linear-gradient(180deg, rgba(120, 22, 20, 0.72), rgba(32, 10, 10, 0.88));
-    border: 2px solid rgba(255, 94, 82, 0.8);
-    animation: vfxDeathGhost var(--vfx-dur, 450ms) ease-in forwards;
+    background: radial-gradient(circle, rgba(180, 26, 22, 0.82) 0%, rgba(28, 8, 8, 0.94) 100%);
+    border: 2.5px solid #ff5e52;
+    animation: vfxDeathGhost var(--vfx-dur, 500ms) ease-in forwards;
   }
+  .vfx-death .vfx-skull {
+    position: absolute; left: 50%; top: 50%; font-size: 34px; line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(255, 80, 68, 0.95)) drop-shadow(0 3px 6px rgba(0,0,0,0.95));
+    animation: vfxDeathSkull var(--vfx-dur, 500ms) ease-out forwards;
+  }
+
+  @keyframes vfxAtkUp {
+    0% { box-shadow: inset 0 0 0 3px rgba(255, 196, 62, 0.98), 0 0 20px rgba(255, 120, 36, 0.9); background: linear-gradient(0deg, rgba(255, 112, 34, 0.68) 0%, rgba(255, 214, 88, 0.38) 55%, transparent 100%); opacity: 1; }
+    60% { box-shadow: inset 0 0 0 4px rgba(255, 224, 112, 0.95), 0 0 22px rgba(255, 148, 42, 0.72); opacity: 0.95; }
+    100% { box-shadow: inset 0 0 0 1px rgba(255, 196, 62, 0), 0 0 0 transparent; background: transparent; opacity: 0; }
+  }
+  @keyframes vfxArrowUp {
+    0% { opacity: 0; transform: translateY(18px) scale(0.8); }
+    25% { opacity: 1; transform: translateY(0) scale(1.12); }
+    75% { opacity: 0.95; transform: translateY(-16px) scale(1.15); }
+    100% { opacity: 0; transform: translateY(-30px) scale(1.05); }
+  }
+  .vfx-atk_up { animation: vfxAtkUp var(--vfx-dur, 500ms) ease-out forwards; }
+  .vfx-atk_up svg { animation: vfxArrowUp var(--vfx-dur, 500ms) ease-out forwards; }
 
   @keyframes vfxBuffAura {
     0% { box-shadow: inset 0 0 0 2px rgba(255, 214, 92, 0.95); background: radial-gradient(circle, rgba(255, 216, 102, 0.45), transparent 72%); opacity: 1; }
     100% { box-shadow: inset 0 0 0 1px rgba(255, 214, 92, 0); background: transparent; opacity: 0; }
   }
-  .vfx-buff { animation: vfxBuffAura var(--vfx-dur, 300ms) ease-out forwards; }
+  .vfx-buff { animation: vfxBuffAura var(--vfx-dur, 500ms) ease-out forwards; }
   .p-bar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
   }
@@ -2755,7 +2782,7 @@ function spawnCardVfx(uidOrSel, type) {
   if (!el || !layer) return;
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return;
-  const baseDur = type === "death" ? 450 : (type === "heal" || type.startsWith("stealth")) ? 350 : 300;
+  const baseDur = 500;
   const dur = ui.fastMode ? Math.round(baseDur * 0.65) : baseDur;
   const box = document.createElement("div");
   box.className = `card-vfx vfx-${type}`;
@@ -2767,13 +2794,15 @@ function spawnCardVfx(uidOrSel, type) {
   } else if (type === "shield_down" || type === "shield_break") {
     box.innerHTML = `<svg viewBox="0 0 100 100"><path class="vfx-sl" d="M 48 18 L 22 28 L 26 60 L 47 82 L 44 50 Z" fill="rgba(106,183,255,0.72)" stroke="#d8f0ff" stroke-width="2.5"/><path class="vfx-sr" d="M 52 18 L 78 28 L 74 60 L 53 82 L 56 50 Z" fill="rgba(106,183,255,0.72)" stroke="#d8f0ff" stroke-width="2.5"/></svg>`;
   } else if (type === "heal") {
-    box.innerHTML = `<span class="vfx-plus" style="left:22%;bottom:18%;animation-delay:0ms;">＋</span><span class="vfx-plus" style="left:52%;bottom:12%;animation-delay:45ms;">＋</span><span class="vfx-plus" style="left:74%;bottom:24%;animation-delay:85ms;">＋</span>`;
+    box.innerHTML = `<span class="vfx-plus" style="left:16%;bottom:16%;animation-delay:0ms;">✚</span><span class="vfx-plus" style="left:44%;bottom:10%;font-size:24px;animation-delay:35ms;">✚</span><span class="vfx-plus" style="left:70%;bottom:20%;animation-delay:75ms;">✚</span><span class="vfx-plus" style="left:30%;bottom:32%;font-size:16px;animation-delay:110ms;">✚</span>`;
+  } else if (type === "atk_up") {
+    box.innerHTML = `<svg viewBox="0 0 100 100"><path d="M 50 14 L 74 44 L 60 44 L 60 84 L 40 84 L 40 44 L 26 44 Z" fill="rgba(255, 206, 72, 0.85)" stroke="#fff6d6" stroke-width="3"/><path d="M 50 26 L 64 44 L 55 44 L 55 76 L 45 76 L 45 44 L 36 44 Z" fill="#ff7a29" opacity="0.85"/></svg>`;
   } else if (type === "stealth_on") {
     box.innerHTML = `<span class="vfx-glyph">🌫️</span>`;
   } else if (type === "stealth_off") {
     box.innerHTML = `<span class="vfx-glyph">👁️</span>`;
   } else if (type === "death") {
-    box.innerHTML = `<span class="vfx-glyph">💀</span>`;
+    box.innerHTML = `<svg viewBox="0 0 100 100"><path class="vfx-sl" d="M 0 0 L 54 0 L 42 52 L 56 100 L 0 100 Z" fill="rgba(140,18,16,0.5)" stroke="#ff6b60" stroke-width="2"/><path class="vfx-sr" d="M 56 0 L 100 0 L 100 100 L 58 100 L 44 52 Z" fill="rgba(90,12,12,0.55)" stroke="#ff6b60" stroke-width="2"/></svg><span class="vfx-skull">💀</span>`;
   }
   layer.appendChild(box);
   setTimeout(() => box.remove(), dur + 40);
@@ -3393,6 +3422,7 @@ function executeWhiteAbility(pIdx, cUid, mode, tUid) {
     spawnCardVfx(t.uid, h > 0 ? "heal" : "buff");
     if (hadCurse) {
       pos.unit.permAtk = (pos.unit.permAtk || 0) + 1;
+      spawnCardVfx(pos.unit.uid, "atk_up");
       spawnFloat(`[data-uid="${pos.unit.uid}"]`, "淨化+1攻!", "#ffd152");
     }
     pos.unit.canAct = false;
@@ -3425,8 +3455,8 @@ function executeBlackAbility(pIdx, cUid, mode, tUid = null) {
 }
 function playSpellEffect(pIdx, id, info = {}) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx;
-  if (id === "bless") { const t = findUnitPos(pIdx, info.uid).unit; t.tempAtk += 1; spawnCardVfx(t.uid, "buff"); spawnFloat(`[data-uid="${t.uid}"]`, "+1攻", "#ffd152"); addLog(`${p.name} 力量祝福 → ${UNIT_DEFS[t.type].name}+1攻`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
-  else if (id === "underdog") { const tp = findUnitPos(pIdx, info.uid); if (tp) { const t = tp.unit; t.hp = 1; t.permAtk = (t.permAtk || 0) + 2; spawnCardVfx(t.uid, "buff"); spawnFloat(`[data-uid="${t.uid}"]`, "1血 永久+2攻!", "#ff8a50"); addLog(`✊ ${p.name} 施放「弱者的反攻」→ ${UNIT_DEFS[t.type].name} 血量變為 1，永久 +2 攻（目前 ${unitCurrentAtk(t)} 攻）！`, p.isAI ? "ai" : "skill"); playSfx("slash"); } }
+  if (id === "bless") { const t = findUnitPos(pIdx, info.uid).unit; t.tempAtk += 1; spawnCardVfx(t.uid, "atk_up"); spawnFloat(`[data-uid="${t.uid}"]`, "+1攻", "#ffd152"); addLog(`${p.name} 力量祝福 → ${UNIT_DEFS[t.type].name}+1攻`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
+  else if (id === "underdog") { const tp = findUnitPos(pIdx, info.uid); if (tp) { const t = tp.unit; t.hp = 1; t.permAtk = (t.permAtk || 0) + 2; spawnCardVfx(t.uid, "atk_up"); spawnFloat(`[data-uid="${t.uid}"]`, "1血 永久+2攻!", "#ff8a50"); addLog(`✊ ${p.name} 施放「弱者的反攻」→ ${UNIT_DEFS[t.type].name} 血量變為 1，永久 +2 攻（目前 ${unitCurrentAtk(t)} 攻）！`, p.isAI ? "ai" : "skill"); playSfx("slash"); } }
   else if (id === "death_ward") {
     const tp = findUnitPos(pIdx, info.uid);
     if (tp) {
@@ -3490,7 +3520,7 @@ function playSpellEffect(pIdx, id, info = {}) {
           unit.permAtk = (unit.permAtk || 0) + 1;
           const healed = unit.hp < unit.maxHp;
           if (healed) { unit.hp = Math.min(unit.maxHp, unit.hp + 1); spawnCardVfx(unit.uid, "heal"); }
-          else spawnCardVfx(unit.uid, "buff");
+          spawnCardVfx(unit.uid, "atk_up");
           buffCnt++;
           spawnFloat(`[data-uid="${unit.uid}"]`, healed ? "+1攻+1血" : "+1攻", "#ffd152");
         }
@@ -3533,6 +3563,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     getAllUnits(pIdx).forEach(({ unit }) => {
       unit.permAtk = (unit.permAtk || 0) + 2;
       cnt++;
+      spawnCardVfx(unit.uid, "atk_up");
       spawnFloat(`[data-uid="${unit.uid}"]`, "背水+2攻!", "#ff5e52");
     });
     addLog(`🩸 ${p.name} 發動「背水一戰」！我方全體 ${cnt} 名單位永久 +2 攻擊力！`, p.isAI ? "ai" : "skill");
@@ -3556,6 +3587,7 @@ function playSpellEffect(pIdx, id, info = {}) {
         unit.permAtk = (unit.permAtk || 0) + g;
         unit.shield = 0;
         total += g;
+        spawnCardVfx(unit.uid, "atk_up");
         spawnFloat(`[data-uid="${unit.uid}"]`, `+${g}攻`, "#ffd152");
       }
     });
@@ -3565,7 +3597,7 @@ function playSpellEffect(pIdx, id, info = {}) {
   else if (id === "roar") {
     let cnt = 0;
     [0, 1].forEach(side => getAllUnits(side).forEach(({ unit }) => {
-      if (unit.type === "sword") { unit.permAtk = (unit.permAtk || 0) + 1; cnt++; spawnFloat(`[data-uid="${unit.uid}"]`, "吼叫+1攻", "#ffd152"); }
+      if (unit.type === "sword") { unit.permAtk = (unit.permAtk || 0) + 1; cnt++; spawnCardVfx(unit.uid, "atk_up"); spawnFloat(`[data-uid="${unit.uid}"]`, "吼叫+1攻", "#ffd152"); }
     }));
     addLog(`🦁 ${p.name} 施放「野性的吼叫」！場上 ${cnt} 隻劍士永久 +1 攻擊力！`, p.isAI ? "ai" : "skill");
     playSfx("heal");
@@ -3606,6 +3638,7 @@ function playSpellEffect(pIdx, id, info = {}) {
       const tp = findUnitPos(pIdx, info.uid);
       if (tp) {
         tp.unit.permAtk = (tp.unit.permAtk || 0) + 1;
+        spawnCardVfx(tp.unit.uid, "atk_up");
         spawnFloat(`[data-uid="${tp.unit.uid}"]`, "無名+1攻!", "#e0c994");
         addLog(`🗡️ ${p.name} 施放「無名之刃」→ ${UNIT_DEFS[tp.unit.type].name} 永久 +1 攻擊力！`, p.isAI ? "ai" : "skill");
         playSfx("heal");
@@ -3617,7 +3650,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     getAllUnits(pIdx).forEach(({ unit }) => {
       unit.curses = []; unit.tempAtkDown = 0; unit.tempAtkDownUntil = null; unit.bkLockUntil = null;
       if (!blocked) { unit.hp = Math.min(unit.maxHp, unit.hp + 2); spawnCardVfx(unit.uid, "heal"); }
-      else spawnCardVfx(unit.uid, "buff");
+      spawnCardVfx(unit.uid, "atk_up");
       unit.permAtk = (unit.permAtk || 0) + 1;
       spawnFloat(`[data-uid="${unit.uid}"]`, blocked ? "+1攻(禁療)" : "+2血+1攻!", "#ffe680");
     });
@@ -3687,7 +3720,8 @@ function playSpellEffect(pIdx, id, info = {}) {
     if (tp) {
       const u = tp.unit, h = isHealBlocked(pIdx) ? 0 : Math.min(3, u.maxHp - u.hp);
       u.hp += h; u.permAtk = (u.permAtk || 0) + 1;
-      if (h > 0) spawnCardVfx(u.uid, "heal"); else spawnCardVfx(u.uid, "buff");
+      if (h > 0) spawnCardVfx(u.uid, "heal");
+      spawnCardVfx(u.uid, "atk_up");
       spawnFloat(`[data-uid="${u.uid}"]`, h > 0 ? `+${h}血+1攻` : "+1攻", "#80e075");
       addLog(`🌱 莉亞的種子 → ${UNIT_DEFS[u.type].name} ${isHealBlocked(pIdx)?"(禁療)0血":`回${h}血`}並永久 +1 攻！`, "skill");
       playSfx("heal");
@@ -3723,7 +3757,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     addLog(`🌑 暗月揭幕發動！強制解除敵方全體【隱密】並穿盾造成 2 傷！`, "skill"); playSfx("curse");
   }
   else if (id === "bp_order") {
-    getAllUnits(pIdx).forEach(({ unit }) => { unit.tempAtk += 1; spawnFloat(`[data-uid="${unit.uid}"]`, "+1攻!", "#ff9c66"); });
+    getAllUnits(pIdx).forEach(({ unit }) => { unit.tempAtk += 1; spawnCardVfx(unit.uid, "atk_up"); spawnFloat(`[data-uid="${unit.uid}"]`, "+1攻!", "#ff9c66"); });
     p.tempAp += 1;
     addLog(`⚔️ 戰時強攻令發動！全體友軍本回合 +1 攻，並獲 1 枚臨時行動點！`, "skill"); playSfx("slash");
   }

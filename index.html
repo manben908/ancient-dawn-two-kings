@@ -619,11 +619,11 @@
   }
   .unit.can-act { box-shadow: 0 0 0 2px #44c46a, 0 3px 10px rgba(34, 130, 62, 0.42); }
   .unit.selected { border-color: #f5b324 !important; box-shadow: 0 0 0 2.5px #f5b324, 0 0 14px rgba(245, 179, 36, 0.55); }
-  .unit.targetable { border-color: #ffbd2e !important; animation: targetBreatheEnemy 1.6s ease-in-out infinite; z-index: 6; }
-  .unit.player.targetable { border-color: #4be082 !important; animation: targetBreatheAlly 1.6s ease-in-out infinite; z-index: 6; }
   .unit.advance-ready { border-color: #2e9e52 !important; box-shadow: 0 0 0 3px #38c163; animation: pulseGlowGreen 1.1s infinite; }
   .unit.casting { border-color: #e87a1e !important; box-shadow: 0 0 0 3px #ff9b28; animation: pulseCast 1.2s infinite; }
   .unit.parry-ring { outline: 2px solid #dfeeff; outline-offset: -3px; }
+  .unit.targetable { animation: targetBreatheEnemy 1.4s ease-in-out infinite !important; z-index: 8; }
+  .unit.player.targetable { animation: targetBreatheAlly 1.4s ease-in-out infinite !important; z-index: 8; }
   .unit-top { flex: 1; min-height: 0; display: flex; align-items: center; gap: 5px; padding: 2px 4px; }
   .unit-img {
     height: 92%; aspect-ratio: 1 / 1; max-width: 48px; border-radius: 6px; overflow: hidden;
@@ -1299,12 +1299,28 @@
   .fb-textarea:focus { outline: none; border-color: #8c2620; box-shadow: 0 0 0 2px rgba(140, 38, 32, 0.18); }
   @keyframes pulseGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
   @keyframes targetBreatheEnemy {
-    0%, 100% { box-shadow: 0 0 0 2.5px #ffbd2e, 0 0 10px rgba(255, 189, 46, 0.55); transform: scale(1); }
-    50% { box-shadow: 0 0 0 5px #ff6e4a, 0 0 24px rgba(255, 118, 56, 0.92); transform: scale(1.025); }
+    0%, 100% {
+      border-color: #ffbd2e;
+      box-shadow: inset 0 0 0 2.5px #ffbd2e, 0 0 0 2px #ffbd2e, 0 0 10px rgba(255, 189, 46, 0.72);
+      filter: brightness(1);
+    }
+    50% {
+      border-color: #ff3b30;
+      box-shadow: inset 0 0 0 4.5px #ff4f42, 0 0 0 5px #ff4f42, 0 0 22px rgba(255, 59, 48, 0.98);
+      filter: brightness(1.08);
+    }
   }
   @keyframes targetBreatheAlly {
-    0%, 100% { box-shadow: 0 0 0 2.5px #4be082, 0 0 10px rgba(75, 224, 130, 0.55); transform: scale(1); }
-    50% { box-shadow: 0 0 0 5px #ffe066, 0 0 24px rgba(82, 232, 146, 0.92); transform: scale(1.025); }
+    0%, 100% {
+      border-color: #38d977;
+      box-shadow: inset 0 0 0 2.5px #38d977, 0 0 0 2px #38d977, 0 0 10px rgba(56, 217, 119, 0.72);
+      filter: brightness(1);
+    }
+    50% {
+      border-color: #ffe066;
+      box-shadow: inset 0 0 0 4.5px #ffe066, 0 0 0 5px #ffe066, 0 0 22px rgba(82, 232, 146, 0.98);
+      filter: brightness(1.08);
+    }
   }
   @keyframes atkArrowFade {
     0% { opacity: 0; }

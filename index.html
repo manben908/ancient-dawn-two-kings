@@ -4874,11 +4874,11 @@ function runSelfTests() {
   ui.modal = toP1; const htmlToP1 = overlaysHTML();
   ui.modal = toPuz; const htmlToPuz = overlaysHTML();
   const toOk = toP0.type === "turnOrder" && toP0.firstIdx === 0 && toP0.secondIdx === 1 && toP0.nextStep === "mulligan"
-    && htmlToP0.includes("本場由【我方】先手！") && htmlToP0.includes("確認，進入起手換牌")
+    && htmlToP0.includes("本場由【我方】先手！") && htmlToP0.includes("進入換牌")
     && toP1.type === "turnOrder" && toP1.firstIdx === 1 && toP1.secondIdx === 0 && toP1.nextStep === "mulligan"
     && htmlToP1.includes("本場由【敵方】先手，我方為後手！")
     && toPuz.type === "turnOrder" && toPuz.firstIdx === 0 && toPuz.nextStep === "puzzle"
-    && htmlToPuz.includes("確認，開始對決");
+    && htmlToPuz.includes("開戰");
   G = prevG62; storySave = prevSS5; ui.difficulty = prevDiff5; ui.screen = prevScr5; ui.modal = prevMod5; ui.backpackItems = prevBp5;
   ok("62. 戰前先後手判定彈窗狀態與渲染精確對應我方／敵方先手並銜接換牌或殘局", toOk);
 

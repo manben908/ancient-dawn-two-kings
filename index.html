@@ -4754,7 +4754,7 @@ function runSelfTests() {
   const pSw = createUnit("sword", 0); pSw.canAct = true; G.players[0].board.front[0] = pSw;
   G.players[0].hand = ["fireball", "charge", "judgment_bell"]; G.players[0].ap = 10;
   const vtOnlyStealth = getValidAttackTargets(pSw, 0);
-  const fbBlocked = !spellPlayable("fireball", 0);
+  const fbBlocked = !playSpell(0, 0, { uid: stArch.uid });
   const chBlocked = !spellPlayable("charge", 0);
   playSpell(0, 2); // judgment_bell AoE hits stealthed enemy!
   ok("42. 隱密擋單體/火球/衝鋒、全隱密可直打主將、AOE可傷隱密", vtOnlyStealth.units.length === 0 && vtOnlyStealth.general === true && fbBlocked && chBlocked && stArch.hp === 2);

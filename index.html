@@ -2105,6 +2105,13 @@
   .fate-reward { font-size: 11.5px; background: rgba(255,255,255,0.68); border-radius: 7px; padding: 5px 8px; border: 1px solid rgba(138,110,72,0.4); }
   .fate-cost { font-size: 11px; font-weight: 800; color: #8E2724; }
 
+  .menu-ai-select {
+    background: linear-gradient(180deg, #fffdf5 0%, #ead8b2 100%);
+    color: #36210e; border: 1.5px solid #a87f40; border-radius: 7px;
+    padding: 4px 7px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    font-family: inherit;
+  }
+  .menu-ai-select:focus { outline: 2px solid #d49a2a; }
   .show-sm { display: none; }
 
   /* ================= MOBILE RESPONSIVE OVERRIDES (<=900px) ================= */
@@ -2506,6 +2513,7 @@ const ui = {
   exitPromptShown: false,
   menuTab: "standard", // "standard" | "puzzle"
   heroId: "leo",
+  aiHeroId: "random",
   difficulty: "easy",
   fastMode: false,
   hintHighlight: null,
@@ -2537,6 +2545,7 @@ function savePrefs() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       heroId: ui.heroId,
+      aiHeroId: ui.aiHeroId,
       difficulty: ui.difficulty,
       fastMode: ui.fastMode,
       sortMode: ui.sortMode,
@@ -2596,6 +2605,7 @@ function loadPrefs() {
     const d = JSON.parse(raw);
     if (d.heroId && HEROES[d.heroId] && isHeroUnlocked(d.heroId)) ui.heroId = d.heroId;
     else ui.heroId = "leo";
+    if (d.aiHeroId && (d.aiHeroId === "random" || HEROES[d.aiHeroId])) ui.aiHeroId = d.aiHeroId;
     if (["easy","normal","hard"].includes(d.difficulty)) ui.difficulty = d.difficulty;
     if (typeof d.fastMode === "boolean") ui.fastMode = d.fastMode;
     if (["auto-cost","auto-type","manual"].includes(d.sortMode)) ui.sortMode = d.sortMode;
@@ -3257,7 +3267,9 @@ function startStandardBattle() {
   }
   unlockAudio(); uidSeq = 1; clearBattleTimers();
   const hIds = Object.keys(HEROES);
-  const aiHero = hIds[Math.floor(Math.random() * hIds.length)];
+  const aiHero = (ui.aiHeroId && ui.aiHeroId !== "random" && HEROES[ui.aiHeroId])
+    ? ui.aiHeroId
+    : hIds[Math.floor(Math.random() * hIds.length)];
   const pDeck = deckCheck.valid ? ui.customDeck.slice() : STANDARD_DECK.slice();
   const aiDeck = getAiDeckForHero(aiHero);
   const first = Math.random() < 0.5 ? 0 : 1;
@@ -9098,6 +9110,10 @@ function menuHTML() {
         <button class="icon-btn ${ui.difficulty==="easy"?"on":""}" data-diff="easy">新手友善</button>
         <button class="icon-btn ${ui.difficulty==="normal"?"on":""}" data-diff="normal">普通</button>
         <button class="icon-btn ${ui.difficulty==="hard"?"on":""}" data-diff="hard" title="困難模式 AI 會使用對應英雄的 20 張專精卡組">困難(專精組)</button>
+        <select class="menu-ai-select" id="selAiHero" title="選擇標準對戰的 AI 對手主將">
+          <option value="random" ${ui.aiHeroId==="random"?"selected":""}>對手：🎲 隨機</option>
+          ${Object.values(HEROES).map(h => `<option value="${h.id}" ${ui.aiHeroId===h.id?"selected":""}>對手：${h.name.split(" ").pop()}</option>`).join("")}
+        </select>
       </div>
       <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始標準對戰")}">⚔️ 開始對戰</button>
     </div>` : `
@@ -10591,6 +10607,8 @@ function bindMenu() {
     ui.heroId = hid; savePrefs(); render();
   }));
   document.querySelectorAll("[data-diff]").forEach(el => el.addEventListener("click", () => { ui.difficulty = el.dataset.diff; savePrefs(); render(); }));
+  const sai = document.getElementById("selAiHero");
+  if (sai) sai.addEventListener("change", () => { ui.aiHeroId = sai.value; savePrefs(); });
   document.querySelectorAll("[data-puzzle]").forEach(el => el.addEventListener("click", () => startPuzzle(el.dataset.puzzle)));
   const bg = document.getElementById("btnGoBuilder");
   if (bg) bg.addEventListener("click", () => { ui.screen = "builder"; render(); });

@@ -845,6 +845,12 @@
     100% { box-shadow: inset 0 0 0 1px rgba(255, 214, 92, 0); background: transparent; opacity: 0; }
   }
   .vfx-buff { animation: vfxBuffAura var(--vfx-dur, 500ms) ease-out forwards; }
+  @keyframes vfxOverkillPulse {
+    0% { box-shadow: inset 0 0 0 3px #ff6b35, 0 0 22px rgba(255, 107, 53, 0.95); background: rgba(255, 92, 42, 0.28); opacity: 1; }
+    100% { box-shadow: inset 0 0 0 1px rgba(255, 107, 53, 0), 0 0 0 transparent; background: transparent; opacity: 0; }
+  }
+  .vfx-overkill { animation: vfxOverkillPulse var(--vfx-dur, 350ms) ease-out forwards; border-radius: 10px; }
+  .float-num.overkill { font-size: 21px; text-shadow: 0 0 10px rgba(255, 107, 53, 0.85), 0 2px 6px rgba(0, 0, 0, 0.92); }
   .p-bar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
   }
@@ -2330,7 +2336,7 @@ const STATUS_HELP = {
 };
 
 const TUTORIAL_PAGES = [
-  { t: "1/5 前後線與攻擊次序", b: "攻擊順序為：前線 → 後線 → 主將。戰士類必須在前線才可攻擊；法師有遠程在後線也能行動。主行動階段可隨時將後線單位免費前移至前線空格。" },
+  { t: "1/5 前後線與攻擊次序", b: "攻擊順序為：前線 → 後線 → 主將。戰士類必須在前線才可攻擊；法師有遠程在後線也能行動。主行動階段可隨時將後線單位免費前移至前線空格。近戰普攻擊殺敵方前排且溢傷 ≥ 2 時，會對敵方主將造成 1 點溢傷（信徒與亡者之骸不觸發）。" },
   { t: "2/5 兵種三角克制（±1）", b: "劍士克盾牌手 → 盾牌手克鐵錘騎士 → 鐵錘騎士克劍士；白魔法士與黑魔導士為光暗互克（雙方普攻皆 +1 傷），白魔淨化詛咒更可永久 +1 攻。" },
   { t: "3/5 劍士突襲與盾牌嘲諷", b: "劍士可越過沒有盾牌手的前線直攻後線（不打主將）；一旦敵方前線有盾牌手，則必須先打盾牌手，突襲亦被封鎖。" },
   { t: "4/5 格擋姿態與反擊陷阱", b: "劍士格擋只在每個「對手回合」首次受傷 −1；自己回合攻擊撞上反擊陷阱不會消耗格擋。蓋放陷阱觸發前不會出現在棄牌堆。" },
@@ -2792,11 +2798,11 @@ function addLog(text, cls = "") {
   if (cls === "ai" && !(ui.sheet && ui.sheet.type === "log")) ui.unreadLog = true;
   if (cls !== "quiet") ui.lastTicker = text;
 }
-function spawnFloat(sel, text, color = "#fff") {
+function spawnFloat(sel, text, color = "#fff", extraCls = "") {
   if (window.__SIM_MODE__ || !sel || ui.screen !== "battle") return;
   const el = document.querySelector(sel); if (!el) return;
   const r = el.getBoundingClientRect(), n = document.createElement("div");
-  n.className = "float-num"; n.textContent = text;
+  n.className = "float-num" + (extraCls ? " " + extraCls : ""); n.textContent = text;
   n.style.left = (r.left + r.width / 2) + "px"; n.style.top = (r.top + r.height / 2) + "px"; n.style.color = color;
   document.getElementById("vfxLayer").appendChild(n);
   setTimeout(() => n.remove(), 1160);
@@ -2812,7 +2818,7 @@ function spawnCardVfx(uidOrSel, type) {
   if (!el || !layer) return;
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return;
-  const baseDur = 500;
+  const baseDur = type === "overkill" ? 350 : 500;
   const dur = ui.fastMode ? Math.round(baseDur * 0.65) : baseDur;
   const box = document.createElement("div");
   box.className = `card-vfx vfx-${type}`;
@@ -2958,16 +2964,19 @@ function applyDamageToUnit(unit, rawDmg, label, opts = {}) {
   }
   return pv;
 }
-function applyDamageToGeneral(tIdx, dmg, label) {
+function applyDamageToGeneral(tIdx, dmg, label, opts = {}) {
   const tp = G.players[tIdx];
   const sel = tIdx === 1 ? "#enemyGeneral" : "#playerGeneral";
+  const pfx = opts.floatPrefix || "";
+  const flCls = pfx ? "overkill" : "";
+  if (pfx) spawnCardVfx(sel, "overkill");
   if (tp.bossImmune && dmg > 0) {
-    spawnFloat(sel, "🛡️奪核免疫!", "#ffe59e");
+    spawnFloat(sel, pfx ? `${pfx}免疫!` : "🛡️奪核免疫!", "#ffe59e", flCls);
     addLog(`🛡️ ${tp.name} 受塞拉（奪核）護佑，免疫 ${label} 的主將傷害！`, "skill");
     return;
   }
   if (tp.heroInvuln && dmg > 0) {
-    spawnFloat(sel, "✨無敵!", "#ffe99e");
+    spawnFloat(sel, pfx ? `${pfx}免疫!` : "✨無敵!", "#ffe99e", flCls);
     addLog(`✨ 異界加護發動！${tp.name} 免疫 ${label} 的主將傷害！`, "skill");
     playSfx("block");
     return;
@@ -2979,9 +2988,9 @@ function applyDamageToGeneral(tIdx, dmg, label) {
     rem -= absorbed;
   }
   if (rem > 0) tp.hp -= rem;
-  if (absorbed > 0 && rem === 0) spawnFloat(sel, `−${absorbed}主將盾`, "#6ab7ff");
-  else if (absorbed > 0) spawnFloat(sel, `−${absorbed}盾 −${rem}血`, "#ff5e52");
-  else spawnFloat(sel, `−${rem}`, "#ff4f42");
+  if (absorbed > 0 && rem === 0) spawnFloat(sel, pfx ? `${pfx}−${absorbed}盾` : `−${absorbed}主將盾`, "#6ab7ff", flCls);
+  else if (absorbed > 0) spawnFloat(sel, `${pfx}−${absorbed}盾 −${rem}血`, "#ff5e52", flCls);
+  else spawnFloat(sel, `${pfx}−${rem}`, pfx ? "#ff6b35" : "#ff4f42", flCls);
   shakeEl(sel);
   const shNote = absorbed > 0 ? `（抵銷${absorbed}主將盾，扣${rem}血）` : "";
   addLog(`${label} → ${tp.name} 受${dmg}傷${shNote}（剩${Math.max(0,tp.hp)}血${tp.heroShield?`/${tp.heroShield}盾`:""}）`, G.players[G.current].isAI ? "ai" : "");
@@ -3369,8 +3378,8 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, opp = G.players[oppIdx], pos = findUnitPos(pIdx, attUid);
   if (!pos || !canUnitAct(pos.unit, pIdx)) return false;
   const att = pos.unit;
-  let defType = null, tUnit = null;
-  if (tKind === "unit") { const tp = findUnitPos(oppIdx, tUid); if (!tp) return false; tUnit = tp.unit; defType = tUnit.type; }
+  let defType = null, tUnit = null, targetRow = null;
+  if (tKind === "unit") { const tp = findUnitPos(oppIdx, tUid); if (!tp) return false; tUnit = tp.unit; defType = tUnit.type; targetRow = tp.row; }
   else if (att.chargeOnlyUnit || att.generalAttacks >= 1) return false;
   if (att.canAct) att.canAct = false; else if (att.extraAttacks > 0) att.extraAttacks -= 1; else return false;
   const wasSeraStealthAtk = !!(att.stealth && p.heroId === "sera");
@@ -3389,8 +3398,23 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
     const atkOpts = att.type === "ash_archer"
       ? (p.heroId === "sera" ? { shatterFull: true, ...(wasSeraStealthAtk ? { ignoreParry: true } : {}) } : { overflowShield: true })
       : (wasSeraStealthAtk ? { pierceShield: true, ignoreParry: true } : {});
+    const hpBefore = tUnit.hp;
+    const shBefore = tUnit.shield;
+    const isFrontMeleeOverkillEligible =
+      targetRow === "front" &&
+      !!UNIT_DEFS[att.type].melee &&
+      tUnit.type !== "acolyte" &&
+      tUnit.type !== "undead_remains";
     const pv = applyDamageToUnit(tUnit, calc.raw, label, atkOpts);
     if (pv.parryUsed) playSfx("block");
+    if (isFrontMeleeOverkillEligible && pv.kill && !G.over) {
+      const hpDealt = (shBefore > 0 && !atkOpts.pierceShield && !atkOpts.shatterFull) ? 0 : pv.finalDmg;
+      const overkill = hpDealt - hpBefore;
+      if (overkill >= 2) {
+        addLog(`💥 前排溢傷！${UNIT_DEFS[att.type].name} 擊殺前排 ${UNIT_DEFS[tUnit.type].name}（溢傷 ${overkill}），貫穿 ${opp.name} −1！`, p.isAI ? "ai" : "skill");
+        applyDamageToGeneral(oppIdx, 1, "前排溢傷", { floatPrefix: "💥 溢傷 " });
+      }
+    }
     if (UNIT_DEFS[att.type].splash) {
       if (p.heroId === "brown") adj.forEach(s => applyDamageToUnit(s, 2, "橫掃濺射（布朗被動雙濺）"));
       else if (adj.length > 0) applyDamageToUnit((splashUid && adj.find(a => a.uid === splashUid)) || adj[0], 2, "橫掃濺射");
@@ -5021,6 +5045,57 @@ function runSelfTests() {
   } catch (e) { castModalOk = false; }
   ui.modal = null;
   ok("84. 檢視「詠唱中」黑魔導士 unitInfo 詳情窗正常渲染不崩潰", castModalOk);
+
+  // Test 85: Front-row melee overkill >= 2 deals 1 dmg to enemy general (or consumes 1 heroShield first)
+  mk("brown", "glen");
+  const hm85 = createUnit("hammer", 0); hm85.canAct = true; G.players[0].board.front[0] = hm85;
+  const eW85 = createUnit("white", 1, 2, false); G.players[1].board.front[0] = eW85; // 4 dmg vs 2 HP -> overkill 2!
+  const hpBefore85 = G.players[1].hp;
+  executeAttack(0, hm85.uid, "unit", eW85.uid);
+  const okHp85 = G.players[1].hp === hpBefore85 - 1;
+  mk("brown", "glen"); G.players[1].heroShield = 1;
+  const hm85b = createUnit("hammer", 0); hm85b.canAct = true; G.players[0].board.front[0] = hm85b;
+  const eW85b = createUnit("white", 1, 2, false); G.players[1].board.front[0] = eW85b;
+  const hpBefore85b = G.players[1].hp;
+  executeAttack(0, hm85b.uid, "unit", eW85b.uid);
+  const okShield85 = G.players[1].heroShield === 0 && G.players[1].hp === hpBefore85b;
+  ok("85. 近戰普攻擊殺敵前排且溢傷≥2：敵主將扣1血（有主將盾則優先抵銷1盾）", okHp85 && okShield85);
+
+  // Test 86: Overkill < 2, back-row target, or ranged attack must NOT trigger general overkill
+  mk("brown", "glen");
+  const hm86 = createUnit("hammer", 0); hm86.canAct = true; G.players[0].board.front[0] = hm86;
+  const eW86 = createUnit("white", 1, 3, false); G.players[1].board.front[0] = eW86; // 4 dmg vs 3 HP -> overkill 1 (no trigger)
+  const hp86a = G.players[1].hp;
+  executeAttack(0, hm86.uid, "unit", eW86.uid);
+  const noOverkill1 = G.players[1].hp === hp86a;
+  mk("brown", "glen");
+  const hm86b = createUnit("hammer", 0); hm86b.canAct = true; G.players[0].board.front[0] = hm86b;
+  const eBk86 = createUnit("white", 1, 1, false); G.players[1].board.back[0] = eBk86; // back row -> no trigger
+  const hp86b = G.players[1].hp;
+  executeAttack(0, hm86b.uid, "unit", eBk86.uid);
+  const noBackTrigger = G.players[1].hp === hp86b;
+  mk("sera", "glen");
+  const aa86 = createUnit("ash_archer", 0); aa86.canAct = true; G.players[0].board.back[0] = aa86;
+  const eF86 = createUnit("white", 1, 1, false); G.players[1].board.front[0] = eF86; // ranged 4 vs 1 HP -> no trigger
+  const hp86c = G.players[1].hp;
+  executeAttack(0, aa86.uid, "unit", eF86.uid);
+  const noRangedTrigger = G.players[1].hp === hp86c;
+  ok("86. 溢傷僅1、擊殺後排或遠程普攻均不觸發前排溢傷", noOverkill1 && noBackTrigger && noRangedTrigger);
+
+  // Test 87: Exempt tokens (acolyte & undead_remains) do NOT trigger front-row melee overkill
+  mk("brown", "eileen");
+  const hm87a = createUnit("hammer", 0); hm87a.canAct = true; G.players[0].board.front[0] = hm87a;
+  const aco87 = createUnit("acolyte", 1, 1, false); G.players[1].board.front[0] = aco87;
+  const hp87a = G.players[1].hp;
+  executeAttack(0, hm87a.uid, "unit", aco87.uid);
+  const noAcoOverkill = G.players[1].hp === hp87a;
+  mk("brown", "sera");
+  const hm87b = createUnit("hammer", 0); hm87b.canAct = true; G.players[0].board.front[0] = hm87b;
+  const ur87 = createUnit("undead_remains", 1, 1, false); G.players[1].board.front[0] = ur87;
+  const hp87b = G.players[1].hp;
+  executeAttack(0, hm87b.uid, "unit", ur87.uid);
+  const noUrOverkill = G.players[1].hp === hp87b;
+  ok("87. 信徒與亡者之骸陣亡豁免前排溢傷（敵主將不扣血）", noAcoOverkill && noUrOverkill);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -8931,8 +9006,13 @@ function unitPreviewHTML(ownerIdx, u) {
     const pvOpts = ap.unit.type === "ash_archer"
       ? (G.players[0].heroId === "sera" ? { shatterFull: true, ...(seraStealth ? { ignoreParry: true } : {}) } : { overflowShield: true })
       : (seraStealth ? { pierceShield: true, ignoreParry: true } : {});
+    const pv = previewDamage(u, calc.raw, pvOpts);
+    const uPos = findUnitPos(1, u.uid);
+    const hpDealtPv = (u.shield > 0 && !pvOpts.pierceShield && !pvOpts.shatterFull) ? 0 : pv.finalDmg;
+    const willOverkillGen = !!(uPos && uPos.row === "front" && UNIT_DEFS[ap.unit.type].melee && u.type !== "acolyte" && u.type !== "undead_remains" && pv.kill && (hpDealtPv - u.hp) >= 2);
     const tag = (ap.unit.type === "ash_archer" ? (G.players[0].heroId === "sera" ? "💥清盾全傷 " : "🏹破盾溢傷 ") : (seraStealth ? "🌫️破隱穿盾 " : "")) + (calc.counter > 0 ? "▲克" : calc.counter < 0 ? "▼被克" : "");
-    return predBadgeHTML(previewDamage(u, calc.raw, pvOpts), tag.trim());
+    if (willOverkillGen) return `<div class="pred-badge kill">${tag.trim() ? tag.trim() + " " : ""}💀 擊殺 👑−1</div>`;
+    return predBadgeHTML(pv, tag.trim());
   }
   if (ui.selection.kind === "hand" && ui.selection.cardId === "shadow_smoke" && ownerIdx === 0) return `<div class="pred-badge heal">🌫️ 隱密${u.hp < u.maxHp && !isHealBlocked(0) ? "+1血" : ""}</div>`;
   if (ui.selection.kind === "hand" && ui.selection.cardId === "fireball" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, 2), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
@@ -9256,7 +9336,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（84項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（87項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">

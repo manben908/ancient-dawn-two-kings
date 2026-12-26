@@ -2556,10 +2556,11 @@ function deleteSavedDeck(deckId) {
 }
 loadPrefs();
 
-let G = null, uidSeq = 1, aiTimer = null, aiEndTimer = null, turnTimerId = null;
+let G = null, uidSeq = 1, aiTimer = null, aiEndTimer = null, autoAtkTimer = null, turnTimerId = null;
 function clearBattleTimers() {
   if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
   if (aiEndTimer) { clearTimeout(aiEndTimer); aiEndTimer = null; }
+  if (autoAtkTimer) { clearTimeout(autoAtkTimer); autoAtkTimer = null; }
   stopTurnTimer();
 }
 function stopTurnTimer() {
@@ -4214,6 +4215,107 @@ function aiStep() {
   else if (pick.type === "supply") useSupply(1);
   return true;
 }
+function playerAutoAttackStep() {
+  if (!G || G.over || G.current !== 0 || G.phase !== "main" || G.isPrologueTutorial) return false;
+  const p = G.players[0], opp = G.players[1];
+  const en = getAllUnits(1), visEn = en.filter(x => !x.unit.stealth);
+
+  // 1. Free-advance any ready melee unit from back row if front has an open slot
+  if (p.board.front.some(s => !s)) {
+    const bkMelee = getBackUnits(0).filter(x => !isAdvanceBlocked(x.unit) && UNIT_DEFS[x.unit.type].melee && (x.unit.canAct || x.unit.extraAttacks > 0));
+    if (bkMelee.length > 0) {
+      const prio = { hammer: 5, sword: 4, shield: 3, acolyte: 2 };
+      bkMelee.sort((a, b) => (prio[b.unit.type] || 0) - (prio[a.unit.type] || 0));
+      moveUnitAdvance(0, bkMelee[0].unit.uid, p.board.front.findIndex(s => !s));
+      return true;
+    }
+  }
+
+  const cands = [];
+  getAllUnits(0).forEach(({ unit }) => {
+    if (!canUnitAct(unit, 0)) return;
+    if (unit.type === "white" && unit.canAct) {
+      const castingEn = en.find(x => x.unit.casting);
+      if (castingEn) cands.push({ type: "white", uid: unit.uid, mode: "interrupt", t: castingEn.unit.uid, sc: 64 });
+      const cursed = getAllUnits(0).find(x => x.unit.curses.length > 0);
+      if (cursed) cands.push({ type: "white", uid: unit.uid, mode: "purify", t: cursed.unit.uid, sc: 48 });
+      const inj = getAllUnits(0).filter(x => x.unit.hp < x.unit.maxHp).sort((a, b) => a.unit.hp - b.unit.hp)[0];
+      if (inj) cands.push({ type: "white", uid: unit.uid, mode: "heal", t: inj.unit.uid, sc: 34 + (p.heroId === "eileen" ? 14 : 0) });
+    }
+    if (unit.type === "black" && unit.canAct) {
+      const rDmg = Math.max(0, unitCurrentAtk(unit) - 1);
+      if (en.length >= 2 && rDmg > 0) cands.push({ type: "black", uid: unit.uid, mode: "rain", sc: 36 + en.length * (5 + rDmg * 3) });
+      const cDmg = p.heroId === "vera" ? 2 : 1;
+      visEn.forEach(({ unit: t }) => {
+        const pv = previewDamage(t, cDmg);
+        cands.push({ type: "black", uid: unit.uid, mode: "curse", t: t.uid, sc: 30 + pv.finalDmg * 8 + (pv.kill ? 32 : 0) });
+      });
+    }
+    if (unit.type === "ash_archer") {
+      const pOpts = p.heroId === "sera" ? { ignoreParry: true, shatterFull: true } : { ignoreParry: true, overflowShield: true };
+      for (let c = 0; c < 3; c++) {
+        const fU = opp.board.front[c], bU = opp.board.back[c];
+        if ((fU && !fU.stealth) || (bU && !bU.stealth)) {
+          let pSc = 20;
+          if (fU) { const pv = previewDamage(fU, 2, pOpts); pSc += pv.finalDmg * 8 + pv.shieldLoss * 4 + (pv.kill ? 34 : 0); }
+          if (bU) { const pv = previewDamage(bU, 2, pOpts); pSc += pv.finalDmg * 8 + pv.shieldLoss * 4 + (pv.kill ? 32 : 0); }
+          cands.push({ type: "pierce", uid: unit.uid, col: c, sc: pSc });
+        }
+      }
+    }
+    const vt = getValidAttackTargets(unit, 0);
+    if (vt.general) {
+      const c = attackRawDamage(unit, null, 0);
+      if (c.raw > 0) cands.push({ type: "atk", uid: unit.uid, tk: "general", sc: 64 + c.raw * 12 + (c.raw >= opp.hp + (opp.heroShield || 0) ? 400 : 0) });
+    }
+    vt.units.forEach(tu => {
+      const tp = findUnitPos(1, tu); if (!tp) return;
+      const t = tp.unit, c = attackRawDamage(unit, t.type, 0);
+      const atkPvOpts = unit.type === "ash_archer"
+        ? (p.heroId === "sera" ? { shatterFull: true, ...(unit.stealth ? { ignoreParry: true } : {}) } : { overflowShield: true })
+        : ((unit.stealth && p.heroId === "sera") ? { pierceShield: true, ignoreParry: true } : {});
+      const pv = previewDamage(t, c.raw, atkPvOpts);
+      const hpDealt = (t.shield > 0 && !atkPvOpts.pierceShield && !atkPvOpts.shatterFull) ? 0 : pv.finalDmg;
+      const okBonus = (tp.row === "front" && UNIT_DEFS[unit.type].melee && t.type !== "acolyte" && t.type !== "undead_remains" && pv.kill && (hpDealt - t.hp) >= 2) ? 28 : 0;
+      const hasSplash = UNIT_DEFS[unit.type].splash && getSplashCandidates(tu, 1).length > 0;
+      if (c.raw > 0 || hasSplash) {
+        cands.push({
+          type: "atk", uid: unit.uid, tk: "unit", tu,
+          sc: 22 + pv.finalDmg * 7 + pv.shieldLoss * 4 + (pv.kill ? 36 : 0) + okBonus + (hasSplash ? 14 : 0) + (c.counter > 0 ? 6 : 0)
+        });
+      }
+    });
+  });
+
+  if (!cands.length) return false;
+  cands.sort((a, b) => b.sc - a.sc);
+  const pick = cands[0];
+  if (pick.type === "pierce") executeAshPierce(0, pick.uid, pick.col);
+  else if (pick.type === "white") executeWhiteAbility(0, pick.uid, pick.mode, pick.t);
+  else if (pick.type === "black") executeBlackAbility(0, pick.uid, pick.mode, pick.t);
+  else if (pick.type === "atk") executeAttack(0, pick.uid, pick.tk, pick.tu);
+  return true;
+}
+function runPlayerAutoAttack() {
+  if (autoAtkTimer) { clearTimeout(autoAtkTimer); autoAtkTimer = null; }
+  if (!G || G.over || G.current !== 0 || G.phase !== "main" || G.isPrologueTutorial) return;
+  ui.selection = null;
+  clearHintHighlight();
+  const did = playerAutoAttackStep();
+  render();
+  if (!did || !G || G.over || G.current !== 0 || G.phase !== "main") return;
+  if (window.__SIM_MODE__) {
+    let guard = 0;
+    while (guard++ < 15 && playerAutoAttackStep()) {}
+    return;
+  }
+  const hasMore = getAllUnits(0).some(x => canUnitAct(x.unit, 0))
+    || (G.players[0].board.front.some(s => !s) && getBackUnits(0).some(x => !isAdvanceBlocked(x.unit) && UNIT_DEFS[x.unit.type].melee && (x.unit.canAct || x.unit.extraAttacks > 0)));
+  if (hasMore) {
+    autoAtkTimer = setTimeout(() => { autoAtkTimer = null; runPlayerAutoAttack(); }, ui.fastMode ? 320 : 620);
+  }
+}
+
 function scheduleAI() {
   clearTimeout(aiTimer); clearTimeout(aiEndTimer); aiTimer = null; aiEndTimer = null;
   if (!G || G.over || G.current !== 1 || ui.screen !== "battle" || window.__SIM_MODE__) return;
@@ -9257,6 +9359,7 @@ function battleHTML() {
             </div>
             <div class="p-passive-line" title="${escHTML(getHeroDef(p.heroId).passive)}">${escHTML(getHeroDef(p.heroId).passive)}</div>
             <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+              <button class="btn-gold" id="btnAutoAtk" ${!(myTurn&&G.phase==="main"&&!G.isPrologueTutorial&&(getAllUnits(0).some(x=>canUnitAct(x.unit,0))||(p.board.front.some(s=>!s)&&getBackUnits(0).some(x=>!isAdvanceBlocked(x.unit)&&UNIT_DEFS[x.unit.type].melee&&(x.unit.canAct||x.unit.extraAttacks>0)))))?"disabled":""} title="自動為所有可行動友軍選擇最優目標進行攻擊">⚔️ 自動攻</button>
               <button class="btn-secondary" id="btnHint" ${!(myTurn&&G.phase==="main")?"disabled":""} title="免費為你推薦當前最佳一步">💡 提示</button>
               <button class="btn-primary" id="btnEndTurn" ${!myTurn||G.phase==="discard"?"disabled":""}>結束回合</button>
             </div>
@@ -10575,6 +10678,11 @@ function bindBattle() {
     useSupply(0); render();
   });
   const bbs = document.getElementById("btnBrownStorm"); if (bbs) bbs.addEventListener("click", () => { if (!isPrologueGuidedClick(bbs)) return; clearHintHighlight(); triggerBrownStormSacrifice(0); render(); });
+  const baa = document.getElementById("btnAutoAtk");
+  if (baa) baa.addEventListener("click", () => {
+    if (G.over || G.current !== 0 || G.phase !== "main" || G.isPrologueTutorial) return;
+    runPlayerAutoAttack();
+  });
   const bh = document.getElementById("btnHint");
   if (bh) bh.addEventListener("click", () => {
     if (G.over || G.current !== 0 || G.phase !== "main") return;

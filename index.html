@@ -114,6 +114,90 @@
     border-color: rgba(255, 124, 68, 0.30);
     background: rgba(28, 8, 6, 0.36);
   }
+  /* ================= PRE-BATTLE VS CLASH & VICTORY CELEBRATION VFX ================= */
+  @keyframes vsBackdropFade { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes vsSlideL { 0% { opacity: 0; transform: translateX(-60px) scale(0.92); } 22% { opacity: 1; transform: translateX(0) scale(1); } 84% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-24px); } }
+  @keyframes vsSlideR { 0% { opacity: 0; transform: translateX(60px) scale(0.92); } 22% { opacity: 1; transform: translateX(0) scale(1); } 84% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(24px); } }
+  @keyframes vsEmblemPop { 0% { opacity: 0; transform: scale(2.1) rotate(-14deg); } 26% { opacity: 1; transform: scale(1) rotate(0deg); } 50% { transform: scale(1.08); } 84% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
+  .vs-clash-overlay {
+    position: fixed; inset: 0; z-index: 10020; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, rgba(44, 18, 10, 0.84), rgba(10, 5, 3, 0.94));
+    cursor: pointer; animation: vsBackdropFade var(--vs-dur, 1750ms) ease-out forwards;
+    padding: 16px;
+  }
+  .vs-clash-overlay.specialist {
+    background: radial-gradient(circle at 50% 50%, rgba(120, 22, 12, 0.86), rgba(16, 4, 3, 0.95));
+  }
+  .vs-clash-stage {
+    width: min(720px, 96vw); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
+  }
+  .vs-side {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px;
+    border-radius: 14px; text-align: center;
+  }
+  .vs-side.ally {
+    background: linear-gradient(135deg, rgba(28, 62, 106, 0.82), rgba(16, 28, 48, 0.92));
+    border: 2px solid #7ab8ff; box-shadow: 0 8px 28px rgba(42, 120, 220, 0.45);
+    animation: vsSlideL var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .vs-side.enemy {
+    background: linear-gradient(135deg, rgba(112, 24, 22, 0.85), rgba(44, 10, 10, 0.94));
+    border: 2px solid #ff7a6b; box-shadow: 0 8px 28px rgba(210, 44, 32, 0.48);
+    animation: vsSlideR var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .vs-av {
+    width: clamp(78px, 16vw, 118px); height: clamp(78px, 16vw, 118px); border-radius: 50%;
+    overflow: hidden; border: 3px solid #f5cf6e; box-shadow: 0 4px 18px rgba(0,0,0,0.65);
+  }
+  .vs-av img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .vs-role-tag { font-size: 11px; font-weight: 900; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.06em; }
+  .vs-side.ally .vs-role-tag { background: #2d6db8; color: #eef7ff; }
+  .vs-side.enemy .vs-role-tag { background: #a8261e; color: #fff1ee; }
+  .vs-name { font-family: var(--font-display); font-size: clamp(14px, 3vw, 20px); font-weight: 900; color: #fff4d2; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+  .vs-center {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    animation: vsEmblemPop var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .vs-emblem {
+    font-family: var(--font-display); font-size: clamp(32px, 6.5vw, 54px); font-weight: 900;
+    background: linear-gradient(180deg, #fff8d6 0%, #f5c342 52%, #d94e1f 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(255, 160, 42, 0.9)); letter-spacing: 0.06em;
+  }
+  .vs-mode-pill {
+    font-size: 11px; font-weight: 900; color: #ffe7a8; background: rgba(24, 12, 6, 0.82);
+    border: 1px solid rgba(245, 200, 90, 0.65); padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .vs-skip-note { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 11px; color: rgba(255, 236, 192, 0.72); letter-spacing: 0.08em; }
+  @keyframes victoryGlow {
+    0%, 100% { box-shadow: 0 0 0 2px #f5cf6e, 0 0 26px rgba(245, 198, 66, 0.68), 0 12px 32px rgba(0,0,0,0.65); }
+    50% { box-shadow: 0 0 0 3px #fff1ad, 0 0 42px rgba(255, 214, 78, 0.95), 0 12px 36px rgba(0,0,0,0.65); }
+  }
+  @keyframes trophyBounce { 0% { transform: scale(0.5) rotate(-10deg); } 55% { transform: scale(1.16) rotate(4deg); } 100% { transform: scale(1) rotate(0deg); } }
+  @keyframes confettiFall {
+    0% { transform: translateY(-12vh) rotate(0deg); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(108vh) rotate(540deg); opacity: 0; }
+  }
+  .victory-modal-box {
+    border: 2px solid #f5cf6e !important;
+    background: radial-gradient(circle at 50% 10%, #fffdf2 0%, #f7e6bd 58%, #ebd29d 100%) !important;
+    animation: victoryGlow 1.8s ease-in-out infinite;
+    position: relative; z-index: 2;
+  }
+  .victory-trophy-title {
+    font-size: 24px !important; color: #8c4b00 !important; text-shadow: 0 2px 10px rgba(245, 190, 52, 0.65);
+    animation: trophyBounce 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .victory-confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+  .v-confetti {
+    position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px;
+    animation: confettiFall linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-clash-overlay, .vs-side, .vs-center, .victory-modal-box, .victory-trophy-title, .v-confetti { animation: none !important; }
+    .victory-confetti-layer { display: none !important; }
+  }
 
   .app {
     position: relative; z-index: 1;
@@ -2265,7 +2349,7 @@ const SPELL_DEFS = {
   bless: { id: "bless", kind: "spell", icon: "⚔️", name: "力量祝福", cost: 1, desc: "1友軍本回合攻擊+1" },
   heal: { id: "heal", kind: "spell", icon: "🧪", name: "治療藥水", cost: 1, desc: "1受傷友軍兵種回2血" },
   guard: { id: "guard", kind: "spell", icon: "🛡️", name: "守護之光", cost: 1, desc: "1友軍+2護盾(上限3/4)" },
-  fireball: { id: "fireball", kind: "spell", icon: "🔥", name: "火球術", cost: 2, desc: "任1敵兵受2傷(無視嘲諷)" },
+  fireball: { id: "fireball", kind: "spell", icon: "🔥", name: "火球術", cost: 2, desc: "指定任1敵兵受2傷，或直擊敵主將偷家1傷（薇拉×2）" },
   charge: { id: "charge", kind: "spell", icon: "📯", name: "衝鋒號角", cost: 1, desc: "1友軍派出當回合可攻擊兵種" },
   retreat: { id: "retreat", kind: "spell", icon: "↩️", name: "撤退", cost: 1, desc: "1友軍收回手牌(清狀態)" },
   swap: { id: "swap", kind: "spell", icon: "🔁", name: "換陣", cost: 0, desc: "交換2友軍位置(每回合1次)" },
@@ -3094,7 +3178,7 @@ function spellPlayable(cardId, pIdx) {
     case "bless": return al.length > 0;
     case "heal": return al.some(x => x.unit.hp < x.unit.maxHp);
     case "guard": case "iron_wall": return al.some(x => x.unit.shield < shieldCap(p));
-    case "fireball": return visEn.length > 0;
+    case "fireball": return true;
     case "charge": return visEn.length > 0 && al.some(x => !x.unit.canAct && x.unit.summonedTurn === p.turns && !x.unit.casting);
     case "retreat": return al.length > 0;
     case "swap": return !p.swapUsed && al.length >= 2;
@@ -3196,7 +3280,7 @@ function startStandardBattle() {
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
   const skipMull = ui.difficulty === "easy";
   ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipMull ? "start" : "mulligan");
-  if (!window.__SIM_MODE__) render();
+  if (!window.__SIM_MODE__) { render(); showVsIntro(G); }
 }
 
 function startPuzzle(puzzleId) {
@@ -3229,7 +3313,7 @@ function startPuzzle(puzzleId) {
     addLog("🧩 殘局目標：打斷火雨詠唱並清場反攻！提示：白魔法士可打斷，再派鐵錘＋衝鋒＋祝福。", "sys");
   }
   ui.modal = window.__SIM_MODE__ ? null : buildTurnOrderModal(G, "puzzle");
-  if (!window.__SIM_MODE__) render();
+  if (!window.__SIM_MODE__) { render(); showVsIntro(G); }
 }
 
 function beginTurn(pIdx) {
@@ -3572,7 +3656,20 @@ function playSpellEffect(pIdx, id, info = {}) {
   else if (id === "heal") { const t = findUnitPos(pIdx, info.uid).unit, h = isHealBlocked(pIdx) ? 0 : Math.min(2, t.maxHp - t.hp); t.hp += h; if (h > 0) spawnCardVfx(t.uid, "heal"); spawnFloat(`[data-uid="${t.uid}"]`, isHealBlocked(pIdx) ? "禁療0" : `+${h}血`, "#40c463"); addLog(`${p.name} 治療 → ${UNIT_DEFS[t.type].name}${isHealBlocked(pIdx)?"受禁療(0血)":`+${h}血`}`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
   else if (id === "guard") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(2, shieldCap(p) - t.shield); t.shield += g; if (g > 0) spawnCardVfx(t.uid, "shield_up"); spawnFloat(`[data-uid="${t.uid}"]`, `+${g}盾`, "#6ab7ff"); addLog(`${p.name} 守護之光 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
   else if (id === "iron_wall") { const t = findUnitPos(pIdx, info.uid).unit, g = Math.min(1, shieldCap(p) - t.shield); t.shield += g; if (g > 0) spawnCardVfx(t.uid, "shield_up"); spawnFloat(`[data-uid="${t.uid}"]`, `+${g}盾`, "#6ab7ff"); addLog(`🧱 ${p.name} 銅牆鐵壁 → ${UNIT_DEFS[t.type].name}+${g}盾`, p.isAI ? "ai" : "skill"); playSfx("block"); }
-  else if (id === "fireball") { const t = findUnitPos(oppIdx, info.uid).unit; const fbDmg = spellDmg(pIdx, 2); showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🔥 火球術(${fbDmg}傷) → ${UNIT_DEFS[t.type].name}`, !!p.isAI); playSfx("fire"); applyDamageToUnit(t, fbDmg, p.heroId==="vera" ? "火球術（薇拉×2）" : "火球術", { isMagic: true }); }
+  else if (id === "fireball") {
+    if (info.targetKind === "general") {
+      const fbGenDmg = spellDmg(pIdx, 1);
+      const opp = G.players[oppIdx];
+      showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `🔥 火球術偷家(${fbGenDmg}傷) → ${opp.name}`, !!p.isAI);
+      playSfx("fire");
+      applyDamageToGeneral(oppIdx, fbGenDmg, p.heroId === "vera" ? "火球術偷家（薇拉×2）" : "火球術偷家", { floatPrefix: "🔥 偷家 " });
+    } else {
+      const t = findUnitPos(oppIdx, info.uid).unit; const fbDmg = spellDmg(pIdx, 2);
+      showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🔥 火球術(${fbDmg}傷) → ${UNIT_DEFS[t.type].name}`, !!p.isAI);
+      playSfx("fire");
+      applyDamageToUnit(t, fbDmg, p.heroId==="vera" ? "火球術（薇拉×2）" : "火球術", { isMagic: true });
+    }
+  }
   else if (id === "prayer") {
     const tp = findUnitPos(oppIdx, info.uid);
     if (!tp) return;
@@ -3889,9 +3986,13 @@ function playSpell(pIdx, handIdx, info = {}) {
     if (!tp || tp.unit.shield >= shieldCap(p)) return false;
   }
   if (id === "prayer" || id === "fireball" || id === "hero_sword" || id === "charm") {
-    const et = info.uid && findUnitPos(1 - pIdx, info.uid);
-    if (!et || et.unit.stealth) return false;
-    if (id === "charm" && et.unit.type === "undead_remains") return false;
+    if (id === "fireball" && info.targetKind === "general") {
+      // Valid direct-general backdoor fireball!
+    } else {
+      const et = info.uid && findUnitPos(1 - pIdx, info.uid);
+      if (!et || et.unit.stealth) return false;
+      if (id === "charm" && et.unit.type === "undead_remains") return false;
+    }
   }
   if (id === "nameless_blade") {
     if (info.side === "enemy") {
@@ -4054,7 +4155,16 @@ function aiStep() {
       const col = p.board[row].findIndex(s=>!s); if (col >= 0) cands.push({ type: "summon", idx, row, col, sc: 38 + d.cost * 5 + (d.taunt && row==="front"?10:0) });
     }
     if (SPELL_DEFS[id] && spellPlayable(id, 1) && (!lastCardGuard || id === "retreat")) {
-      if (id === "fireball") visEn.forEach(({ unit }) => { const pv = previewDamage(unit, spellDmg(1, 2), { isMagic: true }); if (pv.finalDmg > 0) cands.push({ type: "spell", idx, info: { uid: unit.uid }, sc: 22 + pv.finalDmg * 8 + (pv.kill?32:0) }); });
+      if (id === "fireball") {
+        visEn.forEach(({ unit }) => { const pv = previewDamage(unit, spellDmg(1, 2), { isMagic: true }); if (pv.finalDmg > 0) cands.push({ type: "spell", idx, info: { uid: unit.uid }, sc: 22 + pv.finalDmg * 8 + (pv.kill?32:0) }); });
+        const fbGenDmg = spellDmg(1, 1);
+        const oppP = G.players[0];
+        if (!oppP.heroInvuln && !G.isPrologueTutorial) {
+          const lethalGen = fbGenDmg >= (oppP.hp + (oppP.heroShield || 0));
+          const skipEasyFbLethal = gentle && lethalGen && Math.random() < 0.7;
+          if (!skipEasyFbLethal) cands.push({ type: "spell", idx, info: { targetKind: "general" }, sc: lethalGen ? 340 : (p.heroId === "vera" ? 36 : (visEn.length === 0 ? 28 : 16)) });
+        }
+      }
       else if (id === "charge" && visEn.length > 0) getAllUnits(1).filter(x=>!x.unit.canAct&&x.unit.summonedTurn===p.turns&&!x.unit.casting).forEach(({unit})=>cands.push({type:"spell",idx,info:{uid:unit.uid},sc:34}));
       else if (id === "bless") getAllUnits(1).filter(x=>canUnitAct(x.unit,1)).forEach(({unit})=>cands.push({type:"spell",idx,info:{uid:unit.uid},sc:26}));
       else if (id === "underdog") getAllUnits(1).forEach(({unit, row}) => { const loss = unit.hp - 1; if (loss <= 1 || unit.shield > 0 || row === "back") cands.push({ type: "spell", idx, info: { uid: unit.uid }, sc: 34 + (loss === 0 ? 18 : loss === 1 ? 10 : 0) + unit.shield * 6 + (canUnitAct(unit, 1) ? 10 : 0) }); });
@@ -7958,6 +8068,48 @@ function exitStoryDeckBuilder(commitDeck) {
   render();
 }
 
+function showVsIntro(gameObj) {
+  if (window.__SIM_MODE__ || !gameObj || !gameObj.players || !gameObj.players[0] || !gameObj.players[1]) return;
+  const old = document.getElementById("vsClashOverlay");
+  if (old) old.remove();
+  const p0 = gameObj.players[0], p1 = gameObj.players[1];
+  const isSpec = getBattleDiff() === "hard" || !!gameObj.storyNgPlus;
+  const modeTag = gameObj.isPrologueTutorial ? "🎓 序章演武"
+    : gameObj.mode === "puzzle" ? "🧩 戰術殘局"
+    : gameObj.storyIsBoss ? "👑 最終 BOSS 決戰"
+    : isSpec ? "🔥 專精烈焰對決"
+    : gameObj.mode === "story" ? "📖 雙王編年史"
+    : "⚔️ 標準對戰";
+  const durMs = ui.fastMode ? 1150 : 1750;
+  const el = document.createElement("div");
+  el.id = "vsClashOverlay";
+  el.className = `vs-clash-overlay ${isSpec ? "specialist" : ""}`;
+  el.style.setProperty("--vs-dur", `${durMs}ms`);
+  el.innerHTML = `
+    <div class="vs-clash-stage">
+      <div class="vs-side ally">
+        <span class="vs-role-tag">⚔️ 我方主將</span>
+        <div class="vs-av">${heroPortraitHTML(p0.heroId, p0.name)}</div>
+        <div class="vs-name">${escHTML(p0.name)}</div>
+      </div>
+      <div class="vs-center">
+        <div class="vs-emblem">VS</div>
+        <div class="vs-mode-pill">${modeTag}</div>
+      </div>
+      <div class="vs-side enemy">
+        <span class="vs-role-tag">${gameObj.storyIsBoss ? "💀 BOSS" : "🛡️ 敵方主將"}</span>
+        <div class="vs-av">${heroPortraitHTML(p1.heroId, p1.name)}</div>
+        <div class="vs-name">${escHTML(p1.name)}</div>
+      </div>
+    </div>
+    <div class="vs-skip-note">點擊任意處略過</div>`;
+  const dismiss = () => { if (el.parentNode) el.remove(); };
+  el.addEventListener("click", dismiss);
+  document.body.appendChild(el);
+  playSfx("slash");
+  setTimeout(dismiss, durMs + 60);
+}
+
 function startPrologueTutorial(step = 1) {
   const s = Number(step) === 2 ? 2 : 1;
   unlockAudio(); uidSeq = 1; clearBattleTimers();
@@ -8018,6 +8170,7 @@ function startPrologueTutorial(step = 1) {
 
   ui.selection = null; ui.modal = null; ui.sheet = null; ui.backpackItems = [];
   ui.screen = "battle";
+  if (!window.__SIM_MODE__) showVsIntro(G);
   beginTurn(0);
 }
 
@@ -8120,7 +8273,7 @@ function startStoryBattle(chapterNum, opts = {}) {
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
   const skipStoryMull = !ng && cfg.ch >= 1 && cfg.ch <= 3;
   ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipStoryMull ? "start" : "mulligan");
-  if (!window.__SIM_MODE__) render();
+  if (!window.__SIM_MODE__) { render(); showVsIntro(G); }
 }
 
 function handleStoryBattleVictory(gameObj) {
@@ -9259,8 +9412,12 @@ function laneHTML(ownerIdx, row) {
 function battleHTML() {
   const p = G.players[0], ai = G.players[1], myTurn = G.current === 0 && !G.over;
   const enGenTarg = myTurn && G.phase === "main" && ui.selection && (
-    (ui.selection.kind === "unit" && (() => { const pos = findUnitPos(0, ui.selection.uid); return pos ? getValidAttackTargets(pos.unit, 0).general : false; })())
+    (ui.selection.kind === "unit" && (() => { const pos = findUnitPos(0, ui.selection.uid); return pos ? getValidAttackTargets(pos.unit, 0).general : false; })()) ||
+    (ui.selection.kind === "hand" && ui.selection.cardId === "fireball") ||
+    (ui.selection.kind === "backpack" && ui.selection.spellId === "fireball")
   );
+  const enGenFbTag = myTurn && G.phase === "main" && ui.selection && ((ui.selection.kind === "hand" && ui.selection.cardId === "fireball") || (ui.selection.kind === "backpack" && ui.selection.spellId === "fireball"))
+    ? `<span class="pred-badge kill" style="position:static;margin-left:4px;">🔥 偷家 −${spellDmg(0, 1)}</span>` : "";
   const tCls = G.current === 1 ? "ai" : G.phase === "advance" ? "adv" : "";
 
   const handCards = p.hand.map((id, idx) => {
@@ -9318,6 +9475,7 @@ function battleHTML() {
             <div class="gen-av" data-geninfo="1" style="cursor:pointer;" title="點擊查看敵方主將資料與被動" data-fallback="👑">${heroPortraitHTML(ai.heroId, ai.name)}</div>
           </div>
           <div class="gen-right">
+            ${enGenFbTag}
             ${ai.bossType?`<span class="chip boss-phase">P${ai.bossPhase}</span>`:""}
             ${ai.bossImmune?`<span class="chip boss-immune">🛡️奪核免疫</span>`:""}
             ${isHealBlocked(1)?`<span class="chip noheal">⛓️禁療</span>`:""}
@@ -9352,6 +9510,7 @@ function battleHTML() {
               <div class="gen-av" data-geninfo="0" style="cursor:pointer;" title="點擊查看我方主將資料與被動" data-fallback="👑">${heroPortraitHTML(p.heroId, p.name)}</div>
             </div>
             <div class="gen-right">
+            ${enGenFbTag}
               ${isHealBlocked(0)?`<span class="chip noheal">⛓️禁療</span>`:""}
               ${(G.mode==="standard"||G.mode==="story")&&!G.isPrologueTutorial&&p.deck.length===0&&p.hand.length===1?`<span class="chip hp" title="牌庫已空，手牌歸0結束回合將戰敗！">⚠️庫空剩1牌</span>`:""}${p.trapSet?`<span class="chip trap">已蓋陷阱</span>`:""}${p.heroInvuln?`<span class="chip invuln" title="異界加護：主將無敵至下回合開始">✨異界加護</span>`:""}
               ${p.wallActive?`<span class="chip wall">牆−1</span>`:""}
@@ -9959,8 +10118,11 @@ function overlaysHTML() {
         : isStoryLoss
         ? `<button class="btn-secondary" id="btnStoryReturnMap">🗺️ 返回故事地圖</button>${canCustomizeStoryPrep(G.storyChapter, G.storyNgPlus) ? `<button class="btn-gold" id="btnStoryLossPrep">🛡️ 更換主將／重組牌組</button>` : ""}<button class="btn-primary" id="btnPlayAgain">🔄 重試本章</button>`
         : `<button class="btn-chronicle" id="btnGameOverCloud">📜 戰績殿堂 / Google Sheet</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button><button class="btn-secondary" id="btnGoMenuEnd">返回主選單</button><button class="btn-primary" id="btnPlayAgain">🔄 再來一局</button>`;
-      html += `<div class="modal-backdrop"><div class="modal-box" style="text-align:center;">
-        <h2 style="font-size:20px;">${G.winner===0?"🏆 凱旋勝利！":G.winner===1?"💀 戰場敗北":"⚖️ 旗鼓相當"}</h2>
+      const isVictory = G.winner === 0;
+      const confettiColors = ["#ffd859","#ff9e2c","#ff5e52","#fff2b8","#e6a825","#6ab7ff"];
+      const confettiHtml = isVictory ? `<div class="victory-confetti-layer">${Array.from({length:24}, (_,i) => `<span class="v-confetti" style="left:${(i*4.2+1)%98}%;background:${confettiColors[i%confettiColors.length]};animation-duration:${(2.1+(i%5)*0.45).toFixed(2)}s;animation-delay:${((i%7)*0.22).toFixed(2)}s;width:${7+(i%4)*2}px;height:${11+(i%3)*4}px;"></span>`).join("")}</div>` : "";
+      html += `<div class="modal-backdrop">${confettiHtml}<div class="modal-box ${isVictory?"victory-modal-box":""}" style="text-align:center;">
+        <h2 class="${isVictory?"victory-trophy-title":""}" style="font-size:20px;">${isVictory?"🏆 凱旋勝利！":G.winner===1?"💀 戰場敗北":"⚖️ 旗鼓相當"}</h2>
         <div class="log-row">${G.players[0].name} ${Math.max(0,G.players[0].hp)}血 vs ${G.players[1].name} ${Math.max(0,G.players[1].hp)}血（第${G.players[0].turns}回合）</div>
         ${rewardBox}
         ${syncMsg}
@@ -10548,6 +10710,12 @@ function bindBattle() {
     if (!isPrologueGuidedClick(e.currentTarget)) return;
     if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer") {
       ui.lastTicker = "🙏 祈禱的力量只能指定敵方兵種，不可直傷主將！"; render(); return;
+    }
+    if (ui.selection.kind === "hand" && ui.selection.cardId === "fireball") {
+      playSpell(0, ui.selection.idx, { targetKind: "general" }); render(); return;
+    }
+    if (ui.selection.kind === "backpack" && ui.selection.spellId === "fireball") {
+      playSpellEffect(0, "fireball", { targetKind: "general" }); ui.backpackItems.splice(ui.selection.bpIdx, 1); ui.selection = null; checkGameOver(); render(); return;
     }
     if (ui.selection.kind !== "unit") return;
     const ap = findUnitPos(0, ui.selection.uid);

@@ -122,7 +122,7 @@
   .vs-clash-overlay {
     position: fixed; inset: 0; z-index: 10020; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 50% 50%, rgba(44, 18, 10, 0.84), rgba(10, 5, 3, 0.94));
-    cursor: pointer; animation: vsBackdropFade var(--vs-dur, 1750ms) ease-out forwards;
+    cursor: pointer; animation: vsBackdropFade var(--vs-dur, 2500ms) ease-out forwards;
     padding: 16px;
   }
   .vs-clash-overlay.specialist {
@@ -138,12 +138,12 @@
   .vs-side.ally {
     background: linear-gradient(135deg, rgba(28, 62, 106, 0.82), rgba(16, 28, 48, 0.92));
     border: 2px solid #7ab8ff; box-shadow: 0 8px 28px rgba(42, 120, 220, 0.45);
-    animation: vsSlideL var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: vsSlideL var(--vs-dur, 2500ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .vs-side.enemy {
     background: linear-gradient(135deg, rgba(112, 24, 22, 0.85), rgba(44, 10, 10, 0.94));
     border: 2px solid #ff7a6b; box-shadow: 0 8px 28px rgba(210, 44, 32, 0.48);
-    animation: vsSlideR var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: vsSlideR var(--vs-dur, 2500ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .vs-av {
     width: clamp(78px, 16vw, 118px); height: clamp(78px, 16vw, 118px); border-radius: 50%;
@@ -156,7 +156,7 @@
   .vs-name { font-family: var(--font-display); font-size: clamp(14px, 3vw, 20px); font-weight: 900; color: #fff4d2; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
   .vs-center {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    animation: vsEmblemPop var(--vs-dur, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: vsEmblemPop var(--vs-dur, 2500ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .vs-emblem {
     font-family: var(--font-display); font-size: clamp(32px, 6.5vw, 54px); font-weight: 900;
@@ -8092,7 +8092,7 @@ function showVsIntro(gameObj) {
     : isSpec ? "🔥 專精烈焰對決"
     : gameObj.mode === "story" ? "📖 雙王編年史"
     : "⚔️ 標準對戰";
-  const durMs = ui.fastMode ? 1150 : 1750;
+  const durMs = ui.fastMode ? 1650 : 2500;
   const el = document.createElement("div");
   el.id = "vsClashOverlay";
   el.className = `vs-clash-overlay ${isSpec ? "specialist" : ""}`;

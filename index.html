@@ -2366,11 +2366,11 @@ const STATUS_HELP = {
 };
 
 const TUTORIAL_PAGES = [
-  { t: "1/5 前後線與攻擊次序", b: "攻擊順序為：前線 → 後線 → 主將。戰士類必須在前線才可攻擊；法師有遠程在後線也能行動。主行動階段可隨時將後線單位免費前移至前線空格。近戰普攻擊殺敵方前排且溢傷 ≥ 2 時，會對敵方主將造成 1 點溢傷（信徒與亡者之骸不觸發）。" },
-  { t: "2/5 兵種三角克制（±1）", b: "劍士克盾牌手 → 盾牌手克鐵錘騎士 → 鐵錘騎士克劍士；白魔法士與黑魔導士為光暗互克（雙方普攻皆 +1 傷），白魔淨化詛咒更可永久 +1 攻。" },
-  { t: "3/5 劍士突襲與盾牌嘲諷", b: "劍士可越過沒有盾牌手的前線直攻後線（不打主將）；一旦敵方前線有盾牌手，則必須先打盾牌手，突襲亦被封鎖。" },
-  { t: "4/5 格擋姿態與反擊陷阱", b: "劍士格擋只在每個「對手回合」首次受傷 −1；自己回合攻擊撞上反擊陷阱不會消耗格擋。蓋放陷阱觸發前不會出現在棄牌堆。" },
-  { t: "5/5 單屏與三層視窗操作", b: "本版全程零滑動：點單位右下角 ⓘ 或主將頭像查看詳細資訊與狀態；點牌堆或戰報開「底部抽屜」翻頁查閱；點背包、圖鑑與設定開「居中彈窗」。" }
+  { t: "1/5 站位、補位與溢傷", b: "攻擊順序：<strong>前線 → 後線 → 主將</strong>。<br/>• 近戰須在前線才可攻擊；遠程後線可打。<br/>• 後線單位可隨時<strong>免費前移</strong>至前線空格。<br/>• 近戰普攻擊殺敵前排且<strong>溢傷 ≥ 2</strong> → 敵主將 <strong>−1 血</strong>（信徒／亡者之骸除外）。" },
+  { t: "2/5 兵種克制（±1 傷）", b: "• <strong>劍士 → 盾牌手 → 鐵錘騎士 → 劍士</strong>（克制 <strong>+1</strong>／被克 <strong>−1</strong>）<br/>• <strong>白魔法士 ⇄ 黑魔導士</strong>（光暗雙向 <strong>+1 傷</strong>）<br/>• 白魔淨化詛咒可<strong>永久 +1 攻</strong>。" },
+  { t: "3/5 突襲與嘲諷", b: "• <strong>劍士突襲</strong>：敵前線無盾牌手時，可直接越線打後線（不打主將）。<br/>• <strong>盾牌嘲諷</strong>：敵前線有盾牌手時，必須先打盾牌手。" },
+  { t: "4/5 格擋與陷阱", b: "• <strong>劍士格擋</strong>：每個對手回合首次受傷 <strong>−1</strong>。<br/>• 自己回合撞陷阱<strong>不消耗格擋</strong>；蓋放陷阱觸發前不會出現在棄牌堆。" },
+  { t: "5/5 快速操作", b: "• 點單位右下 <strong>ⓘ</strong> 或<strong>主將頭像</strong>看完整資料。<br/>• 出完牌可直接按 <strong>⚔️ 自動攻</strong> 由系統執行最優攻擊。" }
 ];
 
 /* ================= AUDIO ================= */
@@ -8317,7 +8317,7 @@ function storyMapHTML() {
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button class="btn-secondary" id="btnStoryReset" style="${storyUI.confirmReset?"border-color:#9E2724;background:#fde6e4;color:#8c1f1a;":""}">${storyUI.confirmReset ? "⚠️ 確定重置本週目？（保留解鎖，再按一次）" : "🔄 重新開始本週目"}</button>
           ${canNgPlus ? `<button class="btn-gold" id="btnToggleNgPlus">${storySave.ngPlus ? "📖 切回一周目" : "🔥 開啟二周目 (NG+ 1.5×積分)"}</button>` : ""}
-          <span style="font-size:11px;font-weight:700;color:#59442E;">已通關結局：${storySave.endingsCleared.length}/2｜已解鎖：${Object.entries(storySave.unlocks).filter(([,v])=>v).map(([k])=>({sera:"塞拉",ash_archer:"灰燼箭手",white_king:"白王卡",black_king:"黑王卡"}[k])).join("、") || "通關最終章解鎖"}</span>
+          <span style="font-size:11px;font-weight:700;color:#59442E;">結局 <strong>${storySave.endingsCleared.length}/2</strong>${Object.values(storySave.unlocks).some(Boolean) ? `｜解鎖：<strong>${Object.entries(storySave.unlocks).filter(([,v])=>v).map(([k])=>({sera:"塞拉",ash_archer:"灰燼箭手",white_king:"白王卡",black_king:"黑王卡"}[k])).join("・")}</strong>` : ""}</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           ${canCustomizeStoryPrep(Math.min(6, Math.max(1, curCh)), storySave.ngPlus) ? `<button class="btn-gold" id="btnStoryOpenPrep">🛡️ 戰前整備（換將／組牌）</button>` : ""}
@@ -8908,6 +8908,7 @@ async function submitFeedbackAsync() {
 
 function menuHTML() {
   sanitizeUnlockedSelection();
+  const heroShortTag = { leo: "劍士爆發", glen: "護盾反攻", brown: "重錘橫掃", eileen: "治療續航", vera: "魔法×2", sera: "潛行狙殺", traveler: "雙痕庇佑", tutor_father: "演武導師", tutor_mother: "詠唱導師", boss_black_king: "黑王 BOSS", boss_white_king: "白王 BOSS" };
   const heroTiles = Object.values(HEROES).map(h => {
     const unlocked = isHeroUnlocked(h.id);
     return `
@@ -8915,7 +8916,7 @@ function menuHTML() {
       <button class="hero-info-btn" data-hinfo="${h.id}" title="檢視 ${escHTML(h.name)} 資訊與專精卡組">i</button>
       <div class="hero-img-box" data-fallback="👑">${heroPortraitHTML(h.id, h.name)}${unlocked ? "" : `<span class="hero-lock-badge">🔒 未解鎖</span>`}</div>
       <div class="hero-tile-name">${h.name.split(" ").pop()} <span style="color:#9e2721;font-size:10px;font-family:var(--font-display);">❤${h.maxHp}</span></div>
-      <div class="hero-tile-sub">${unlocked ? h.passive : "完成故事第一週目解鎖"}</div>
+      <div class="hero-tile-sub" style="font-weight:800;">${unlocked ? (heroShortTag[h.id] || "") : "🔒 一周目解鎖"}</div>
     </div>`;
   }).join("");
 
@@ -8950,12 +8951,12 @@ function menuHTML() {
     <div class="puzzle-grid">
       <div class="puzzle-card">
         <h3 style="margin:0;">🧩 殘局 1：雷歐破陣斬殺</h3>
-        <p style="margin:0;font-size:12px;color:#59432d;">葛蘭剩 3 血且前線有 2 盾 2 血盾牌手。善用火球術、雷歐被動與王者號令，於 1 回合內完成斬殺。</p>
+        <p style="margin:0;font-size:12px;color:#59432d;">善用<strong>火球術＋雷歐被動＋王者號令</strong>，<strong>1 回合</strong>擊破 3 血葛蘭。</p>
         <button class="btn-primary" data-puzzle="p1" style="margin-top:auto;">挑戰殘局 1</button>
       </div>
       <div class="puzzle-card">
         <h3 style="margin:0;">🧩 殘局 2：打斷與逆轉</h3>
-        <p style="margin:0;font-size:12px;color:#59432d;">薇拉黑魔導士正在詠唱火雨。善用白魔法士打斷，再搭配鐵錘騎士、衝鋒號角與力量祝福反攻。</p>
+        <p style="margin:0;font-size:12px;color:#59432d;">用<strong>白魔打斷火雨</strong>，搭配<strong>鐵錘＋衝鋒＋祝福</strong>反攻。</p>
         <button class="btn-primary" data-puzzle="p2" style="margin-top:auto;">挑戰殘局 2</button>
       </div>
     </div>`;
@@ -8972,7 +8973,7 @@ function menuHTML() {
       </div>
       <div class="menu-top-actions">
         ${playerBadgeHTML()}
-        <button class="btn-chronicle" id="btnOpenCloud" title="開啟戰績殿堂與 Google Sheet 連結設定">📜 <span class="hide-sm">戰績殿堂 / Google Sheet</span><span class="show-sm">戰績</span></button>
+        <button class="btn-chronicle" id="btnOpenCloud" title="開啟戰績殿堂與 Google Sheet 連結設定">📜 戰績</button>
         <button class="icon-btn" id="btnOpenFeedback" title="留下寶貴意見給 BenMan">💌<span class="hide-sm"> 意見</span></button>
         ${bgmQuickBtnHTML()}
         <button class="icon-btn" id="btnOpenWiki" title="戰場圖鑑與百科">📖<span class="hide-sm"> 圖鑑</span></button>
@@ -9280,6 +9281,7 @@ function battleHTML() {
   for (let i = 0; i < Math.min(6, p.ap); i++) gems.push(`<span class="gem ${i===p.ap-1&&p.ap>p.maxAp?"carry":""}"></span>`);
 
   const isSpecArena = isSpecialistArena();
+  const battleHeroTag = { leo: "劍士首攻+1｜3劍獲勇者劍", glen: "盾上限4｜每2回獲銅牆", brown: "鐵錘雙濺2傷｜−2血換風暴", eileen: "白魔魔抗−2｜每2回獲信徒", vera: "魔法傷×2｜3魔獲蠱惑", sera: "破隱穿盾｜每2回獲刃/骸", traveler: "每2回主將+1血、友軍+1盾", tutor_father: "演武導師", tutor_mother: "詠唱導師", boss_black_king: "黑王 BOSS", boss_white_king: "白王 BOSS" };
   return `
   <div class="battle-shell ${isSpecArena ? "specialist-arena" : ""}">
     <div class="b-topbar">
@@ -9300,8 +9302,8 @@ function battleHTML() {
 
     <div class="b-stage">
       <aside class="b-side">
-        <div class="side-card"><strong>⚔️ 克制三角 (±1)</strong><br/>劍士 → 盾牌手<br/>盾牌手 → 鐵錘騎士<br/>鐵錘騎士 → 劍士<br/>白魔 ⇄ 黑魔（雙向+1）</div>
-        <div class="side-card"><strong>📊 戰局編年史</strong><br/>第 ${p.turns} 自己回合<br/>${G.mode==="puzzle"?G.puzzleTitle:G.mode==="story"?(G.storyTitle||"故事模式"):`標準對戰（${diffLabel(ui.difficulty)}）`}<br/>先手：${G.first===0?"我方":"AI"}<br/>騎士：${escHTML(cloud.profile ? `${cloud.profile.nickname} (${cloud.profile.rating})` : "訪客")}</div>
+        <div class="side-card"><strong>⚔️ 克制 (±1)</strong><br/><strong>劍 → 盾 → 錘 → 劍</strong><br/><strong>白 ⇄ 黑</strong>（雙向 +1）</div>
+        <div class="side-card"><strong>📊 第 ${p.turns} 回合</strong><br/>先手：<strong>${G.first===0?"我方":"AI"}</strong><br/>${G.mode==="puzzle"?G.puzzleTitle:G.mode==="story"?(G.storyTitle||"故事模式"):diffLabel(ui.difficulty)}</div>
       </aside>
 
       <div class="b-center">
@@ -9309,7 +9311,7 @@ function battleHTML() {
           <div class="gen-left">
             <div style="min-width:0;">
               <div class="gen-title">${ai.name}</div>
-              <div class="gen-sub">${getHeroDef(ai.heroId).passive}</div>
+              <div class="gen-sub" title="${escHTML(getHeroDef(ai.heroId).passive)}">${battleHeroTag[ai.heroId] || "點頭像看被動"}</div>
             </div>
           </div>
           <div class="gen-center-av">
@@ -9362,7 +9364,7 @@ function battleHTML() {
               ${p.disableSkill ? `<button class="btn-secondary" disabled title="一周目無名旅人無主將技能">🧭旅人</button>` : `<button class="btn-gold" id="btnSkill" ${!(myTurn&&G.phase==="main"&&skillAvailable(0))?"disabled":""}>👑${getHeroDef(p.heroId).skillName}${p.skillUsed?"(完)":p.turns<5?`(${5-p.turns}回)`:`(${skillCost(p)}費)`}</button>`}
               ${p.heroId==="brown"?`<button class="btn-secondary" id="btnBrownStorm" ${!(myTurn&&G.phase==="main"&&!p.brownStormUsed&&p.hp>2)?"disabled":""} title="自損2血獲得1張戰錘風暴（每回合限一次）">🌪️−2血</button>`:""}
             </div>
-            <div class="p-passive-line" title="${escHTML(getHeroDef(p.heroId).passive)}">${escHTML(getHeroDef(p.heroId).passive)}</div>
+            <div class="p-passive-line" title="${escHTML(getHeroDef(p.heroId).passive)}"><strong>${battleHeroTag[p.heroId] || escHTML(getHeroDef(p.heroId).passive)}</strong></div>
             <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
               <button class="btn-gold" id="btnAutoAtk" ${!(myTurn&&G.phase==="main"&&!G.isPrologueTutorial&&(getAllUnits(0).some(x=>canUnitAct(x.unit,0))||(p.board.front.some(s=>!s)&&getBackUnits(0).some(x=>!isAdvanceBlocked(x.unit)&&UNIT_DEFS[x.unit.type].melee&&(x.unit.canAct||x.unit.extraAttacks>0)))))?"disabled":""} title="自動為所有可行動友軍選擇最優目標進行攻擊">⚔️ 自動攻</button>
               <button class="btn-secondary" id="btnHint" ${!(myTurn&&G.phase==="main")?"disabled":""} title="免費為你推薦當前最佳一步">💡 提示</button>
@@ -9375,8 +9377,7 @@ function battleHTML() {
       </div>
 
       <aside class="b-side">
-        <div class="side-card"><strong>⚡ 最新動態</strong><div style="margin-top:4px;font-size:10.5px;line-height:1.38;">${G.log.slice(-4).reverse().map(l=>`• ${l.text}`).join("<br/>") || "尚無動態"}</div></div>
-        <div class="side-card"><strong>💡 軍師提示</strong><br/>點單位右下角 ⓘ 或主將頭像看詳情與狀態。<br/>點選單位或手牌後，點高亮目標執行行動。</div>
+        <div class="side-card"><strong>⚡ 最新動態</strong><div style="margin-top:4px;font-size:10.5px;line-height:1.38;">${G.log.slice(-3).reverse().map(l=>`• ${l.text}`).join("<br/>") || "尚無動態"}</div></div>
       </aside>
     </div>
     ${overlaysHTML()}
@@ -9586,9 +9587,9 @@ function overlaysHTML() {
       const isPuz = m.nextStep === "puzzle";
       const bannerCls = fIdx === 0 ? "ally" : "enemy";
       const bannerTxt = fIdx === 0 ? "⚔️ 本場由【我方】先手！" : "🛡️ 本場由【敵方】先手，我方為後手！";
-      const fRule = isPuz ? "殘局限定・我方先攻斬殺" : "起手 4 張牌・第 1 回合正常抽牌先攻";
-      const sRule = isPuz ? "殘局防守方" : "起手 5 張牌 ＋ 2 枚臨時行動點";
-      const ctaTxt = isPuz ? "⚔️ 確認，開始對決" : m.nextStep === "start" ? "⚔️ 確認，立即開戰！" : "⚔️ 確認，進入起手換牌";
+      const fRule = isPuz ? "<strong>殘局先攻斬殺</strong>" : "起手 <strong>4 張</strong>・首攻";
+      const sRule = isPuz ? "殘局防守方" : "起手 <strong>5 張 ＋ 2 臨時點</strong>";
+      const ctaTxt = isPuz ? "⚔️ 開戰" : m.nextStep === "start" ? "⚔️ 立即開戰" : "⚔️ 進入換牌";
       html += `<div class="modal-backdrop"><div class="modal-box">
         <div class="modal-head"><h2>🪙 先後手判定</h2></div>
         <div class="modal-body">
@@ -9629,13 +9630,13 @@ function overlaysHTML() {
       const mAtk = mp ? unitCurrentAtk(mp.unit) : (m.unitType === "black" ? 2 : 1);
       const rainDmg = Math.max(0, mAtk - 1);
       const btns = m.unitType === "white"
-        ? `<button class="choice-btn" data-mage="attack">⚔️ 普通攻擊（${mAtk}傷）</button>
-           <button class="choice-btn" data-mage="white:heal">💚 回復：友軍兵種+2血${G.players[0].heroId==="eileen"?"（+1盾）":""}</button>
-           <button class="choice-btn" data-mage="white:purify" ${!getAllUnits(0).some(x=>x.unit.curses.length>0)?"disabled":""}>💧 淨化反擊：清負面+1血，自身永久+1攻（可疊加）</button>
-           <button class="choice-btn" data-mage="white:interrupt" ${!getAllUnits(1).some(x=>x.unit.casting)?"disabled":""}>✋ 打斷敵方火雨詠唱</button>`
-        : `<button class="choice-btn" data-mage="attack">⚔️ 普通攻擊（${mAtk}傷）</button>
-           <button class="choice-btn" data-mage="black:curse" ${getAllUnits(1).length===0?"disabled":""}>☠️ 詛咒：${G.players[0].heroId==="vera"?"2傷封位":"1傷"}並−1攻</button>
-           <button class="choice-btn" data-mage="black:rain">🔥 詠唱火雨：下回合敵全體 ${rainDmg} 傷（目前攻−1）${mp && mp.unit.stealth ? "｜隱密保持＋下回合穿盾" : ""}</button>`;
+        ? `<button class="choice-btn" data-mage="attack">⚔️ 普攻（<strong>${mAtk} 傷</strong>）</button>
+           <button class="choice-btn" data-mage="white:heal">💚 回復：友軍 <strong>+2 血</strong>${G.players[0].heroId==="eileen"?"＋<strong>1 盾</strong>":""}</button>
+           <button class="choice-btn" data-mage="white:purify" ${!getAllUnits(0).some(x=>x.unit.curses.length>0)?"disabled":""}>💧 淨化：清咒 <strong>+1 血</strong>，自身永久 <strong>+1 攻</strong></button>
+           <button class="choice-btn" data-mage="white:interrupt" ${!getAllUnits(1).some(x=>x.unit.casting)?"disabled":""}>✋ <strong>打斷</strong>敵方火雨詠唱</button>`
+        : `<button class="choice-btn" data-mage="attack">⚔️ 普攻（<strong>${mAtk} 傷</strong>）</button>
+           <button class="choice-btn" data-mage="black:curse" ${getAllUnits(1).length===0?"disabled":""}>☠️ 詛咒：<strong>${G.players[0].heroId==="vera"?"2傷封位":"1傷"}</strong> 並 <strong>−1 攻</strong></button>
+           <button class="choice-btn" data-mage="black:rain">🔥 詠唱火雨：下回全體 <strong>${rainDmg} 傷</strong>${mp && mp.unit.stealth ? "（<strong>隱密穿盾</strong>）" : ""}</button>`;
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>${UNIT_DEFS[m.unitType].name} 行動</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">${btns}</div>

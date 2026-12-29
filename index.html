@@ -941,6 +941,22 @@
     background: radial-gradient(circle, rgba(220, 248, 255, 0.55) 0%, rgba(72, 185, 255, 0.18) 55%, rgba(72, 185, 255, 0) 100%);
     animation: vfxChainRingPulse var(--vfx-dur, 380ms) ease-out forwards;
   }
+  @keyframes awakenStepIn {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.88); }
+    16% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
+    82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -58%) scale(0.96); }
+  }
+  .awaken-step-banner {
+    position: fixed; left: 50%; top: 48%; transform: translate(-50%, -50%);
+    z-index: 120; pointer-events: none; max-width: min(92vw, 460px);
+    padding: 9px 16px; border-radius: 999px; text-align: center;
+    background: linear-gradient(135deg, rgba(64, 18, 12, 0.96), rgba(118, 34, 16, 0.96));
+    border: 2px solid #ffd859; color: #fff5d1;
+    font-size: clamp(12.5px, 2.2vw, 15px); font-weight: 800; letter-spacing: 0.3px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 210, 74, 0.65);
+    animation: awakenStepIn var(--step-dur, 920ms) ease-out forwards;
+  }
   @keyframes vfxSlashSweep {
     0% { opacity: 0; transform: translate(35%, -35%) scale(0.7); }
     25% { opacity: 1; }
@@ -2867,6 +2883,23 @@ function isSpecialistAwakeningEnabled() {
   if (!G || G.isPrologueTutorial) return false;
   return getBattleDiff() === "hard" || !!G.storyNgPlus;
 }
+const SPECIALIST_AWAKEN_INTRO_KEY = "ancient_dawn_spec_awaken_intro_v1";
+function hasSeenSpecialistAwakenIntro() {
+  try { return localStorage.getItem(SPECIALIST_AWAKEN_INTRO_KEY) === "1"; } catch (e) { return false; }
+}
+function markSpecialistAwakenIntroSeen() {
+  try { localStorage.setItem(SPECIALIST_AWAKEN_INTRO_KEY, "1"); } catch (e) {}
+}
+function applySpecialistAwakenEntry(nextModal) {
+  if (window.__SIM_MODE__ || !isSpecialistAwakeningEnabled()) return nextModal;
+  if (!hasSeenSpecialistAwakenIntro()) {
+    markSpecialistAwakenIntroSeen();
+    return { type: "awakeningIntro", nextModal };
+  }
+  ui.lastTicker = "🔥 專精烈焰場已啟用「🪙 半血醒覺系統」：主將 ≤ 半血免費獲 1 枚醒覺幣！";
+  setTimeout(() => showToast("🔥 專精場提示：已啟用「🪙 半血醒覺系統」（主將半血獲 1 枚免費醒覺幣）"), 450);
+  return nextModal;
+}
 function checkGrantAwakeningCoin(pIdx) {
   if (!G || G.over || !isSpecialistAwakeningEnabled()) return;
   const p = G.players[pIdx];
@@ -2891,6 +2924,18 @@ function spawnAwakeningVfx(uid) {
   spawnFloat(`[data-uid="${uid}"]`, "★ 醒覺！", "#ffd859");
   try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate([35, 30, 55]); } catch (e) {}
 }
+function showAwakenStepBanner(text, durMs) {
+  if (window.__SIM_MODE__ || ui.screen !== "battle") return;
+  const layer = document.getElementById("vfxLayer");
+  if (!layer) return;
+  layer.querySelectorAll(".awaken-step-banner").forEach(n => n.remove());
+  const b = document.createElement("div");
+  b.className = "awaken-step-banner";
+  b.style.setProperty("--step-dur", `${durMs}ms`);
+  b.textContent = text;
+  layer.appendChild(b);
+  setTimeout(() => b.remove(), durMs + 40);
+}
 function executeAwakeningPromote(pIdx, uid, targetUid = null) {
   const p = G && G.players[pIdx], oppIdx = 1 - pIdx;
   if (!G || G.over || !p || (p.awakeningCoin || 0) <= 0) return false;
@@ -2901,79 +2946,238 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
   const awDef = AWAKENING_DEFS[u.type] || { title: UNIT_DEFS[u.type].name, preview: "醒覺強化" };
   p.awakeningCoin = 0;
   u.promoted = true;
-  u.canAct = true;
 
+  // Build ordered step-by-step effect queue so players see each effect clearly before attack resolution
+  const steps = [];
   if (u.type === "acolyte" || u.type === "undead_remains") {
-    u.maxHp += 3;
-    u.hp = Math.min(u.maxHp, u.hp + 3);
-    u.permAtk = (u.permAtk || 0) + 3;
-    addLog(`🪙 ${p.name} 消耗醒覺幣強化「${UNIT_DEFS[u.type].name}」→【${awDef.title}】（+3/+3，即刻可行動）！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `★ ${awDef.title}（1/2）：純白值強化 +3/+3！`,
+      fn: () => {
+        u.maxHp += 3; u.hp = Math.min(u.maxHp, u.hp + 3); u.permAtk = (u.permAtk || 0) + 3;
+        spawnAwakeningVfx(u.uid);
+        addLog(`🪙 ${p.name} 消耗醒覺幣強化「${UNIT_DEFS[u.type].name}」→【${awDef.title}】（+3/+3）！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ ${awDef.title}（2/2）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "sword") {
-    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
-    const enemies = getAllUnits(oppIdx).map(x => x.unit);
-    const chosen = (targetUid && enemies.find(e => e.uid === targetUid))
-      || enemies.filter(t => t.hp <= 3).sort((a, b) => UNIT_DEFS[b.type].cost - UNIT_DEFS[a.type].cost)[0]
-      || enemies[0];
-    if (chosen) {
-      applyDamageToUnit(chosen, chosen.hp <= 3 ? 99 : 4, "劍聖覺醒斬", { pierceShield: true, ignoreParry: true, trueDmg: true });
-    }
-    addLog(`🪙 ${p.name} 醒覺「劍聖」，發動即時斬殺並重整行動！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `★ 劍聖醒覺（1/3）：攻擊+1、生命+1！`,
+      fn: () => {
+        u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+        spawnAwakeningVfx(u.uid);
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1/+1", "#ffd859");
+      }
+    });
+    steps.push({
+      label: `⚔️ 劍聖醒覺（2/3）：發動「覺醒斬」進行攻擊判定！`,
+      fn: () => {
+        const enemies = getAllUnits(oppIdx).map(x => x.unit);
+        const chosen = (targetUid && enemies.find(e => e.uid === targetUid))
+          || enemies.filter(t => t.hp <= 3).sort((a, b) => UNIT_DEFS[b.type].cost - UNIT_DEFS[a.type].cost)[0]
+          || enemies[0];
+        if (chosen) {
+          const isExec = chosen.hp <= 3;
+          const tName = UNIT_DEFS[chosen.type].name;
+          if (!window.__SIM_MODE__) {
+            showAttackProcess(`[data-uid="${u.uid}"]`, `[data-uid="${chosen.uid}"]`, `⚔️ 劍聖覺醒斬 → ${tName}${isExec ? "（斬殺）" : "（4真傷）"}`, p.isAI);
+          }
+          applyDamageToUnit(chosen, isExec ? 99 : 4, "劍聖覺醒斬", { pierceShield: true, ignoreParry: true, trueDmg: true });
+        }
+        addLog(`🪙 ${p.name} 醒覺「劍聖」，發動即時斬殺並重整行動！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 劍聖醒覺（3/3）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "shield") {
-    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1);
-    const cap = shieldCap(p);
-    getAllUnits(pIdx).forEach(({ unit: a }) => {
-      if (a.shield < cap) { a.shield = Math.min(cap, a.shield + 1); spawnCardVfx(a.uid, "shield_up"); }
+    steps.push({
+      label: `★ 聖盾守衛（1/4）：自身生命+1！`,
+      fn: () => {
+        u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1);
+        spawnAwakeningVfx(u.uid);
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1血", "#7ef29a");
+      }
     });
-    getFrontUnits(oppIdx).map(x => x.unit).forEach(t => {
-      if (t.shield > 0) { t.shield = 0; spawnCardVfx(t.uid, "shield_break"); }
-      applyDamageToUnit(t, 1, "聖盾覺醒震擊");
+    steps.push({
+      label: `🛡️ 聖盾守衛（2/4）：全體友軍獲得 +1 護盾！`,
+      fn: () => {
+        const cap = shieldCap(p);
+        getAllUnits(pIdx).forEach(({ unit: a }) => {
+          if (a.shield < cap) { a.shield = Math.min(cap, a.shield + 1); spawnCardVfx(a.uid, "shield_up"); spawnFloat(`[data-uid="${a.uid}"]`, "+1盾", "#7ec8ff"); }
+        });
+      }
     });
-    addLog(`🪙 ${p.name} 醒覺「聖盾守衛」，破除敵方前排護盾造成 1 傷並為全軍 +1 盾！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `💥 聖盾守衛（3/4）：震擊敵方前排！清全盾並造成 1 傷！`,
+      fn: () => {
+        getFrontUnits(oppIdx).map(x => x.unit).forEach(t => {
+          if (t.shield > 0) { t.shield = 0; spawnCardVfx(t.uid, "shield_break"); spawnFloat(`[data-uid="${t.uid}"]`, "破盾!", "#7ec8ff"); }
+          applyDamageToUnit(t, 1, "聖盾覺醒震擊");
+        });
+        addLog(`🪙 ${p.name} 醒覺「聖盾守衛」，破除敵方前排護盾造成 1 傷並為全軍 +1 盾！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 聖盾守衛（4/4）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "hammer") {
-    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
-    getFrontUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 3, "裂地重錘覺醒"));
-    addLog(`🪙 ${p.name} 醒覺「裂地重錘」，震擊敵方全前排 3 傷！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `★ 裂地重錘（1/3）：攻擊+1、生命+1！`,
+      fn: () => {
+        u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+        spawnAwakeningVfx(u.uid);
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1/+1", "#ffd859");
+      }
+    });
+    steps.push({
+      label: `🔨 裂地重錘（2/3）：震擊敵方全前排，造成 3 點物理傷害！`,
+      fn: () => {
+        getFrontUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 3, "裂地重錘覺醒"));
+        addLog(`🪙 ${p.name} 醒覺「裂地重錘」，震擊敵方全前排 3 傷！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 裂地重錘（3/3）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "white") {
-    u.maxHp += 1;
-    getAllUnits(pIdx).forEach(({ unit: a }) => {
-      a.curses = []; a.tempAtkDown = 0; a.tempAtkDownUntil = null; a.bkLockUntil = null;
-      if (!isHealBlocked(pIdx)) { a.hp = Math.min(a.maxHp, a.hp + 2); spawnCardVfx(a.uid, "heal"); }
+    steps.push({
+      label: `★ 聖光大祭司（1/4）：自身生命+1！`,
+      fn: () => {
+        u.maxHp += 1;
+        spawnAwakeningVfx(u.uid);
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1上限", "#7ef29a");
+      }
     });
-    getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "聖光大祭司覺醒", { isMagic: true }));
-    addLog(`🪙 ${p.name} 醒覺「聖光大祭司」，淨化治癒全軍並對敵全體造成 2 魔傷！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `💚 聖光大祭司（2/4）：淨化全體友軍負面並回復 2 血！`,
+      fn: () => {
+        getAllUnits(pIdx).forEach(({ unit: a }) => {
+          a.curses = []; a.tempAtkDown = 0; a.tempAtkDownUntil = null; a.bkLockUntil = null;
+          if (!isHealBlocked(pIdx)) { a.hp = Math.min(a.maxHp, a.hp + 2); spawnCardVfx(a.uid, "heal"); spawnFloat(`[data-uid="${a.uid}"]`, "淨化+2血", "#7ef29a"); }
+        });
+      }
+    });
+    steps.push({
+      label: `✨ 聖光大祭司（3/4）：聖光制裁！對敵方全體造成 2 點魔傷！`,
+      fn: () => {
+        getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "聖光大祭司覺醒", { isMagic: true }));
+        addLog(`🪙 ${p.name} 醒覺「聖光大祭司」，淨化治癒全軍並對敵全體造成 2 魔傷！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 聖光大祭司（4/4）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "black") {
-    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
-    getAllUnits(oppIdx).map(x => x.unit).forEach(t => {
-      const nc = { expiresTurn: G.players[oppIdx].turns + 1, noAdvance: false };
-      if (t.curses.length < 2) t.curses.push(nc); else { t.curses.shift(); t.curses.push(nc); }
-      applyDamageToUnit(t, 2, "深淵大術士覺醒", { isMagic: true });
+    steps.push({
+      label: `★ 深淵大術士（1/4）：攻擊+1、生命+1！`,
+      fn: () => {
+        u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+        spawnAwakeningVfx(u.uid);
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1/+1", "#ffd859");
+      }
     });
-    addLog(`🪙 ${p.name} 醒覺「深淵大術士」，敵全體受 2 魔傷並染上詛咒！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `☠️ 深淵大術士（2/4）：對敵方全體施加 1 層詛咒！`,
+      fn: () => {
+        getAllUnits(oppIdx).map(x => x.unit).forEach(t => {
+          const nc = { expiresTurn: G.players[oppIdx].turns + 1, noAdvance: false };
+          if (t.curses.length < 2) t.curses.push(nc); else { t.curses.shift(); t.curses.push(nc); }
+          spawnFloat(`[data-uid="${t.uid}"]`, "☠️詛咒!", "#d699ff");
+        });
+      }
+    });
+    steps.push({
+      label: `🔮 深淵大術士（3/4）：深淵魔爆！對敵方全體造成 2 點魔傷！`,
+      fn: () => {
+        getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "深淵大術士覺醒", { isMagic: true }));
+        addLog(`🪙 ${p.name} 醒覺「深淵大術士」，敵全體受 2 魔傷並染上詛咒！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 深淵大術士（4/4）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   } else if (u.type === "ash_archer") {
-    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
-    const tgt = getAllUnits(oppIdx).map(x => x.unit).sort((a, b) => b.hp - a.hp)[0];
-    if (tgt) applyDamageToUnit(tgt, 4, "幽影狙擊覺醒", { pierceShield: true, ignoreParry: true, trueDmg: true });
-    u.stealth = true;
-    if (p.deck.length > 0) drawCard(pIdx);
-    addLog(`🪙 ${p.name} 醒覺「幽影狙擊手」，狙擊敵方最高血目標並潛行抽牌！`, p.isAI ? "ai" : "skill");
+    steps.push({
+      label: `★ 幽影狙擊手（1/4）：攻擊+1、生命+1，並重新潛入【隱密】！`,
+      fn: () => {
+        u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+        u.stealth = true;
+        spawnAwakeningVfx(u.uid);
+        spawnCardVfx(u.uid, "stealth_on");
+        spawnFloat(`[data-uid="${u.uid}"]`, "+1/+1 隱密", "#d8ecff");
+      }
+    });
+    steps.push({
+      label: `🃏 幽影狙擊手（2/4）：戰術補給，額外抽 1 張牌！`,
+      fn: () => {
+        if (p.deck.length > 0) drawCard(pIdx);
+        spawnFloat(pIdx === 0 ? "#playerGeneral" : "#enemyGeneral", "🃏 +1牌", "#ffd859");
+      }
+    });
+    steps.push({
+      label: `🏹 幽影狙擊手（3/4）：鎖定敵方最高血目標，造成 4 點真實傷害！`,
+      fn: () => {
+        const tgt = getAllUnits(oppIdx).map(x => x.unit).sort((a, b) => b.hp - a.hp)[0];
+        if (tgt) {
+          if (!window.__SIM_MODE__) {
+            showAttackProcess(`[data-uid="${u.uid}"]`, `[data-uid="${tgt.uid}"]`, `🏹 幽影狙擊 → ${UNIT_DEFS[tgt.type].name}（4真傷）`, p.isAI);
+          }
+          applyDamageToUnit(tgt, 4, "幽影狙擊覺醒", { pierceShield: true, ignoreParry: true, trueDmg: true });
+        }
+        addLog(`🪙 ${p.name} 醒覺「幽影狙擊手」，狙擊敵方最高血目標並潛行抽牌！`, p.isAI ? "ai" : "skill");
+      }
+    });
+    steps.push({
+      label: `⚡ 幽影狙擊手（4/4）：重整姿態，本回合可立即行動！`,
+      fn: () => { u.canAct = true; spawnFloat(`[data-uid="${u.uid}"]`, "⚡可行動!", "#ffd859"); }
+    });
   }
 
   playSfx("heal");
-  if (!window.__SIM_MODE__) {
-    spawnAwakeningVfx(u.uid);
-    queueCutIn({
-      kind: "awaken",
-      pIdx,
-      heroId: p.heroId,
-      cardId: u.type,
-      title: awDef.title,
-      badgeLabel: "🪙 醒覺幣・兵種升級",
-      customTitle: `★ 二級精兵醒覺 · ${awDef.title}`,
-      desc: awDef.preview
-    });
-  }
   ui.selection = null;
-  checkGameOver();
+
+  if (window.__SIM_MODE__) {
+    steps.forEach(s => s.fn());
+    checkGameOver();
+    return true;
+  }
+
+  // Live UI: show awakening cut-in first, then play each effect step-by-step before attack/action
+  G.awakenBusy = true;
+  queueCutIn({
+    kind: "awaken",
+    pIdx,
+    heroId: p.heroId,
+    cardId: u.type,
+    title: awDef.title,
+    badgeLabel: "🪙 醒覺幣・兵種升級",
+    customTitle: `★ 二級精兵醒覺 · ${awDef.title}`,
+    desc: awDef.preview
+  });
+  const stepGap = ui.fastMode ? 620 : 1050;
+  const startDelay = ui.fastMode ? 650 : 1100;
+  steps.forEach((step, idx) => {
+    setTimeout(() => {
+      if (!G || ui.screen !== "battle") return;
+      ui.lastTicker = step.label;
+      showAwakenStepBanner(step.label, stepGap - 60);
+      step.fn();
+      checkGameOver();
+      render();
+      if (idx === steps.length - 1) {
+        G.awakenBusy = false;
+        if (!G.over && G.current === 1) scheduleAI();
+      }
+    }, startDelay + idx * stepGap);
+  });
   return true;
 }
 function getAllUnits(pIdx) {
@@ -3601,7 +3805,7 @@ function startStandardBattle() {
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
   const skipMull = ui.difficulty === "easy";
-  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipMull ? "start" : "mulligan");
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : applySpecialistAwakenEntry(buildTurnOrderModal(G, skipMull ? "start" : "mulligan"));
   if (!window.__SIM_MODE__) { render(); showVsIntro(G); }
 }
 
@@ -4822,9 +5026,11 @@ function runPlayerAutoAttack() {
 function scheduleAI() {
   clearTimeout(aiTimer); clearTimeout(aiEndTimer); aiTimer = null; aiEndTimer = null;
   if (!G || G.over || G.current !== 1 || ui.screen !== "battle" || window.__SIM_MODE__) return;
+  if (G.awakenBusy) { aiTimer = setTimeout(() => scheduleAI(), 320); return; }
   aiTimer = setTimeout(() => {
     aiTimer = null;
     if (!G || G.over || G.current !== 1 || ui.screen !== "battle") return;
+    if (G.awakenBusy) { scheduleAI(); return; }
     const did = aiStep(); render();
     if (!G || G.over || ui.screen !== "battle") return;
     if (did) scheduleAI();
@@ -8810,7 +9016,7 @@ function startStoryBattle(chapterNum, opts = {}) {
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
   ui.mulliganSel.clear(); ui.discardSel.clear(); ui.kingSel.clear(); ui.unreadLog = false;
   const skipStoryMull = !ng && cfg.ch >= 1 && cfg.ch <= 3;
-  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : buildTurnOrderModal(G, skipStoryMull ? "start" : "mulligan");
+  ui.modal = window.__SIM_MODE__ ? { type: "mulligan" } : applySpecialistAwakenEntry(buildTurnOrderModal(G, skipStoryMull ? "start" : "mulligan"));
   if (!window.__SIM_MODE__) { render(); showVsIntro(G); }
 }
 
@@ -10294,6 +10500,29 @@ function overlaysHTML() {
         <div class="modal-head"><h2>👑 選擇主將</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">${rows}</div>
       </div></div>`;
+    } else if (m.type === "awakeningIntro") {
+      const awList = [
+        ["⚔️ 劍士 → 劍聖", AWAKENING_DEFS.sword.preview],
+        ["🛡️ 盾牌手 → 聖盾守衛", AWAKENING_DEFS.shield.preview],
+        ["🔨 鐵錘騎士 → 裂地重錘", AWAKENING_DEFS.hammer.preview],
+        ["✨ 白魔法士 → 聖光大祭司", AWAKENING_DEFS.white.preview],
+        ["🔮 黑魔導士 → 深淵大術士", AWAKENING_DEFS.black.preview],
+        ["🏹 灰燼箭手 → 幽影狙擊手", AWAKENING_DEFS.ash_archer.preview],
+        ["🙏 信徒 / 💀 亡者之骸", "+3/+3 純白值強化＋立即行動"]
+      ].map(([nm, eff]) => `<div class="log-row" style="display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-left:3px solid #d49a2a;"><strong style="color:#5c2808;">${nm}</strong><span style="font-size:11.5px;color:#3d2b18;">${eff}</span></div>`).join("");
+      html += `<div class="modal-backdrop"><div class="modal-box" onclick="event.stopPropagation()" style="max-width:460px;">
+        <div class="modal-head" style="background:linear-gradient(135deg,#6e1c14,#a83220);color:#ffe9a8;">
+          <h2 style="color:#ffe9a8;">🔥 專精場限定：半血醒覺系統</h2>
+        </div>
+        <div class="modal-body" style="overflow-y:auto;gap:8px;">
+          <div class="log-row sys" style="background:rgba(212,154,42,0.16);border:1px solid #d49a2a;color:#4a2508;line-height:1.55;">
+            <strong>🪙 發動條件：</strong>每局雙方主將血量首度降至 <strong>≤ 一半</strong>時，自動獲得 <strong>1 枚免費醒覺幣</strong>（0 費・每局限 1 次）。點「🪙 醒覺幣」再點我方任一未醒覺兵種，即可立即升階並於<strong>本回合立刻行動</strong>！
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#6e1c14;">⭐ 各兵種醒覺效果速覽：</div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${awList}</div>
+          <button class="btn-gold" id="btnAwakenIntroOk" style="width:100%;padding:10px;font-size:14px;margin-top:4px;">🔥 明白，進入專精對決！</button>
+        </div>
+      </div></div>`;
     } else if (m.type === "turnOrder") {
       const fIdx = m.firstIdx === 1 ? 1 : 0;
       const sIdx = 1 - fIdx;
@@ -10304,10 +10533,14 @@ function overlaysHTML() {
       const fRule = isPuz ? "<strong>殘局先攻斬殺</strong>" : "起手 <strong>4 張</strong>・首攻";
       const sRule = isPuz ? "殘局防守方" : "起手 <strong>5 張 ＋ 2 臨時點</strong>";
       const ctaTxt = isPuz ? "⚔️ 開戰" : m.nextStep === "start" ? "⚔️ 立即開戰" : "⚔️ 進入換牌";
+      const specRemind = isSpecialistAwakeningEnabled()
+        ? `<div style="background:linear-gradient(135deg,rgba(138,28,18,0.14),rgba(212,154,42,0.18));border:1px solid #c98a2c;border-radius:8px;padding:6px 10px;font-size:11.5px;color:#5c240c;text-align:center;font-weight:700;">🔥 專精場已啟用「🪙 半血醒覺系統」：主將 ≤ 半血獲 1 枚免費醒覺幣</div>`
+        : "";
       html += `<div class="modal-backdrop"><div class="modal-box">
         <div class="modal-head"><h2>🪙 先後手判定</h2></div>
         <div class="modal-body">
           <div class="to-banner ${bannerCls}">${bannerTxt}</div>
+          ${specRemind}
           <div class="to-grid">
             <div class="to-card first">
               <div class="to-av">${heroPortraitHTML(pF.heroId, pF.name)}</div>
@@ -10778,6 +11011,12 @@ function bindOverlays() {
     const lbl = document.getElementById("lblBgmVol");
     if (lbl) lbl.textContent = `${v}%`;
   });
+  const awIntroOk = document.getElementById("btnAwakenIntroOk");
+  if (awIntroOk) awIntroOk.addEventListener("click", () => {
+    const nxt = (ui.modal && ui.modal.nextModal) ? ui.modal.nextModal : null;
+    ui.modal = nxt;
+    render();
+  });
   const sf = document.getElementById("btnSetFast"), sm = document.getElementById("btnSetMute"), ssr = document.getElementById("btnSetSurrender"), smn = document.getElementById("btnSetMenu");
   if (sf) sf.addEventListener("click", () => { ui.fastMode = !ui.fastMode; savePrefs(); render(); });
   if (sm) sm.addEventListener("click", () => { muted = !muted; render(); });
@@ -11167,7 +11406,7 @@ function bindBattle() {
     ui.sheet = { type: "pile", title: map[k][0], list: map[k][1], page: 0 }; render();
   }));
   document.getElementById("enemyGeneral").addEventListener("click", (e) => {
-    if (G.over || G.current !== 0 || G.phase !== "main" || !ui.selection) return;
+    if (G.over || G.awakenBusy || G.current !== 0 || G.phase !== "main" || !ui.selection) return;
     if (!isPrologueGuidedClick(e.currentTarget)) return;
     if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer") {
       ui.lastTicker = "🙏 祈禱的力量只能指定敵方兵種，不可直傷主將！"; render(); return;
@@ -11183,6 +11422,7 @@ function bindBattle() {
     if (ap && getValidAttackTargets(ap.unit, 0).general) { executeAttack(0, ap.unit.uid, "general", null); render(); }
   });
   document.querySelectorAll("[data-slot]").forEach(el => el.addEventListener("click", () => {
+    if (G.over || G.awakenBusy) return;
     if (!isPrologueGuidedClick(el)) return;
     clearHintHighlight();
     const [o, r, c] = el.dataset.slot.split(":");
@@ -11194,7 +11434,7 @@ function bindBattle() {
     if (G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId]) { summonUnit(0, ui.selection.idx, r, Number(c)); render(); }
   }));
   document.querySelectorAll("[data-hand]").forEach(el => el.addEventListener("click", () => {
-    if (G.over || G.current !== 0) return;
+    if (G.over || G.awakenBusy || G.current !== 0) return;
     if (!isPrologueGuidedClick(el)) return;
     clearHintHighlight();
     if (G.phase !== "main") return;
@@ -11207,7 +11447,7 @@ function bindBattle() {
     ui.lastTicker = ui.selection ? `已選「${d.name}」：請點高亮目標` : "已取消選擇"; render();
   }));
   document.querySelectorAll("[data-unit]").forEach(el => el.addEventListener("click", (e) => {
-    e.stopPropagation(); if (G.over || G.current !== 0) return;
+    e.stopPropagation(); if (G.over || G.awakenBusy || G.current !== 0) return;
     if (!isPrologueGuidedClick(el)) return;
     const [oStr, uid] = el.dataset.unit.split(":"), o = Number(oStr), pos = findUnitPos(o, uid); if (!pos) return;
     if (G.phase === "advance" && o === 0 && pos.row === "back") {

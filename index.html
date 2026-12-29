@@ -2648,7 +2648,7 @@ const ui = {
   kingSel: new Set(),
   lastTicker: "準備就緒！",
   backpackItems: [], // Trial/Story consumable items
-  trialBonus: true,
+  trialBonus: false,
   confirmAction: null, // "menu" | "surrender"
   savedDecks: [], // [{ id, name, heroId, cards }]
   activeDeckName: "",
@@ -2724,7 +2724,6 @@ function loadPrefs() {
     if (["easy","normal","hard"].includes(d.difficulty)) ui.difficulty = d.difficulty;
     if (typeof d.fastMode === "boolean") ui.fastMode = d.fastMode;
     if (["auto-cost","auto-type","manual"].includes(d.sortMode)) ui.sortMode = d.sortMode;
-    if (typeof d.trialBonus === "boolean") ui.trialBonus = d.trialBonus;
     if (Array.isArray(d.customDeck) && d.customDeck.length > 0 && d.customDeck.every(id => CARD_DEFS[id] && !CARD_DEFS[id].token)) {
       ui.customDeck = d.customDeck.slice(0, 20);
     }
@@ -3596,10 +3595,7 @@ function startStandardBattle() {
   for (let i = 0; i < (first === 0 ? 4 : 5); i++) drawCard(0);
   for (let i = 0; i < (first === 1 ? 4 : 5); i++) drawCard(1);
   G.players[1 - first].tempAp = 2;
-  ui.backpackItems = ui.trialBonus ? [
-    { id: "bp-heal", icon: "🧪", name: "【試玩福利】軍醫藥瓶", desc: "試玩專屬免費道具｜1受傷友軍回2血（正式競技版移除）", spellId: "heal" },
-    { id: "bp-fire", icon: "📜", name: "【試玩福利】火球捲軸", desc: "試玩專屬免費道具｜任1敵兵受2傷（正式競技版移除）", spellId: "fireball" }
-  ] : [];
+  ui.backpackItems = [];
   const hardDeckNote = (ui.difficulty === "hard" && HERO_SPECIALIST_DECKS[aiHero]) ? `（困難 AI 專精卡組：【${HERO_SPECIALIST_DECKS[aiHero].name}】）` : "";
   addLog(`對戰開始！${first === 0 ? "你先手（4張，第1回合照抽牌）" : "AI先手（你後手5張＋2臨時點）"}${hardDeckNote}。`, "sys");
   ui.screen = "battle"; ui.selection = null; ui.popover = null; ui.sheet = null;
@@ -7131,14 +7127,15 @@ async function recordFinishedMatchAsync(gameSnapshot) {
 }
 
 function openCloudModal(tab = "profile") {
+  const safeTab = tab === "leaderboard" ? "leaderboard" : "profile";
   cloud.draft.gasUrl = cloud.gasUrl;
   cloud.draft.sheetUrl = cloud.sheetUrl;
   cloud.draft.nickname = cloud.profile ? cloud.profile.nickname : (cloud.draft.nickname || "");
   cloud.draft.pin = cloud.profile ? (cloud.profile.pin || "") : (cloud.draft.pin || "");
-  ui.modal = { type: "cloud", tab, page: 0 };
+  ui.modal = { type: "cloud", tab: safeTab, page: 0 };
   render();
-  if (tab === "leaderboard") refreshLeaderboard();
-  else if (tab === "profile" && cloud.profile && isGasConfigured()) fetchUserHistoryCloud();
+  if (safeTab === "leaderboard") refreshLeaderboard();
+  else if (safeTab === "profile" && cloud.profile && isGasConfigured()) fetchUserHistoryCloud();
 }
 
 function heroShortName(heroId) {
@@ -7190,9 +7187,9 @@ async function copyCodeGsScript() {
 
 function playerBadgeHTML() {
   const connected = isGasConfigured();
-  const dot = `<span class="cloud-dot ${connected ? "on" : "off"}" title="${connected ? "已連接 Google Sheet 後台" : "本機離線模式"}"></span>`;
+  const dot = `<span class="cloud-dot ${connected ? "on" : "off"}" title="${connected ? "雲端同步中" : "本機離線模式"}"></span>`;
   if (cloud.profile) {
-    return `<button class="knight-pill" id="btnPlayerBadge" title="點擊開啟騎士戰績與 Google Sheet 設定">${dot}<span>⚔️ ${escHTML(cloud.profile.nickname)}</span><span class="k-rating">(${cloud.profile.rating})</span></button>`;
+    return `<button class="knight-pill" id="btnPlayerBadge" title="點擊開啟騎士戰績與排行榜">${dot}<span>⚔️ ${escHTML(cloud.profile.nickname)}</span><span class="k-rating">(${cloud.profile.rating})</span></button>`;
   }
   return `<button class="knight-pill guest" id="btnPlayerBadge" title="登入騎士帳號以記錄戰績">${dot}<span>🛡️ <span class="hide-sm">騎士：未登入</span><span class="show-sm">登入</span></span></button>`;
 }
@@ -7254,7 +7251,7 @@ function cloudModalHTML(m) {
         <div class="cloud-card">
           <div class="cloud-card-title">
             <span>🏰 騎士身分登錄</span>
-            <span style="font-size:11px;font-weight:700;color:${connected ? "#1c6b35" : "#8c5b14"};">${connected ? "🟢 已連接 Google Sheet" : "🟡 本機模式（未設 GAS）"}</span>
+            <span style="font-size:11px;font-weight:700;color:${connected ? "#1c6b35" : "#8c5b14"};">${connected ? "🟢 雲端同步中" : "🟡 本機模式"}</span>
           </div>
           <div class="cloud-form-row">
             <input class="deck-input" id="inpCloudNick" type="text" maxlength="20" style="min-width:145px;flex:1 1 155px;" placeholder="輸入騎士暱稱（1-20字，例如：亞瑟）" value="${escHTML(cloud.draft.nickname)}" />
@@ -7327,10 +7324,9 @@ function cloudModalHTML(m) {
     tabContent = `
       <div class="cloud-scroll">
         <div class="status-banner ${lb.source === "cloud" ? "ok" : "warn"}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-          <span>${lb.loading ? "⏳ 正在從 Google Sheet 讀取四分頁排行榜…" : lb.source === "cloud" ? `🟢 雲端即時排行（共 ${lb.totalPlayers} 位騎士｜${lb.totalMatches} 場戰績）` : "🟡 本機離線排行（前往「Sheet 與後台」連線即可同步雲端四榜）"}</span>
+          <span>${lb.loading ? "⏳ 正在讀取王國排行榜…" : lb.source === "cloud" ? `🟢 雲端即時排行（共 ${lb.totalPlayers} 位騎士｜${lb.totalMatches} 場戰績）` : "🟡 本機離線排行（目前無法連線至雲端排行榜）"}</span>
           <div style="display:flex;gap:5px;">
             <button class="btn-secondary" id="btnRefreshLb" ${lb.loading ? "disabled" : ""}>🔄 重新整理</button>
-            ${!connected ? `<button class="btn-gold" id="btnGoSetupFromLb">⚙️ 設定連線</button>` : ""}
           </div>
         </div>
         ${lb.error ? `<div class="status-banner err">${escHTML(lb.error)}</div>` : ""}
@@ -7343,81 +7339,16 @@ function cloudModalHTML(m) {
         </div>
         <div class="cloud-card">${isMatches ? recentHtml : rowsHtml}</div>
       </div>`;
-  } else {
-    // Tab 3: Google Sheet Link & GAS Setup (Protected by ADMAN98)
-    if (!cloud.setupUnlocked) {
-      tabContent = `
-        <div class="cloud-scroll">
-          <div class="cloud-card featured" style="text-align:center;padding:18px 14px;">
-            <div class="cloud-card-title" style="justify-content:center;">
-              <span>🔒 管理員驗證｜Sheet 與後台設定</span>
-            </div>
-            <div style="font-size:12px;color:#4a331d;margin:6px 0 10px;">此區域包含 Google Sheet 連結與 Apps Script 後台設定，請輸入管理員密碼解鎖：</div>
-            <div class="cloud-form-row" style="justify-content:center;max-width:340px;margin:0 auto;">
-              <input class="deck-input" id="inpSetupPass" type="password" value="${escHTML(cloud.setupPassDraft)}" placeholder="請輸入管理員密碼…" autocomplete="off" style="flex:1;" />
-              <button class="btn-primary" id="btnUnlockSetup">🔓 解鎖後台</button>
-            </div>
-            ${cloud.setupPassErr ? `<div class="status-banner err" style="margin-top:10px;">${escHTML(cloud.setupPassErr)}</div>` : ""}
-          </div>
-        </div>`;
-    } else {
-    const curSheet = cloud.draft.sheetUrl || cloud.sheetUrl || DEFAULT_SHEET_URL;
-    const curCopy = deriveCopyUrl(curSheet);
-    tabContent = `
-      <div class="cloud-scroll">
-        <div class="cloud-card featured">
-          <div class="cloud-card-title">
-            <span>📊 複製 Google Sheet 連結</span>
-            <span class="badge buff">私人專屬試算表</span>
-          </div>
-          <div style="font-size:11.5px;color:#4a331d;">已為你的帳號建立好含 <strong>Users</strong>、<strong>Matches</strong>、<strong>Decks</strong>、<strong>StorySaves</strong> 與 <strong>Feedback</strong> 工作表的專屬試算表，可直接複製連結或建立新副本：</div>
-          <input class="deck-input" id="inpSheetUrl" type="url" value="${escHTML(curSheet)}" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
-          <div class="cloud-form-row">
-            <button class="btn-primary" id="btnCopySheetUrl">📋 複製試算表連結</button>
-            <a class="btn-gold link-btn" id="lnkOpenSheet" href="${escHTML(curSheet)}" target="_blank" rel="noopener noreferrer">🔗 開啟試算表</a>
-            <button class="btn-secondary" id="btnCopySheetTemplate" data-copyurl="${escHTML(curCopy)}">📄 複製空白範本連結 (/copy)</button>
-          </div>
-        </div>
-
-        <div class="cloud-card">
-          <div class="cloud-card-title">
-            <span>🔌 Google Apps Script 後台連線網址（GAS Web App URL）</span>
-            <span style="font-size:11px;color:${connected ? "#1c6b35" : "#8c5b14"};">${connected ? "🟢 已設定" : "⚪ 未設定"}</span>
-          </div>
-          <input class="deck-input" id="inpGasUrl" type="url" value="${escHTML(cloud.draft.gasUrl)}" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec 網址" />
-          <div class="cloud-form-row">
-            <button class="btn-gold" id="btnTestGas">🔌 測試連線</button>
-            <button class="btn-primary" id="btnSaveCloudCfg">💾 儲存設定</button>
-            <button class="btn-secondary" id="btnCopyShareUrl">🔗 複製已連線分享連結</button>
-          </div>
-          ${cloud.pingStatus.msg ? `<div class="status-banner ${cloud.pingStatus.state === "ok" ? "ok" : cloud.pingStatus.state === "err" ? "err" : "warn"}">${escHTML(cloud.pingStatus.msg)}</div>` : ""}
-        </div>
-
-        <div class="cloud-card">
-          <div class="cloud-card-title">
-            <span>📜 3 步驟啟用 Google Script 後台（一鍵複製 Code.gs）</span>
-            <button class="btn-chronicle" id="btnCopyCodeGs">📋 複製 Code.gs</button>
-          </div>
-          <ol class="step-list">
-            <li>按上方 <strong>「🔗 開啟試算表」</strong>，於試算表選單點選 <strong>「擴充功能」→「Apps Script」</strong>。</li>
-            <li>按右側 <strong>「📋 複製 Code.gs」</strong>，全選取代編輯器預設程式碼並按儲存（<code>Cmd+S</code>）。</li>
-            <li>點右上角 <strong>「部署」→「新增部署作業」→「網頁應用程式」</strong>（執行身分選<strong>「我」</strong>、誰可以存取選<strong>「所有人」</strong>），授權後複製 <code>/exec</code> 網址貼回上方並按「測試連線」與「儲存設定」！</li>
-          </ol>
-          <div style="font-size:10.5px;color:#59432d;">💡 支援網址參數 <code>?gas=你的/exec網址&amp;sheet=試算表網址</code> 自動帶入，按「複製已連線分享連結」即可一鍵分享給朋友。</div>
-        </div>
-      </div>`;
-    }
   }
 
   return `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box wide" onclick="event.stopPropagation()">
     <div class="modal-head">
-      <h2>📜 戰績殿堂 &amp; Google Sheet 編年史</h2>
+      <h2>📜 戰績殿堂</h2>
       <button class="icon-btn" id="btnCloseModal">✕</button>
     </div>
     <div class="tabs-bar">
       <button class="tab-btn ${tab==="profile"?"active":""}" data-ctab="profile">⚔️ 騎士與戰績</button>
       <button class="tab-btn ${tab==="leaderboard"?"active":""}" data-ctab="leaderboard">👑 王國排行榜</button>
-      <button class="tab-btn ${tab==="setup"?"active":""}" data-ctab="setup">📊 Sheet 與後台</button>
     </div>
     <div class="modal-body">${tabContent}</div>
   </div></div>`;
@@ -9947,7 +9878,7 @@ function battleHTML() {
     <div class="b-topbar">
       <div style="display:flex;gap:4px;align-items:center;">
         <button class="icon-btn" id="btnSettings" title="設定">⚙️</button>
-        <button class="icon-btn" id="btnBackpack" title="戰術背包">🎒${ui.backpackItems.length?`<span style="margin-left:1px;font-family:var(--font-display);font-weight:900;color:#FFE48A;">${ui.backpackItems.length}</span><span class="unread-dot" style="background:#f2c95d;"></span>`:""}</button>
+        ${(G.mode === "story" || ui.backpackItems.length > 0) ? `<button class="icon-btn" id="btnBackpack" title="戰術背包">🎒${ui.backpackItems.length?`<span style="margin-left:1px;font-family:var(--font-display);font-weight:900;color:#FFE48A;">${ui.backpackItems.length}</span><span class="unread-dot" style="background:#f2c95d;"></span>`:""}</button>` : ""}
         <button class="icon-btn" id="btnWiki" title="戰場百科">📖</button>
         <button class="icon-btn" id="btnBattleCloud" title="戰績殿堂 / Google Sheet">🏆<span class="hide-sm">戰績</span></button>
         <button class="icon-btn" id="btnBattleFeedback" title="留下寶貴意見給 BenMan">💌<span class="hide-sm">意見</span></button>
@@ -10102,7 +10033,7 @@ function overlaysHTML() {
     } else if (m.type === "backpack") {
       const tab = m.tab || "items";
       const body = tab === "items" ? (ui.backpackItems.length
-        ? `<div class="log-row sys">${G.mode==="story" ? "🎒 故事模式戰術背包（0 費・本場每件限用 1 次，戰後保留至後續章節；最終 BOSS 戰留存勝利每件另加 +10 分）" : "🎁 試玩福利模式（僅供體驗背包連動；正式競技版移除，可在「⚙️設定」關閉）"}</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><div class="choice-card-row">${cardMiniThumbHTML(it.spellId)}<strong>${it.name}</strong></div><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
+        ? `<div class="log-row sys">🎒 故事模式戰術背包（0 費・本場每件限用 1 次，戰後保留至後續章節；最終 BOSS 戰留存勝利每件另加 +10 分）</div><div class="item-grid">${ui.backpackItems.map((it, idx) => `<div class="item-card"><div class="choice-card-row">${cardMiniThumbHTML(it.spellId)}<strong>${it.name}</strong></div><span style="color:#59432d;">${it.desc}</span><button class="btn-gold" data-bpuse="${idx}" ${G.current!==0||G.phase!=="main"?"disabled":""}>使用</button></div>`).join("")}</div>`
         : `<div class="log-row">消耗品背包目前為空（故事／遠征模式將掉落戰術道具）。</div>`)
         : `<div class="log-row"><strong>👑 主將被動：</strong>${getHeroDef(G.players[0].heroId).passive}</div>
            <div class="log-row"><strong>⚖️ 開局規則：</strong>${G.first===0?"先手：第1回合照常抽牌":"後手：開局獲2枚臨時行動點（平衡49.5/50.5）"}</div>`;
@@ -10137,7 +10068,7 @@ function overlaysHTML() {
     } else if (m.type === "settings") {
       const volPct = Math.round(bgm.volume * 100);
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-head"><h2>⚙️ 設定與測試</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+        <div class="modal-head"><h2>⚙️ 遊戲設定</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body" style="overflow-y:auto;">
           <div class="bgm-settings-card">
             <div class="bgm-track-meta">
@@ -10153,9 +10084,7 @@ function overlaysHTML() {
           </div>
           <button class="choice-btn" id="btnSetFast">${ui.fastMode?"⚡ 快速模式：開啟（260ms）":"🐢 快速模式：關閉（680ms）"}</button>
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
-          <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（94項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -10671,93 +10600,6 @@ function bindCloudModal() {
 
   const btnRefLb = document.getElementById("btnRefreshLb");
   if (btnRefLb) btnRefLb.addEventListener("click", refreshLeaderboard);
-  const btnGoSetup = document.getElementById("btnGoSetupFromLb");
-  if (btnGoSetup) btnGoSetup.addEventListener("click", () => { ui.modal.tab = "setup"; render(); });
-
-  const inpSetupPass = document.getElementById("inpSetupPass");
-  const tryUnlockSetup = () => {
-    const val = (inpSetupPass ? inpSetupPass.value : cloud.setupPassDraft).trim();
-    if (val === "ADMAN98") {
-      cloud.setupUnlocked = true;
-      cloud.setupPassDraft = "";
-      cloud.setupPassErr = "";
-      showToast("🔓 已解鎖 Sheet 與後台設定！");
-      render();
-    } else {
-      cloud.setupPassErr = "❌ 密碼錯誤，請重新輸入。";
-      render();
-    }
-  };
-  if (inpSetupPass) {
-    inpSetupPass.addEventListener("input", () => { cloud.setupPassDraft = inpSetupPass.value; });
-    inpSetupPass.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlockSetup(); });
-  }
-  const btnUnlockSetup = document.getElementById("btnUnlockSetup");
-  if (btnUnlockSetup) btnUnlockSetup.addEventListener("click", tryUnlockSetup);
-
-  const inpSheet = document.getElementById("inpSheetUrl");
-  if (inpSheet) inpSheet.addEventListener("input", () => {
-    cloud.draft.sheetUrl = inpSheet.value.trim();
-    const lnk = document.getElementById("lnkOpenSheet");
-    if (lnk && cloud.draft.sheetUrl) lnk.href = cloud.draft.sheetUrl;
-    const tplBtn = document.getElementById("btnCopySheetTemplate");
-    if (tplBtn) tplBtn.dataset.copyurl = deriveCopyUrl(cloud.draft.sheetUrl);
-  });
-  const inpGas = document.getElementById("inpGasUrl");
-  if (inpGas) inpGas.addEventListener("input", () => { cloud.draft.gasUrl = inpGas.value.trim(); });
-
-  const btnCopySheet = document.getElementById("btnCopySheetUrl");
-  if (btnCopySheet) btnCopySheet.addEventListener("click", async () => {
-    const val = (cloud.draft.sheetUrl || cloud.sheetUrl || DEFAULT_SHEET_URL).trim();
-    const ok = await copyText(val, "✅ 已複製 Google Sheet 連結！");
-    if (ok) {
-      btnCopySheet.textContent = "✅ 已複製試算表連結";
-      setTimeout(() => { const b = document.getElementById("btnCopySheetUrl"); if (b) b.textContent = "📋 複製試算表連結"; }, 1800);
-    }
-  });
-  const btnCopyTpl = document.getElementById("btnCopySheetTemplate");
-  if (btnCopyTpl) btnCopyTpl.addEventListener("click", async () => {
-    const url = btnCopyTpl.dataset.copyurl || deriveCopyUrl(cloud.draft.sheetUrl || cloud.sheetUrl);
-    const ok = await copyText(url, "✅ 已複製空白範本連結 (/copy)！");
-    if (ok) {
-      btnCopyTpl.textContent = "✅ 已複製範本連結";
-      setTimeout(() => { const b = document.getElementById("btnCopySheetTemplate"); if (b) b.textContent = "📄 複製空白範本連結 (/copy)"; }, 1800);
-    }
-  });
-  const btnTestGas = document.getElementById("btnTestGas");
-  if (btnTestGas) btnTestGas.addEventListener("click", testGasConnection);
-  const btnSaveCfg = document.getElementById("btnSaveCloudCfg");
-  if (btnSaveCfg) btnSaveCfg.addEventListener("click", () => {
-    cloud.gasUrl = (cloud.draft.gasUrl || "").trim() || DEFAULT_GAS_URL;
-    cloud.draft.gasUrl = cloud.gasUrl;
-    cloud.sheetUrl = (cloud.draft.sheetUrl || DEFAULT_SHEET_URL).trim() || DEFAULT_SHEET_URL;
-    cloud.copyUrl = deriveCopyUrl(cloud.sheetUrl);
-    saveCloudState();
-    cloud.pingStatus = { state: "ok", msg: "💾 設定已儲存至本機瀏覽器！" };
-    showToast("💾 Google Sheet 與後台設定已儲存！");
-    render();
-  });
-  const btnCopyShare = document.getElementById("btnCopyShareUrl");
-  if (btnCopyShare) btnCopyShare.addEventListener("click", async () => {
-    const shareUrl = buildShareConnectedUrl();
-    const hasGas = Boolean((cloud.draft.gasUrl || cloud.gasUrl || "").trim());
-    const msg = hasGas
-      ? "✅ 已複製一鍵連線分享連結（含 GAS + Sheet 參數）！"
-      : "✅ 已複製試算表分享連結（填入 GAS 網址後可附帶自動連線）";
-    const ok = await copyText(shareUrl, msg);
-    if (ok) {
-      btnCopyShare.textContent = "✅ 已複製分享連結";
-      setTimeout(() => { const b = document.getElementById("btnCopyShareUrl"); if (b) b.textContent = "🔗 複製已連線分享連結"; }, 1800);
-    }
-  });
-  const btnCopyCode = document.getElementById("btnCopyCodeGs");
-  if (btnCopyCode) btnCopyCode.addEventListener("click", async () => {
-    const ok = await copyCodeGsScript();
-    if (ok) {
-      btnCopyCode.textContent = "✅ 已複製 Code.gs";
-      setTimeout(() => { const b = document.getElementById("btnCopyCodeGs"); if (b) b.textContent = "📋 複製 Code.gs"; }, 1800);
-    }
-  });
 }
 
 function bindOverlays() {
@@ -10815,19 +10657,9 @@ function bindOverlays() {
     const lbl = document.getElementById("lblBgmVol");
     if (lbl) lbl.textContent = `${v}%`;
   });
-  const sf = document.getElementById("btnSetFast"), sm = document.getElementById("btnSetMute"), str = document.getElementById("btnSetTrial"), st = document.getElementById("btnSetTests"), ssr = document.getElementById("btnSetSurrender"), smn = document.getElementById("btnSetMenu");
+  const sf = document.getElementById("btnSetFast"), sm = document.getElementById("btnSetMute"), ssr = document.getElementById("btnSetSurrender"), smn = document.getElementById("btnSetMenu");
   if (sf) sf.addEventListener("click", () => { ui.fastMode = !ui.fastMode; savePrefs(); render(); });
   if (sm) sm.addEventListener("click", () => { muted = !muted; render(); });
-  if (str) str.addEventListener("click", () => { ui.trialBonus = !ui.trialBonus; savePrefs(); render(); });
-  if (st) st.addEventListener("click", () => {
-    ui.confirmAction = null;
-    const prevScreen = ui.screen, prevBp = ui.backpackItems.slice();
-    const results = runSelfTests();
-    ui.screen = prevScreen;
-    ui.backpackItems = prevBp;
-    ui.modal = { type: "tests", results, page: 0 };
-    render();
-  });
   if (ssr) ssr.addEventListener("click", () => {
     if (ui.confirmAction !== "surrender") { ui.confirmAction = "surrender"; render(); return; }
     ui.confirmAction = null; clearBattleTimers();
@@ -11181,7 +11013,8 @@ function bindBuilder() {
 
 function bindBattle() {
   document.getElementById("btnSettings").addEventListener("click", () => { ui.modal = { type: "settings" }; render(); });
-  document.getElementById("btnBackpack").addEventListener("click", () => { ui.modal = { type: "backpack", tab: "items" }; render(); });
+  const btnBp = document.getElementById("btnBackpack");
+  if (btnBp) btnBp.addEventListener("click", () => { ui.modal = { type: "backpack", tab: "items" }; render(); });
   document.getElementById("btnWiki").addEventListener("click", () => { ui.modal = { type: "wiki", tab: "counter", page: 0 }; render(); });
   document.getElementById("btnBattleCloud").addEventListener("click", () => openCloudModal("profile"));
   const bfb = document.getElementById("btnBattleFeedback");

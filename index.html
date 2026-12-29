@@ -2653,6 +2653,7 @@ function playSfx(type) {
 const ui = {
   screen: "cover", // "cover" | "menu" | "builder" | "battle" | "story_map" | "story_scene" | "story_choice"
   coverRevealed: false,
+  inFtue: false,
   feedbackText: "",
   feedbackSending: false,
   exitPromptShown: false,
@@ -9334,7 +9335,7 @@ function storySceneHTML() {
   return `<div class="menu-shell">
     <div class="menu-top">
       <div class="menu-brand">
-        <button class="icon-btn" id="btnSceneBackMap">◀ 故事地圖</button>
+        ${ui.inFtue && storyUI.actKey === "ch0" ? "" : `<button class="icon-btn" id="btnSceneBackMap">◀ 故事地圖</button>`}
         <div class="menu-title-wrap">
           <div class="menu-title-en">${escHTML(fr.sceneTag)}</div>
           <div class="menu-title-zh"><span>${escHTML(interpStoryText(fr.sceneTitle))}</span></div>
@@ -9342,7 +9343,9 @@ function storySceneHTML() {
       </div>
       <div class="menu-top-actions">
         ${bgmQuickBtnHTML()}
-        <button class="btn-secondary" id="btnSceneSkip">⏭️ 略過本段</button>
+        ${ui.inFtue && storyUI.actKey === "ch0"
+          ? `<button class="btn-secondary" id="btnFtueSkip">⏭️ 跳過教學（老手直入）</button>`
+          : `<button class="btn-secondary" id="btnSceneSkip">⏭️ 略過本段</button>`}
       </div>
     </div>
 
@@ -9497,6 +9500,8 @@ function bindStoryScene() {
   if (bq) bq.addEventListener("click", (e) => { e.stopPropagation(); toggleBgm(); });
   const sk = document.getElementById("btnSceneSkip");
   if (sk) sk.addEventListener("click", finishStoryScene);
+  const fsk = document.getElementById("btnFtueSkip");
+  if (fsk) fsk.addEventListener("click", () => { ui.modal = { type: "ftueSkipConfirm" }; render(); });
   const pv = document.getElementById("btnScenePrev");
   if (pv) pv.addEventListener("click", () => { storyUI.frameIdx = Math.max(0, storyUI.frameIdx - 1); render(); });
   const nx = document.getElementById("btnSceneNext");
@@ -9831,6 +9836,22 @@ function coverHTML() {
   </div>`;
 }
 
+const FTUE_DONE_KEY = "ancient_dawn_ftue_done_v1";
+function hasCompletedFtue() {
+  try {
+    if (localStorage.getItem(FTUE_DONE_KEY) === "1") return true;
+  } catch (e) {}
+  return !!(storySave && (storySave.chapter >= 1 || storySave.ngPlus));
+}
+function markFtueDone() {
+  ui.inFtue = false;
+  ui.coverRevealed = true;
+  try { localStorage.setItem(FTUE_DONE_KEY, "1"); } catch (e) {}
+  if (storySave && storySave.chapter < 1) {
+    storySave.chapter = 1;
+    saveStoryProgress(true);
+  }
+}
 function bindCover() {
   const shell = document.getElementById("coverShell");
   if (shell && !ui.coverRevealed) {
@@ -9838,6 +9859,11 @@ function bindCover() {
       if (e.target && e.target.closest && (e.target.closest("#btnCoverFeedback") || e.target.closest(".modal-backdrop"))) return;
       unlockAudio();
       ui.coverRevealed = true;
+      if (!hasCompletedFtue()) {
+        ui.inFtue = true;
+        openStoryScene("ch0", "pre");
+        return;
+      }
       render();
     });
   }
@@ -10306,6 +10332,7 @@ function battleHTML() {
       </div>
       <div class="b-ticker ${tCls}">${(myTurn && G.mode==="standard" && p.hand.length===0 && p.deck.length===0) ? "⚠️ 手牌與牌庫已空！本回合未擊敗對手將在結束時戰敗" : ui.lastTicker}</div>
       <div style="display:flex;gap:4px;align-items:center;">
+        ${G.isPrologueTutorial ? `<button class="icon-btn" id="btnFtueSkip" style="background:rgba(120,40,25,0.9);border-color:#e6a825;color:#ffe9a8;font-weight:800;white-space:nowrap;">⏭️ 跳過教學</button>` : ""}
         ${myTurn && (G.mode==="standard" || (G.mode==="story" && !G.storyDisableTimer)) && G.phase!=="mulligan" ? `<span class="timer-pill ${ui.turnTimerSec<=5?"danger":ui.turnTimerSec<=10?"warn":""}" id="turnTimerBadge" title="每回合 45 秒思考時間，超時將自動跳過本回合">⏱️${ui.turnTimerSec}s</span>` : ""}
         <button class="icon-btn" id="btnLog">📜<span class="hide-sm">戰報</span>${ui.unreadLog?`<span class="unread-dot"></span>`:""}</button>
       </div>
@@ -10592,6 +10619,27 @@ function overlaysHTML() {
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>👑 選擇主將</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
         <div class="modal-body">${rows}</div>
+      </div></div>`;
+    } else if (m.type === "ftueSkipConfirm") {
+      html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" onclick="event.stopPropagation()" style="max-width:400px;text-align:center;">
+        <div class="modal-head"><h2>⏭️ 跳過序章與新手教學？</h2><button class="icon-btn" id="btnCloseModal">✕</button></div>
+        <div class="modal-body" style="gap:10px;">
+          <div class="log-row">老手可直接略過序章演武，立即選擇進入<strong>故事第一章</strong>或<strong>標準對戰</strong>。（日後隨時可於封面點「🎓 新手教學」重溫）</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn-secondary" id="btnCloseModal2">繼續教學</button>
+            <button class="btn-gold" id="btnConfirmFtueSkip">⏭️ 確認跳過</button>
+          </div>
+        </div>
+      </div></div>`;
+    } else if (m.type === "ftueChoice") {
+      html += `<div class="modal-backdrop"><div class="modal-box" onclick="event.stopPropagation()" style="max-width:430px;text-align:center;">
+        <div class="modal-head" style="background:linear-gradient(135deg,#2a1b12,#4d331d);color:#ffe9a8;"><h2 style="color:#ffe9a8;">🌅 選擇你的啟程之路</h2></div>
+        <div class="modal-body" style="gap:10px;">
+          <div class="log-row sys">序章已完成！你可以直接延續劇情前往<strong>第一章・雷歐</strong>，或進入<strong>標準對戰</strong>自由選將組牌。</div>
+          <button class="btn-gold" id="btnFtueGoStory" style="width:100%;padding:11px;font-size:14px;">📖 進入故事模式（第一章・雷歐）</button>
+          <button class="btn-primary" id="btnFtueGoStandard" style="width:100%;padding:11px;font-size:14px;">⚔️ 進入標準對戰</button>
+          <button class="btn-secondary" id="btnFtueGoCover" style="width:100%;padding:8px;font-size:12.5px;">🏠 返回封面選單</button>
+        </div>
       </div></div>`;
     } else if (m.type === "awakeningIntro") {
       const awList = [
@@ -10990,9 +11038,9 @@ function overlaysHTML() {
         : "";
       const footBtns = isStoryWin
         ? (G.prologueTutorial === 1
-            ? `<button class="btn-primary" id="btnPrologueNext2">🌟 進入序章演武 2（母親的詠唱）</button><button class="btn-secondary" id="btnPrologueToCh1">⚔️ 直接前往第一章</button>`
+            ? `<button class="btn-primary" id="btnPrologueNext2">🌟 進入序章演武 2（母親的詠唱）</button><button class="btn-secondary" id="btnPrologueToCh1">📖 直接前往第一章</button>`
             : G.prologueTutorial === 2
-            ? `<button class="btn-gold" id="btnPrologueToCh1">⚔️ 完成序章演武・前往第一章</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
+            ? `<button class="btn-gold" id="btnPrologueToCh1">📖 進入故事模式（第一章）</button><button class="btn-primary" id="btnFtueGoStandard">⚔️ 進入標準對戰</button>`
             : G.storyIsBoss
             ? `<button class="btn-gold" id="btnStoryGoEnding">🏆 觀賞結局動畫與解鎖獎勵</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
             : `<button class="btn-primary" id="btnStoryGoChoice">✨ 前往戰後黑白抉擇</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`)
@@ -11234,9 +11282,37 @@ function bindOverlays() {
   const btnPToCh1 = document.getElementById("btnPrologueToCh1");
   if (btnPToCh1) btnPToCh1.addEventListener("click", () => {
     if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
-    storySave.chapter = Math.max(storySave.chapter, 1);
-    saveStoryProgress(true);
+    markFtueDone();
     ui.modal = null; openStoryScene("ch1", "pre");
+  });
+  const btnCm2 = document.getElementById("btnCloseModal2");
+  if (btnCm2) btnCm2.addEventListener("click", () => { ui.modal = null; render(); });
+  const btnConfSkip = document.getElementById("btnConfirmFtueSkip");
+  if (btnConfSkip) btnConfSkip.addEventListener("click", () => {
+    if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
+    clearBattleTimers();
+    markFtueDone();
+    ui.modal = { type: "ftueChoice" };
+    render();
+  });
+  const btnFStory = document.getElementById("btnFtueGoStory");
+  if (btnFStory) btnFStory.addEventListener("click", () => {
+    markFtueDone();
+    ui.modal = null; openStoryScene("ch1", "pre");
+  });
+  const btnFStd = document.getElementById("btnFtueGoStandard");
+  if (btnFStd) btnFStd.addEventListener("click", () => {
+    if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
+    clearBattleTimers();
+    markFtueDone();
+    ui.modal = null; ui.menuTab = "standard"; ui.screen = "menu"; render();
+  });
+  const btnFCov = document.getElementById("btnFtueGoCover");
+  if (btnFCov) btnFCov.addEventListener("click", () => {
+    if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
+    clearBattleTimers();
+    markFtueDone();
+    ui.modal = null; ui.screen = "cover"; ui.coverRevealed = true; render();
   });
   const btnCopySpec = document.getElementById("btnCopySpecDeck");
   if (btnCopySpec) btnCopySpec.addEventListener("click", () => {
@@ -11472,6 +11548,8 @@ function bindBattle() {
   document.getElementById("btnBattleCloud").addEventListener("click", () => openCloudModal("profile"));
   const bfb = document.getElementById("btnBattleFeedback");
   if (bfb) bfb.addEventListener("click", openFeedbackModal);
+  const btnBattleFtueSkip = document.getElementById("btnFtueSkip");
+  if (btnBattleFtueSkip) btnBattleFtueSkip.addEventListener("click", () => { ui.modal = { type: "ftueSkipConfirm" }; render(); });
   document.getElementById("btnLog").addEventListener("click", () => { ui.unreadLog = false; ui.sheet = { type: "log", page: 0 }; render(); });
 
   document.querySelectorAll("[data-geninfo]").forEach(el => el.addEventListener("click", (e) => {

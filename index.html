@@ -2413,34 +2413,15 @@
     78%  { opacity: 1; left: var(--x2); top: var(--y2); transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.12); }
     100% { opacity: 0; left: var(--x2); top: var(--y2); transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.28); }
   }
-  .vfx-img-impact {
-    position: fixed; pointer-events: none; z-index: 105;
-    width: var(--sz, 148px); height: var(--sz, 148px);
-    object-fit: contain;
-    filter: drop-shadow(0 0 12px rgba(255, 200, 90, 0.7));
-    animation: vfxImpactBurst var(--dur, 680ms) cubic-bezier(.16,.84,.3,1) forwards;
-  }
-  .vfx-img-proj {
-    position: fixed; pointer-events: none; z-index: 106;
-    width: var(--sz, 155px); height: var(--sz, 155px);
-    object-fit: contain;
-    filter: drop-shadow(0 0 14px rgba(255, 215, 110, 0.75));
-    animation: vfxProjFly var(--dur, 720ms) cubic-bezier(.22,.72,.28,1) forwards;
-  }
-
-
-  @keyframes vfxFieldAoeExpand {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.32) rotate(-14deg); }
-    22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(0deg); }
-    72%  { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12) rotate(8deg); }
-    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.26) rotate(16deg); }
+  .vfx-img-impact, .vfx-img-proj {
+    position: fixed; left: 0; top: 0; pointer-events: none; z-index: 106;
+    object-fit: contain; will-change: transform, opacity;
+    filter: drop-shadow(0 0 12px rgba(255, 210, 100, 0.72));
   }
   .vfx-field-aoe {
-    position: fixed; pointer-events: none; z-index: 104;
-    width: min(76vw, 420px); height: min(76vw, 420px);
-    object-fit: contain; mix-blend-mode: screen;
+    position: fixed; left: 0; top: 0; pointer-events: none; z-index: 104;
+    object-fit: contain; mix-blend-mode: screen; will-change: transform, opacity;
     filter: drop-shadow(0 0 22px rgba(255, 220, 140, 0.55));
-    animation: vfxFieldAoeExpand var(--dur, 1150ms) cubic-bezier(.16,.84,.3,1) forwards;
   }
 
 </style>
@@ -3641,19 +3622,32 @@ function shakeEl(sel) {
 }
 
 const CUSTOM_ATTACK_VFX = {
-  sword:      { src: "./assets/vfx/vfx_sword_slash.png",  mode: "impact", sz: 152, rot0: -18, rot1: 8 },
-  shield:     { src: "./assets/vfx/vfx_shield_bash.png",  mode: "impact", sz: 154, rot0: -10, rot1: 14 },
-  hammer:     { src: "./assets/vfx/vfx_hammer_slam.png",  mode: "impact", sz: 168, rot0: -4,  rot1: 4 },
-  white:      { src: "./assets/vfx/vfx_white_arrow.png",  mode: "proj",   sz: 148, srcDeg: -45 },
-  black:      { src: "./assets/vfx/vfx_black_arrow.png",  mode: "proj",   sz: 152, srcDeg: -45 },
-  ash_archer: { src: "./assets/vfx/vfx_ash_arrow.png",    mode: "proj",   sz: 150, srcDeg: -45 },
-  pierce:     { src: "./assets/vfx/vfx_pierce_arrow.png", mode: "proj",   sz: 166, srcDeg: 0 },
-  basic:      { src: "./assets/vfx/vfx_basic_hit.png",    mode: "impact", sz: 148, rot0: -8,  rot1: 6 },
-  lightning:  { src: "./assets/vfx/vfx_lightning.png",    mode: "impact", sz: 176, rot0: -6,  rot1: 4, screen: true }
+  sword:      { src: "./assets/vfx/vfx_sword_slash.png",  mode: "impact", sz: 138, rot0: -18, rot1: 8 },
+  shield:     { src: "./assets/vfx/vfx_shield_bash.png",  mode: "impact", sz: 138, rot0: -10, rot1: 14 },
+  hammer:     { src: "./assets/vfx/vfx_hammer_slam.png",  mode: "impact", sz: 152, rot0: -4,  rot1: 4 },
+  white:      { src: "./assets/vfx/vfx_white_arrow.png",  mode: "proj",   sz: 132, srcDeg: -45 },
+  black:      { src: "./assets/vfx/vfx_black_arrow.png",  mode: "proj",   sz: 136, srcDeg: -45 },
+  ash_archer: { src: "./assets/vfx/vfx_ash_arrow.png",    mode: "proj",   sz: 134, srcDeg: -45 },
+  pierce:     { src: "./assets/vfx/vfx_pierce_arrow.png", mode: "proj",   sz: 148, srcDeg: 0 },
+  basic:      { src: "./assets/vfx/vfx_basic_hit.png",    mode: "impact", sz: 132, rot0: -8,  rot1: 6 },
+  lightning:  { src: "./assets/vfx/vfx_lightning.png",    mode: "impact", sz: 158, rot0: -6,  rot1: 4, screen: true }
 };
+const FIELD_AOE_VFX = {
+  holy: "./assets/vfx/vfx_aoe_holy.png",
+  fire: "./assets/vfx/vfx_aoe_fire.png",
+  void: "./assets/vfx/vfx_aoe_void.png"
+};
+const VFX_PRELOAD_CACHE = [];
+(function preloadVfxAssets() {
+  if (window.__SIM_MODE__ || typeof Image !== "function") return;
+  const urls = [
+    ...Object.values(CUSTOM_ATTACK_VFX).map(v => v.src),
+    ...Object.values(FIELD_AOE_VFX)
+  ];
+  urls.forEach(u => { const im = new Image(); im.decoding = "async"; im.src = u; VFX_PRELOAD_CACHE.push(im); });
+})();
 
 function detectAttackVfxKey(label) {
-  // Only inspect the attacker/skill prefix before "攻擊" or "→" so target names never hijack the VFX!
   const s = String(label || "").split(/攻擊|→/)[0];
   if (s.includes("貫穿") || s.includes("火球")) return "pierce";
   if (s.includes("灰燼箭手") || s.includes("幽影狙擊")) return "ash_archer";
@@ -3670,40 +3664,47 @@ function spawnCustomAttackVfx(r1, r2, vfxKey, dur) {
   const cfg = CUSTOM_ATTACK_VFX[vfxKey] || CUSTOM_ATTACK_VFX.basic;
   if (!layer || !cfg || !r2) return;
   const x2 = r2.left + r2.width / 2, y2 = r2.top + r2.height / 2;
-  const scaleSz = Math.round(cfg.sz * Math.max(0.75, Math.min(1.18, window.innerWidth / 900)));
+  const scaleSz = Math.round(cfg.sz * Math.max(0.72, Math.min(1.12, window.innerWidth / 820)));
+  const animDur = Math.max(420, Math.round((dur || 950) * 0.8));
   const img = document.createElement("img");
   img.src = cfg.src;
+  img.style.width = `${scaleSz}px`;
+  img.style.height = `${scaleSz}px`;
   if (cfg.screen) img.style.mixBlendMode = "screen";
+
   if (cfg.mode === "proj" && r1) {
     const x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
-    const deg = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI - (cfg.srcDeg || 0);
+    const deg = (Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI - (cfg.srcDeg || 0)).toFixed(1);
     img.className = "vfx-img-proj";
-    img.style.setProperty("--x1", `${x1}px`);
-    img.style.setProperty("--y1", `${y1}px`);
-    img.style.setProperty("--x2", `${x2}px`);
-    img.style.setProperty("--y2", `${y2}px`);
-    img.style.setProperty("--ang", `${deg.toFixed(1)}deg`);
-    img.style.setProperty("--sz", `${scaleSz}px`);
-    img.style.setProperty("--dur", `${Math.round(dur * 0.78)}ms`);
+    layer.appendChild(img);
+    if (typeof img.animate === "function") {
+      img.animate([
+        { opacity: 0, transform: `translate3d(${x1}px,${y1}px,0) translate(-50%,-50%) rotate(${deg}deg) scale(0.62)` },
+        { opacity: 1, offset: 0.16, transform: `translate3d(${x1 + (x2-x1)*0.2}px,${y1 + (y2-y1)*0.2}px,0) translate(-50%,-50%) rotate(${deg}deg) scale(1.04)` },
+        { opacity: 1, offset: 0.78, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) rotate(${deg}deg) scale(1.12)` },
+        { opacity: 0, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) rotate(${deg}deg) scale(1.26)` }
+      ], { duration: animDur, easing: "cubic-bezier(.22,.72,.28,1)", fill: "forwards" });
+    } else {
+      img.style.transform = `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) rotate(${deg}deg)`;
+    }
   } else {
     img.className = "vfx-img-impact";
-    img.style.left = `${x2}px`;
-    img.style.top = `${y2}px`;
-    img.style.setProperty("--sz", `${scaleSz}px`);
-    img.style.setProperty("--rot0", `${cfg.rot0 || -12}deg`);
-    img.style.setProperty("--rot1", `${cfg.rot1 || 8}deg`);
-    img.style.setProperty("--dur", `${Math.round(dur * 0.78)}ms`);
+    layer.appendChild(img);
+    const r0 = cfg.rot0 || -10, r1d = cfg.rot1 || 8;
+    if (typeof img.animate === "function") {
+      img.animate([
+        { opacity: 0, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) scale(0.38) rotate(${r0}deg)` },
+        { opacity: 1, offset: 0.24, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) scale(1.12) rotate(${r1d}deg)` },
+        { opacity: 0.96, offset: 0.74, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) scale(1.2) rotate(${r1d + 4}deg)` },
+        { opacity: 0, transform: `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%) scale(1.32) rotate(${r1d + 8}deg)` }
+      ], { duration: animDur, easing: "cubic-bezier(.16,.84,.3,1)", fill: "forwards" });
+    } else {
+      img.style.transform = `translate3d(${x2}px,${y2}px,0) translate(-50%,-50%)`;
+    }
   }
-  layer.appendChild(img);
-  setTimeout(() => img.remove(), Math.round(dur * 0.85) + 40);
+  setTimeout(() => img.remove(), animDur + 60);
 }
 
-
-const FIELD_AOE_VFX = {
-  holy: "./assets/vfx/vfx_aoe_holy.png",
-  fire: "./assets/vfx/vfx_aoe_fire.png",
-  void: "./assets/vfx/vfx_aoe_void.png"
-};
 function spawnFieldAoeVfx(targetSide, key, durMs) {
   if (window.__SIM_MODE__ || ui.screen !== "battle") return;
   const layer = document.getElementById("vfxLayer");
@@ -3721,14 +3722,24 @@ function spawnFieldAoeVfx(targetSide, key, durMs) {
     });
     if (maxR > minL) { cx = (minL + maxR) / 2; cy = (minT + maxB) / 2; }
   }
+  const sz = Math.min(Math.round(window.innerWidth * 0.74), 390);
   const img = document.createElement("img");
   img.src = src;
   img.className = "vfx-field-aoe";
-  img.style.left = `${cx}px`;
-  img.style.top = `${cy}px`;
-  img.style.setProperty("--dur", `${dur}ms`);
+  img.style.width = `${sz}px`;
+  img.style.height = `${sz}px`;
   layer.appendChild(img);
-  setTimeout(() => img.remove(), dur + 50);
+  if (typeof img.animate === "function") {
+    img.animate([
+      { opacity: 0, transform: `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(0.32) rotate(-14deg)` },
+      { opacity: 1, offset: 0.22, transform: `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(1.04) rotate(0deg)` },
+      { opacity: 0.95, offset: 0.74, transform: `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(1.12) rotate(8deg)` },
+      { opacity: 0, transform: `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(1.25) rotate(16deg)` }
+    ], { duration: dur, easing: "cubic-bezier(.16,.84,.3,1)", fill: "forwards" });
+  } else {
+    img.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%)`;
+  }
+  setTimeout(() => img.remove(), dur + 60);
 }
 
 function showAttackProcess(attSel, tgtSel, label, isEnemy, vfxKeyOverride) {

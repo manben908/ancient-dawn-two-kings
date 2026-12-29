@@ -138,7 +138,8 @@ const SPELL_IDS = [
   "shield_to_atk", "judgment_bell", "class_change",
   "last_stand", "underdog", "death_ward",
   "white_king", "black_king",
-  "shadow_smoke", "otherworld_ward", "nameless_veil"
+  "shadow_smoke", "otherworld_ward", "nameless_veil",
+  "chain_lightning"
 ];
 const SINGLE_COPY_SPELLS = [
   "judgment_bell",
@@ -147,7 +148,8 @@ const SINGLE_COPY_SPELLS = [
   "white_king",
   "black_king",
   "otherworld_ward",
-  "nameless_veil"
+  "nameless_veil",
+  "chain_lightning"
 ];
 const MAX_DECK_SLOTS = 3;
 const DUAL_ENDING_BONUS = 100;

@@ -5316,8 +5316,8 @@ function runSelfTests() {
   // Test 59: Story Mode Ch2 = Dwarven King Brown (brown, ch2_03_brown_duel.jpg) & Ch3 = Human Port Leader Glen (glen, ch3_03_glen_duel.jpg)
   const ch2Cfg = getStoryChapterConfig(2), ch3Cfg = getStoryChapterConfig(3);
   const ch2Frames = buildStoryFrames("ch2", "pre", defaultStorySave()), ch3Frames = buildStoryFrames("ch3", "pre", defaultStorySave());
-  const ch23Ok = STORY_ACTS[2].heroId === "brown" && ch2Cfg.enemyHero === "brown" && ch2Frames[2].art === "./assets/story/ch2_03_brown_duel.jpg"
-    && STORY_ACTS[3].heroId === "glen" && ch3Cfg.enemyHero === "glen" && ch3Frames[2].art === "./assets/story/ch3_03_glen_duel.jpg";
+  const ch23Ok = STORY_ACTS[2].heroId === "brown" && ch2Cfg.enemyHero === "brown" && ch2Frames[ch2Frames.length - 1].art === "./assets/story/ch2_03_brown_duel.jpg"
+    && STORY_ACTS[3].heroId === "glen" && ch3Cfg.enemyHero === "glen" && ch3Frames[ch3Frames.length - 1].art === "./assets/story/ch3_03_glen_duel.jpg";
   ok("59. 故事第二章為矮人王布朗(brown)、第三章為人類港口領袖葛蘭(glen)與對決場景一致", ch23Ok);
 
   // Test 60: Progressive Story Hero Pool (Ch1..6 NG & NG+ with Sera) + Custom Story Deck Launch
@@ -6191,8 +6191,11 @@ function interpStoryText(txt) {
 
 function buildStoryFrames(actKey, phase, save) {
   const w = save.whitePts || 0, b = save.blackPts || 0;
-  const ch1White = save.lostMemories.includes("ch1_white");
-  const ch1Black = save.lostMemories.includes("ch1_black");
+  const lost = save.lostMemories || [];
+  const ch1White = lost.includes("ch1_white");
+  const ch1Black = lost.includes("ch1_black");
+  const ch3Black = lost.includes("ch3_black");
+  const ch4Black = lost.includes("ch4_black");
   const leanWhite = w >= b;
 
   if (actKey === "ch0") {
@@ -6200,22 +6203,22 @@ function buildStoryFrames(actKey, phase, save) {
       {
         art: "./assets/story/00_prologue.jpg", sceneTag: "序章・1/4", sceneTitle: "混沌初裂・雙王之約",
         speaker: "旁白", speakerId: "boss_white_king",
-        text: "太初混沌裂開為黑與白。黑王言：「萬物歸一，方無戰爭。」白王言：「若失選擇，生存亦只是牢籠。」雙王激戰三千年，五族幾近滅亡，終訂立千年停火協議。"
+        text: "太初混沌裂開為黑與白。黑王言：「萬物歸一，方無戰爭。」白王言：「若失選擇，生存亦只是牢籠。」雙王激戰三千年，人類、獸人、矮人、精靈、夜族幾近滅亡，終訂立千年停火協議。"
       },
       {
         art: "./assets/story/00_prologue.jpg", sceneTag: "序章・2/4", sceneTitle: "被抹去的第六種族：灰民",
-        speaker: "灰燼首領 塞拉", speakerId: "sera",
-        text: "世人不知協議還有第三條《除名令》——五族瓜分了無王國的「灰民」土地並刪去其名。灰民戴上灰色手套，在影子裡活了一千年：「一千年的和平，本就是用我們的消失換來的。」"
+        speaker: "旁白", speakerId: "sera",
+        text: "但世人不知協議還有第三條《除名令》——五族瓜分了無王國的第六種族「灰民」之土地，並從歷史刪去其名。灰民戴上灰色手套，改稱「灰燼使者」，在五族陰影中活了一千年。"
       },
       {
         art: "./assets/story/00_prologue.jpg", sceneTag: "序章・3/4", sceneTitle: "雙色傷痕的孤兒",
         speaker: "無名旅人 {用戶名}", speakerId: "traveler",
-        text: "你是灰民後代：母親信奉白王，父親信奉黑王。邊境逃亡之夜，雙親分別死於自由聯軍與統一軍團之手。你胸口留下黑白交纏的傷痕——每選一次白，便遺忘一段父親的記憶；每選一次黑，便遺忘一段母親的記憶。"
+        text: "你是灰民後代：母親信奉白王，常輕唱《無名者之歌》；父親信奉黑王，深信統一律法才能護弱。逃亡之夜，雙親分別死於自由聯軍亂箭與統一軍團處決令。你胸口留下黑白傷痕——選白忘父，選黑忘母。"
       },
       {
         art: "./assets/story/00_prologue.jpg", sceneTag: "序章・4/4", sceneTitle: "千年之末・啟程",
         speaker: "灰燼首領 塞拉", speakerId: "sera",
-        text: "失散多年的姊姊塞拉在暗處注視著你。自然失衡、糧荒、水斷、風暴、疫病與血月齊至。你將走遍五族挑戰五位英雄——在每一戰後，替種族抉擇，也親手放棄一段過去。"
+        text: "千年之末，糧荒、水斷、風暴、疫病與血月齊至。你以為早逝的姊姊塞拉已成灰燼使者首領，在暗處逼雙王提前甦醒：「一千年的和平用我們的消失換來——今日，誰來回答我們是否存在？」"
       }
     ];
   }
@@ -6223,185 +6226,283 @@ function buildStoryFrames(actKey, phase, save) {
   if (actKey === "ch1" && phase === "pre") {
     return [
       {
-        art: "./assets/story/ch1_01_drought.jpg", sceneTag: "第一章・1/3", sceneTitle: "乾裂的獸人草原",
+        art: "./assets/story/ch1_01_drought.jpg", sceneTag: "第一章・1/4", sceneTitle: "乾裂的獸人草原",
         speaker: "旁白", speakerId: "leo",
-        text: "獸人國不設高牆，獅鬃騎士王雷歐信奉白王共存之道。他的女兒莉亞公主常攜獸人國種子穿梭五族維繫信任。然而千年之末草原乾裂，派往各族的求援使者無一歸還。"
+        text: "獸人國不設高牆，獅鬃騎士王雷歐信奉白王共存之道。他的女兒莉亞公主是艾琳的學生、薇拉的摯友，每年帶著獸人國種子走訪五族維繫信任。然而千年之末草原乾裂，求援使者竟無一歸還。"
       },
       {
-        art: "./assets/story/ch1_02_daughter_tragedy.jpg", sceneTag: "第一章・2/3", sceneTitle: "莉亞之殞・暗影洩密",
+        art: "./assets/story/ch1_01_drought.jpg", sceneTag: "第一章・2/4", sceneTitle: "侵略派與使者派",
+        speaker: "旁白", speakerId: "leo",
+        text: "糧食見底，獸人國內部迅速分裂為侵略派與再派使者派。莉亞力主和平，勸阻開戰：「如果我們先搶鄰居的糧倉，明年鄰居便會來搶我們的孩子。」"
+      },
+      {
+        art: "./assets/story/ch1_02_daughter_tragedy.jpg", sceneTag: "第一章・3/4", sceneTitle: "莉亞之殞・童年玩伴",
         speaker: "旁白", speakerId: "sera",
-        text: "動盪中莉亞遇刺身亡。你認出被擒的兇手正是童年灰民玩伴阿諾——塞拉將莉亞行程洩露給主戰派，阿諾直到動手後才驚覺莉亞懷中帶著五族共同簽署的求援信。"
+        text: "不久，莉亞遇刺身亡。你認出被擒的兇手竟是童年灰民玩伴阿諾——塞拉將莉亞行程洩露給主戰派，阿諾受僱動手後才驚覺，莉亞懷中藏著五族共同簽署的求援信。"
       },
       {
-        art: "./assets/story/ch1_03_leo_duel.jpg", sceneTag: "第一章・3/3", sceneTitle: "勇者之劍的詰問",
+        art: "./assets/story/ch1_03_leo_duel.jpg", sceneTag: "第一章・4/4", sceneTitle: "勇者之劍的詰問",
         speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
         text: "雷歐抱著女兒遺體枯坐三日，第四日拔出勇者之劍：「我信了一千年，換來使者無一能回、女兒死在自己國中。{用戶名}，若共存不是謊言，就用你的劍證明給我看！」"
       }
     ];
   }
   if (actKey === "ch1" && phase === "post_white") {
-    return [{
-      art: "./assets/story/ch1_04_white_forgive.jpg", sceneTag: "第一章・白王線", sceneTitle: "插進裂土的勇者之劍",
-      speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
-      text: "雷歐將勇者之劍插進乾裂土地：「若我今日殺了他，明日便會有人以我的名義殺更多人。」阿諾免死贖罪並供出灰燼使者，莉亞的種子分發各村（獲得 🎒 莉亞的種子）。胸口白痕蔓延，你忘記了父親處決前最後的話。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch1_04_white_forgive.jpg", sceneTag: "第一章・白王線 1/2", sceneTitle: "插進裂土的勇者之劍",
+        speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
+        text: "你請雷歐放下劍。阿諾免死，被判終身耕作贖罪並供出塞拉與灰燼使者的存在；莉亞留下的種子分發各村，新使者隊伍再次出發（獲得 🎒 莉亞的種子）。"
+      },
+      {
+        art: "./assets/story/ch1_04_white_forgive.jpg", sceneTag: "第一章・白王線 2/2", sceneTitle: "寬恕的重量",
+        speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
+        text: "主戰派怒斥軟弱，雷歐將勇者之劍插進裂土：「若我今日殺了他，明日便會有人以我的名義殺更多人。」胸口白痕蔓延，你忘記了父親處決前最後的話——想不起他叫你逃，還是叫你不要恨。"
+      }
+    ];
   }
   if (actKey === "ch1" && phase === "post_black") {
-    return [{
-      art: "./assets/story/ch1_05_black_war.jpg", sceneTag: "第一章・黑王線", sceneTitle: "地窖裡的遲來真相",
-      speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
-      text: "阿諾的無名者之歌在刀下戛然而止。獸人國統一配糧並出兵鄰村，卻在燃燒的糧倉地窖發現失蹤使者全被灰燼使者扣押（獲得 🎒 戰時強攻令）。雷歐低語：「原來我們太快相信仇恨。」黑痕蔓延，你忘記了母親的歌聲。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch1_05_black_war.jpg", sceneTag: "第一章・黑王線 1/2", sceneTitle: "斬斷的無名者之歌",
+        speaker: "旁白", speakerId: "leo",
+        text: "阿諾於廣場被斬，臨終唱起的《無名者之歌》戛然而止。獸人國進入戰時體制統一配糧並出兵鄰村，飢餓的人民第一次感到安心（獲得 🎒 戰時強攻令）。"
+      },
+      {
+        art: "./assets/story/ch1_05_black_war.jpg", sceneTag: "第一章・黑王線 2/2", sceneTitle: "地窖裡的遲來真相",
+        speaker: "獅鬃騎士王 雷歐", speakerId: "leo",
+        text: "但大軍攻入人類村莊後，竟在燃燒的糧倉地窖發現失蹤使者全被灰燼使者扣押。雷歐低語：「原來我們不是太遲報復，而是太快相信仇恨。」黑痕蔓延，你忘記了母親的歌聲。"
+      }
+    ];
   }
 
   if (actKey === "ch2" && phase === "pre") {
     const branchLine = ch1White
-      ? "【前章影響・白】阿諾供出的灰燼徽記與獸人國新使者送來餘糧。布朗冷笑：「雷歐連女兒的仇都能放下，是仁慈還是懦弱？」山道尚未封死。"
+      ? "【前章影響・白】阿諾供出的灰燼徽記與獸人新使者送來餘糧。布朗冷笑：「雷歐連女兒的仇都能放下，是仁慈還是懦弱？」山道尚未封死。"
       : ch1Black
       ? "【前章影響・黑】獸人侵略軍燒毀人類村莊，難民湧入山道。布朗下令封山：「看見嗎？自由的王一拔劍，秩序便要替他收拾殘局！」"
-      : "群山之下水脈枯竭，十多名礦工連同布朗之子托爾下落不明，井底只尋獲精靈箭矢。";
+      : "矮人王國水源、礦產與糧食全由王座統一登記配給，山道戒備森嚴。";
     return [
       {
-        art: "./assets/story/ch2_01_mine_dry.jpg", sceneTag: "第二章・1/3", sceneTitle: "枯竭的矮人水脈",
+        art: "./assets/story/ch2_01_mine_dry.jpg", sceneTag: "第二章・1/4", sceneTitle: "秩序之山與亡妻之痛",
         speaker: "旁白", speakerId: "brown",
-        text: "矮人王布朗信奉黑王秩序——他的精靈醫者妻子早年死於各族拒絕共享藥物的疫病。" + branchLine
+        text: "矮人王布朗信奉黑王秩序——他的精靈醫者妻子（艾琳之姊）早年死於各族拒絕共享藥物的疫病，自此他深信自由只會令強者囤積、弱者等死。" + branchLine
       },
       {
-        art: "./assets/story/ch2_02_ash_sabotage.jpg", sceneTag: "第二章・2/3", sceneTitle: "井底的灰燼暗影",
+        art: "./assets/story/ch2_01_mine_dry.jpg", sceneTag: "第二章・2/4", sceneTitle: "枯竭水脈與失蹤之子",
+        speaker: "旁白", speakerId: "brown",
+        text: "今年群山水脈突然枯竭，十多名礦工連同布朗的兒子、礦工隊長托爾下落不明，眾人在乾涸井底只尋獲沾血的精靈箭矢。"
+      },
+      {
+        art: "./assets/story/ch2_02_ash_sabotage.jpg", sceneTag: "第二章・3/4", sceneTitle: "井底的灰燼暗影",
         speaker: "旁白", speakerId: "sera",
-        text: "真相是塞拉派人炸塌地下水道並嫁禍精靈；然而乾旱本身千真萬確，即使查明真兇，矮人王國依然面臨斷水絕境。"
+        text: "真相是塞拉派人炸塌地下水道、劫走礦工並嫁禍精靈；然而乾旱本身千真萬確——即使查明真兇，矮人王國依然面臨斷水絕境。"
       },
       {
-        art: "./assets/story/ch2_03_brown_duel.jpg", sceneTag: "第二章・3/3", sceneTitle: "山門前的巨錘",
+        art: "./assets/story/ch2_03_brown_duel.jpg", sceneTag: "第二章・4/4", sceneTitle: "山門前的巨錘",
         speaker: "矮人王 布朗", speakerId: "brown",
-        text: "布朗率軍準備攻入精靈森林奪水，舉起巨錘擋在你身前：「水斷了，礦工死了。道理能令我的子民喝水嗎？讓開，否則連你一併當作精靈同黨！」"
+        text: "布朗既想救回失蹤的兒子托爾，又怕開放山道會令王國崩潰，遂率軍欲攻入精靈森林奪水。他舉錘擋在你身前：「水斷了，托爾生死未卜！道理能令子民喝水嗎？讓開！」"
       }
     ];
   }
   if (actKey === "ch2" && phase === "post_white") {
-    return [{
-      art: "./assets/story/ch2_04_white_truth.jpg", sceneTag: "第二章・白王線", sceneTitle: "矮人與精靈的共修之道",
-      speaker: "矮人王 布朗", speakerId: "brown",
-      text: "精靈工匠與矮人並肩下井發現爆破痕跡，救回托爾並修復水道（獲得 🎒 矮人破盾鑿）。然開放山道引來盜賊與三名老人倒下，布朗沉聲道：「自由救了我兒子，也害死了別人的父親。」你忘記了父親教你的冷靜。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch2_04_white_truth.jpg", sceneTag: "第二章・白王線 1/2", sceneTitle: "矮人與精靈的共修之道",
+        speaker: "旁白", speakerId: "brown",
+        text: "你說服布朗開放山道，邀請艾琳派精靈工匠並肩下井。眾人發現爆破痕跡與灰燼徽記，成功救回被困的托爾並修復水道（獲得 🎒 矮人破盾鑿）。布朗首次寫信給艾琳：「你姊姊若還在，會叫我先救人，後算帳。」"
+      },
+      {
+        art: "./assets/story/ch2_04_white_truth.jpg", sceneTag: "第二章・白王線 2/2", sceneTitle: "開放山道的代價",
+        speaker: "矮人王 布朗", speakerId: "brown",
+        text: "但開放山道引來盜賊與囤水商人，配給一度失控，三名老人因排隊取水倒下。布朗沉聲道：「自由救了我兒子，也害死了別人的父親。這筆帳，我記下了。」白痕蔓延，你忘記了父親教你在混亂中保持冷靜。"
+      }
+    ];
   }
   if (actKey === "ch2" && phase === "post_black") {
-    return [{
-      art: "./assets/story/ch2_05_black_conquest.jpg", sceneTag: "第二章・黑王線", sceneTitle: "以秩序換來的清泉",
-      speaker: "矮人王 布朗", speakerId: "brown",
-      text: "矮人大軍奪下水源並於精靈村地窖救回托爾，水源礦產全面統管（獲得 🎒 鐵律禁療印）。望著被迫遷離的精靈村火光，布朗低語：「王座從來只數得清自己國民的名字。」你忘記了母親曾說的另一句話。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch2_05_black_conquest.jpg", sceneTag: "第二章・黑王線 1/2", sceneTitle: "以秩序換來的清泉",
+        speaker: "旁白", speakerId: "brown",
+        text: "矮人大軍攻佔森林邊緣水源，並於精靈村地窖中救回托爾。水源、礦產與山道全面統一配給，山下重新有水，再無矮人渴死（獲得 🎒 鐵律禁療印）。"
+      },
+      {
+        art: "./assets/story/ch2_05_black_conquest.jpg", sceneTag: "第二章・黑王線 2/2", sceneTitle: "森林邊緣的火光",
+        speaker: "矮人王 布朗", speakerId: "brown",
+        text: "但精靈村莊被迫遷走，艾琳的聖城失去關鍵藥草供應線。布朗望著遠方火光低語：「我救了自己的人。至於別人……王座從來只數得清自己國民的名字。」黑痕蔓延，你忘記了母親曾說過的另一句話。"
+      }
+    ];
   }
 
   if (actKey === "ch3" && phase === "pre") {
     const branchLine = leanWhite
       ? "【前章影響・白】雷歐新使者與布朗開放的山道讓糧鐵仍抵港口。葛蘭望著燈塔：「雷歐放下仇、布朗開了山門，我怎能最先背叛自由？」"
-      : "【前章影響・黑】獸人戰火與矮人封山令港口缺糧缺鐵，碼頭擠滿難民，副手力逼葛蘭封鎖月亮灣，艦隊提早拔錨。";
+      : "【前章影響・黑】獸人戰火與矮人封山令港口缺糧缺鐵，碼頭擠滿難民，副手力逼封鎖月亮灣，艦隊提早拔錨。";
     return [
       {
-        art: "./assets/story/ch3_01_storm_harbor.jpg", sceneTag: "第三章・1/3", sceneTitle: "風暴中的自由港",
+        art: "./assets/story/ch3_01_storm_harbor.jpg", sceneTag: "第三章・1/4", sceneTitle: "風暴中的自由港",
         speaker: "旁白", speakerId: "glen",
-        text: "人類港口領袖葛蘭曾於風暴中被薇拉救起。商船近來接連遭劫，倖存者指認月亮旗。" + branchLine
+        text: "人類港口領袖葛蘭年輕時曾在風暴中獲薇拉相救，從此建立自由港維繫五族商路。" + branchLine
       },
       {
-        art: "./assets/story/ch3_02_ash_pirates.jpg", sceneTag: "第三章・2/3", sceneTitle: "偽造的夜族密函",
+        art: "./assets/story/ch3_02_ash_pirates.jpg", sceneTag: "第三章・2/4", sceneTitle: "假旗劫船與偽造密函",
         speaker: "旁白", speakerId: "sera",
-        text: "密函乃塞拉偽造、劫船者為灰燼使者假扮；但水手亡於大海是真實的，岸上等待親人的哭聲也是真實的。"
+        text: "商船近來接連遭劫，倖存者指認夜族月亮旗，更有人交出薇拉下令劫船的密函。密函乃塞拉偽造、劫船者為灰燼使者假扮；但水手亡於大海與岸上哭聲都是真的。"
       },
       {
-        art: "./assets/story/ch3_03_glen_duel.jpg", sceneTag: "第三章・3/3", sceneTitle: "怒海攔帆",
+        art: "./assets/story/ch3_02_ash_pirates.jpg", sceneTag: "第三章・3/4", sceneTitle: "囚牢中的夜族水手",
+        speaker: "旁白", speakerId: "glen",
+        text: "港口守衛早前扣押了一批夜族水手——其中竟有薇拉的弟弟，他身上帶著送往聖城的救命藥草；然而情報亦指出，真正的灰燼間諜仍混在這批倖存者之中。"
+      },
+      {
+        art: "./assets/story/ch3_03_glen_duel.jpg", sceneTag: "第三章・4/4", sceneTitle: "怒海攔帆",
         speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
         text: "葛蘭艦隊直撲月亮灣，你在狂風暴雨中駕船攔截。葛蘭舉起盾劍怒吼：「我一生相信大海屬於所有人，但我的水手死在海裡！要我收帆，就先在風暴中贏過我！」"
       }
     ];
   }
   if (actKey === "ch3" && phase === "post_white") {
-    return [{
-      art: "./assets/story/ch3_04_white_patrol.jpg", sceneTag: "第三章・白王線", sceneTitle: "重新點亮的燈塔",
-      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
-      text: "夜族水手與薇拉弟弟獲釋，聯合巡邏隊截獲假冒月亮旗的灰燼船並重燃燈塔（獲得 🎒 港口燈塔信號）。但混入其中的間諜夜焚糧倉奪走兩命，葛蘭啞聲問：「自由要死多少人，才算證明自己正確？」你忘記了父親的臉。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch3_04_white_patrol.jpg", sceneTag: "第三章・白王線 1/2", sceneTitle: "重新點亮的燈塔",
+        speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+        text: "夜族水手與薇拉的弟弟獲釋，聯合巡邏隊迅速截獲假冒月亮旗的灰燼海盜船，燈塔重燃（獲得 🎒 港口燈塔信號）。葛蘭道：「大海還是屬於所有人，只是從今日起，我們一起守護它。」"
+      },
+      {
+        art: "./assets/story/ch3_04_white_patrol.jpg", sceneTag: "第三章・白王線 2/2", sceneTitle: "夜裡的糧倉大火",
+        speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+        text: "但獲釋人群中果然混入一名灰燼間諜，他在夜裡焚毀一座糧倉奪走兩命。葛蘭站在灰燼前啞聲問：「自由要死多少人，才算證明自己正確？」白痕蔓延，你忘記了父親的臉。"
+      }
+    ];
   }
   if (actKey === "ch3" && phase === "post_black") {
-    return [{
-      art: "./assets/story/ch3_05_black_blockade.jpg", sceneTag: "第三章・黑王線", sceneTitle: "寂靜的封鎖海域",
-      speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
-      text: "月亮灣全面軍管封鎖，劫船驟停、港口重歸安全（獲得 🎒 風暴清掃彈）。然而送往聖城的夜族藥船遭攔、薇拉弟弟被押入囚車。葛蘭望著空海嘆息：「自由若護不住人命，便先收起來吧。」你忘記了母親的臉。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch3_05_black_blockade.jpg", sceneTag: "第三章・黑王線 1/2", sceneTitle: "寂靜的封鎖海域",
+        speaker: "旁白", speakerId: "glen",
+        text: "月亮灣全面軍管封鎖，所有船隻登記檢查。劫船驟停、糧食按口配給，港口重歸安全（獲得 🎒 風暴清掃彈）。"
+      },
+      {
+        art: "./assets/story/ch3_05_black_blockade.jpg", sceneTag: "第三章・黑王線 2/2", sceneTitle: "被切斷的藥船與囚車",
+        speaker: "鐵壁將軍 葛蘭", speakerId: "glen",
+        text: "但送往聖城的夜族藥船斷航，薇拉的弟弟也被押入囚車，夜族從此認定葛蘭背棄救命之恩。葛蘭望著空海嘆息：「自由若護不住人命，便先收起來吧。」黑痕蔓延，你忘記了母親的臉。"
+      }
+    ];
   }
 
   if (actKey === "ch4" && phase === "pre") {
     const branchLine = leanWhite
       ? "【前章影響・白】前章維繫的糧藥線仍流入聖城。艾琳望著難民營：「你們的自由今日確實救了人，但明日疫病失控，誰來承擔？」"
       : "【前章影響・黑】戰火、奪水與封港令城門外難民排成長龍、藥草斷絕。艾琳嘆道：「每一族都安全了，唯獨無家可歸的人全被推到我的城門前。」";
+    const arnoState = ch1White ? "我哥哥活著贖罪" : ch1Black ? "我哥哥死了" : "我們都付出了代價";
     return [
       {
-        art: "./assets/story/ch4_01_plague_crystal.jpg", sceneTag: "第四章・1/3", sceneTitle: "疫病陰影下的聖城",
+        art: "./assets/story/ch4_01_plague_crystal.jpg", sceneTag: "第四章・1/4", sceneTitle: "疫病陰影下的聖城",
         speaker: "旁白", speakerId: "eileen",
-        text: "精靈聖城女王艾琳是布朗亡妻的妹妹，也是莉亞的老師。她信奉黑王律法以保護子民。" + branchLine
+        text: "精靈聖城女王艾琳是布朗亡妻的妹妹，也是莉亞的老師。姊姊病逝後，她信奉黑王律法：聖城收容孤兒與病患，唯外族入城須接受秩序洗禮。" + branchLine
       },
       {
-        art: "./assets/story/ch4_02_ash_poison.jpg", sceneTag: "第四章・2/3", sceneTitle: "黯淡水晶與無名孤兒",
-        speaker: "阿諾的妹妹", speakerId: "sera",
-        text: "塞拉暗中投毒損毀聖光水晶。城門外，莉亞生前救過的獸人孩子與阿諾的妹妹仰望著你：「無論選黑選白，為什麼我們灰民還是沒有名字？」"
+        art: "./assets/story/ch4_02_ash_poison.jpg", sceneTag: "第四章・2/4", sceneTitle: "黯淡的聖光水晶",
+        speaker: "旁白", speakerId: "sera",
+        text: "聖城突發疫病，聖光水晶黯淡。祭司指責拒絕洗禮的外族難民帶來不潔；真相是塞拉暗中投毒損毀水晶，但疫病會傳染亦是事實，開放聖殿確可能令城內更多人倒下。"
       },
       {
-        art: "./assets/story/ch4_03_eileen_duel.jpg", sceneTag: "第四章・3/3", sceneTitle: "聖律與自由的試煉",
+        art: "./assets/story/ch4_02_ash_poison.jpg", sceneTag: "第四章・3/4", sceneTitle: "城門外的無名孤兒",
+        speaker: "旁白", speakerId: "traveler",
+        text: `難民營中，站著莉亞生前救過的獸人孩童與阿諾的妹妹。阿諾的妹妹仰望著你問：「${arnoState}，為什麼無論你們選黑選白，我們灰民還是沒有名字？」`
+      },
+      {
+        art: "./assets/story/ch4_03_eileen_duel.jpg", sceneTag: "第四章・4/4", sceneTitle: "聖律與自由的試煉",
         speaker: "聖光修女 艾琳", speakerId: "eileen",
-        text: "艾琳步下聖殿台階，舉起聖光權杖：「我給他們糧食、住所與醫藥，只要求接受秩序洗禮。這難道錯了嗎？{用戶名}，若自由比性命重要，就用劍證明！」"
+        text: "艾琳下令拒絕洗禮者逐出聖城，步下台階舉起聖光權杖：「我給他們糧食、住所與醫藥，只要求接受秩序洗禮。這難道錯了嗎？{用戶名}，若自由比性命重要，就用劍證明！」"
       }
     ];
   }
   if (actKey === "ch4" && phase === "post_white") {
-    return [{
-      art: "./assets/story/ch4_04_white_sanctuary.jpg", sceneTag: "第四章・白王線", sceneTitle: "門前綻放的新芽",
-      speaker: "聖光修女 艾琳", speakerId: "eileen",
-      text: "聖殿不強迫洗禮全面敞開，查出灰燼毒源並讓水晶重亮，阿諾妹妹在門前種下莉亞的種子（獲得 🎒 聖光破曉）。但一位老祭司因照料難民病逝，艾琳將其名刻於水晶旁。你忘記了父親曾否抱過你。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch4_04_white_sanctuary.jpg", sceneTag: "第四章・白王線 1/2", sceneTitle: "門前綻放的新芽",
+        speaker: "聖光修女 艾琳", speakerId: "eileen",
+        text: "聖殿敞開且不強迫洗禮，眾人於井邊查出灰燼毒源並讓水晶重亮，阿諾的妹妹在門前種下莉亞的種子（獲得 🎒 聖光破曉）。艾琳輕聲道：「原來聖光照耀的，不只是服從它的人。」"
+      },
+      {
+        art: "./assets/story/ch4_04_white_sanctuary.jpg", sceneTag: "第四章・白王線 2/2", sceneTitle: "刻在水晶旁的名字",
+        speaker: "旁白", speakerId: "eileen",
+        text: "但開放庇護令疫病傳入聖殿，一位照料難民的老祭司因而病逝。艾琳沒有替你辯護，只親手將老祭司的名字刻在水晶旁——自由的代價也該被記住。白痕蔓延，你忘記了父親曾否抱過你。"
+      }
+    ];
   }
   if (actKey === "ch4" && phase === "post_black") {
-    return [{
-      art: "./assets/story/ch4_05_black_decree.jpg", sceneTag: "第四章・黑王線", sceneTitle: "聖光之外的背影",
-      speaker: "聖光修女 艾琳", speakerId: "eileen",
-      text: "聖律全面施行，嚴格隔離使疫病迅速止息、聖城重歸潔淨（獲得 🎒 審判烙印）。被驅逐的阿諾妹妹拒絕改名，帶著灰民與獸人孩子步入暗影森林。艾琳低語：「聖光照不到的地方，會有更多人恨我們。」你忘記了母親的搖籃曲。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch4_05_black_decree.jpg", sceneTag: "第四章・黑王線 1/2", sceneTitle: "潔淨的聖城",
+        speaker: "旁白", speakerId: "eileen",
+        text: "聖律全面施行，拒絕洗禮者被逐出城門；嚴格隔離與管制令疫病迅速止息，聖城重歸潔淨，醫者與孩子終於能安睡一夜（獲得 🎒 審判烙印）。"
+      },
+      {
+        art: "./assets/story/ch4_05_black_decree.jpg", sceneTag: "第四章・黑王線 2/2", sceneTitle: "聖光之外的背影",
+        speaker: "聖光修女 艾琳", speakerId: "eileen",
+        text: "城門之外，阿諾的妹妹拒絕改名洗禮，帶著灰民與獸人孩子步入暗影森林投靠薇拉。艾琳低語：「我保住了聖城；只是從今日起，聖光照不到的地方會有更多人恨我們。」黑痕蔓延，你忘記了母親曾否唱歌哄你。"
+      }
+    ];
   }
 
   if (actKey === "ch5" && phase === "pre") {
-    const branchLine = leanWhite
-      ? "【前章影響・白】你一路為各族保留選擇的消息傳進暗影森林。薇拉凝視著你：「今日輪到夜族，你還敢站在我們身旁嗎？」"
-      : "【前章影響・黑】一路的戰時秩序、封港與驅逐令夜族深信五族只會吞併弱者。被驅逐的難民皆站在薇拉身後，森林防線森嚴。";
+    const veraBranchLine = ch3Black
+      ? `薇拉冷眼望著你：「你救了港口，卻把我弟弟關進籠裡！你們每到一處都說是為了和平，最後留下的只有旗幟、許可證與墳墓。」${ch4Black ? "被聖城驅逐的阿諾妹妹與難民，此刻全站在她身後。" : ""}`
+      : leanWhite
+      ? "你一路為各族保留選擇的消息傳入森林。薇拉凝視著你：「你替雷歐、布朗、葛蘭與艾琳都守住了選擇。今日輪到夜族——你還敢站在我們身旁嗎？」"
+      : `一路的戰時秩序、奪水與驅逐令夜族深信五族只會吞併弱者。${ch4Black ? "被聖城驅逐的阿諾妹妹與難民全站在薇拉身後，" : ""}森林防線森嚴，談判幾乎無門。`;
     return [
       {
-        art: "./assets/story/ch5_01_blood_moon.jpg", sceneTag: "第五章・1/3", sceneTitle: "血月當空的暗影森林",
+        art: "./assets/story/ch5_01_blood_moon.jpg", sceneTag: "第五章・1/4", sceneTitle: "血月當空的暗影森林",
         speaker: "旁白", speakerId: "vera",
-        text: "暗夜魔女薇拉曾救葛蘭一命，是莉亞摯友，也是因拒強迫洗禮而離去的前聖殿學徒。" + branchLine
+        text: "暗夜魔女薇拉曾救葛蘭一命，是莉亞的摯友，也是因拒絕強迫夜族洗禮而離開聖殿的前學徒。五位英雄之中，她最清楚「被保護」與「被統治」之間只隔一線。"
       },
       {
-        art: "./assets/story/ch5_02_ash_frame.jpg", sceneTag: "第五章・2/3", sceneTitle: "被嫁禍的聖光碎片",
+        art: "./assets/story/ch5_02_ash_frame.jpg", sceneTag: "第五章・2/4", sceneTitle: "被嫁禍的聖光碎片",
         speaker: "旁白", speakerId: "sera",
-        text: "塞拉將竊來的聖光碎片埋入森林深處，各族聯軍兵臨林外，將千般災禍全歸咎於夜族與血月詛咒。"
+        text: "血月當空，詛咒之霧蔓延。各族將千般災禍歸咎於夜族，更指控薇拉竊走聖光碎片。真相是塞拉將碎片埋入林中嫁禍；但夜族長老確曾以詛咒護邊並誤傷旅人，自治亦非毫無代價。"
       },
       {
-        art: "./assets/story/ch5_03_vera_duel.jpg", sceneTag: "第五章・3/3", sceneTitle: "暗月之誓",
+        art: "./assets/story/ch5_01_blood_moon.jpg", sceneTag: "第五章・3/4", sceneTitle: "前路因果的匯聚",
         speaker: "暗夜魔女 薇拉", speakerId: "vera",
-        text: "血月下，你胸口傷痕灼痛，霧中浮現塞拉的剪影。薇拉展開魔導書：「千年來我們退入暗影，你們仍不肯放過。今日我不會再退——想踏入森林，就先越過我的屍體！」"
+        text: veraBranchLine
+      },
+      {
+        art: "./assets/story/ch5_03_vera_duel.jpg", sceneTag: "第五章・4/4", sceneTitle: "暗月之誓",
+        speaker: "暗夜魔女 薇拉", speakerId: "vera",
+        text: "各族聯軍火把圍林，你胸口傷痕灼痛不止，霧中浮現塞拉的剪影。薇拉展開魔導書：「千年來我們退入暗影，你們仍不肯放過。想踏入森林，就先越過我的屍體！」"
       }
     ];
   }
   if (actKey === "ch5" && phase === "post_white") {
-    return [{
-      art: "./assets/story/ch5_04_white_alliance.jpg", sceneTag: "第五章・白王線", sceneTitle: "月下無須低頭的同盟",
-      speaker: "暗夜魔女 薇拉", speakerId: "vera",
-      text: "你揭露碎片上的灰燼徽記，促成不設盟主的五族平等同盟（獲得 🎒 暗月揭幕）。薇拉首次向外族伸手：「千年來，你是第一個站在月亮下未要我們臣服的人。」白痕止步，你徹底忘記了父親的聲音。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch5_04_white_alliance.jpg", sceneTag: "第五章・白王線 1/2", sceneTitle: "月下無須低頭的同盟",
+        speaker: "暗夜魔女 薇拉", speakerId: "vera",
+        text: "你當眾指出聖光碎片上的灰燼徽記，促成不設盟主的五族平等同盟（獲得 🎒 暗月揭幕）。薇拉首次向外族伸手：「千年來，你是第一個站在月亮下、沒有要求我們臣服的人。」"
+      },
+      {
+        art: "./assets/story/ch5_04_white_alliance.jpg", sceneTag: "第五章・白王線 2/2", sceneTitle: "脆弱卻平等的和平",
+        speaker: "旁白", speakerId: "vera",
+        text: "但自治意味無人能強制夜族交出詛咒術式，血月之霧仍在邊境蔓延，一名人類士兵更誤入霧中失明。和平脆弱卻無人低頭。白痕止步，你徹底忘記了父親最後的聲音。"
+      }
+    ];
   }
   if (actKey === "ch5" && phase === "post_black") {
-    return [{
-      art: "./assets/story/ch5_05_black_subjugation.jpg", sceneTag: "第五章・黑王線", sceneTitle: "熄燈的月圓之夜",
-      speaker: "暗夜魔女 薇拉", speakerId: "vera",
-      text: "薇拉交出碎片並接受統一駐軍，戰爭避免、霧氣受控（獲得 🎒 無名暗殺契）。她低聲說：「請記住，今日的和平是用我們的自由換來的。」森林裡的孩子再不敢抬頭看月亮。黑痕止步，你徹底忘記了母親的歌詞。"
-    }];
+    return [
+      {
+        art: "./assets/story/ch5_05_black_subjugation.jpg", sceneTag: "第五章・黑王線 1/2", sceneTitle: "低頭換來的安寧",
+        speaker: "旁白", speakerId: "vera",
+        text: "薇拉看著族人與難民，知道反抗只會滅族，遂交出聖光碎片並接受統一指揮與森林駐軍。戰爭避免了，詛咒之霧受控，邊境士兵得以回家（獲得 🎒 無名暗殺契）。"
+      },
+      {
+        art: "./assets/story/ch5_05_black_subjugation.jpg", sceneTag: "第五章・黑王線 2/2", sceneTitle: "熄燈的月圓之夜",
+        speaker: "暗夜魔女 薇拉", speakerId: "vera",
+        text: "但夜族失去自治，月圓須熄燈接受巡查。她將暗月之誓交給你，低聲道：「請記住，今日的和平是用我們的自由換來的。」森林裡的孩子再不敢抬頭看月亮。黑痕止步，你徹底忘記了母親的歌詞。"
+      }
+    ];
   }
 
   // Final Chapter (Ch6)
@@ -6416,37 +6517,47 @@ function buildStoryFrames(actKey, phase, save) {
     if (isWhiteRoute) {
       return [
         {
-          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 1/3", sceneTitle: "雙王甦醒・姊姊的傷痕",
+          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 1/4", sceneTitle: "雙王甦醒・姊姊的傷痕",
           speaker: "灰燼首領 塞拉", speakerId: "sera",
-          text: "千年之約屆滿，東方升起不落曙光，西方降下吞星黑幕。塞拉摘下灰手套，露出蔓延至心口的黑白傷痕：「{用戶名}，我就是你的姊姊。一千年的和平用灰民的消失換來——今日無論誰勝，誰都要回答：我們是否存在？」"
+          text: "千年之約屆滿，東方升起不落曙光，西方降下吞星黑幕。塞拉站在光影之間摘下灰手套，露出蔓延至心口的黑白傷痕：「{用戶名}，我沒死於那一夜。一千年和平用灰民消失換來——今日無論誰勝，都要回答：我們是否存在？」"
         },
         {
-          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 2/3", sceneTitle: "曙光之下・五族並肩",
+          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 2/4", sceneTitle: "曙光之下・五族並肩",
           speaker: "白王・自由曙光", speakerId: "boss_white_king",
-          text: `白王未曾命你宣誓：「若自由需要命令，它便已消失。這一次，由你自己選擇。」${purityNote} 雷歐、布朗、葛蘭、艾琳與薇拉的旗幟於晨光中匯聚！`
+          text: `你走向曙光，白王未曾命你宣誓：「若自由需要命令，它便已消失。這一次，由你自己選擇。」${purityNote} 雷歐、布朗、葛蘭、艾琳與薇拉的旗幟於晨光中匯聚！`
         },
         {
-          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 3/3", sceneTitle: "決戰・黑王絕對王座",
+          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 3/4", sceneTitle: "自由代價的詰問",
           speaker: "黑王・絕對王座", speakerId: "boss_black_king",
-          text: "黑王冷眼俯視：「把選擇交給我，我給世界一萬年和平。」你舉劍回應：「沒有選擇的和平，只是把戰爭藏進每個人的心裡！」——終局之戰（三階段 BOSS：統一意志・王座降臨・灰燼奪王）開戰！"
+          text: "黑王冷眼俯視：「你給了他們自由，換來糧倉大火、老祭司病逝與邊境血霧。把選擇交給我，我給世界一萬年和平。」"
+        },
+        {
+          art: "./assets/story/ch6_final_white.jpg", sceneTag: "最終章・白王線 4/4", sceneTitle: "決戰・黑王絕對王座",
+          speaker: "無名旅人 {用戶名}", speakerId: "traveler",
+          text: "你舉劍回應：「我見過自由的代價，不會假裝它免費。但沒有選擇的和平，只是把戰爭藏進每個人的心裡！」——終局之戰（三階段 BOSS：統一意志・王座降臨・灰燼奪王）開戰！"
         }
       ];
     }
     return [
       {
-        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 1/3", sceneTitle: "雙王甦醒・姊姊的傷痕",
+        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 1/4", sceneTitle: "雙王甦醒・姊姊的傷痕",
         speaker: "灰燼首領 塞拉", speakerId: "sera",
-        text: "千年之約屆滿，東西天際同時裂開。塞拉摘下灰手套，露出佈滿雙手的黑白傷痕：「{用戶名}，我沒死於那一夜。今日無論誰坐上王座，都要正面回答灰民是否存在！」"
+        text: "千年之約屆滿，東西天際同時裂開。塞拉站在光影之間摘下灰手套，露出蔓延至心口的黑白傷痕：「{用戶名}，我沒死於那一夜。今日無論誰坐上王座，都要正面回答灰民是否存在！」"
       },
       {
-        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 2/3", sceneTitle: "王座之前・統一軍團",
+        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 2/4", sceneTitle: "王座之前・統一軍團",
         speaker: "黑王・絕對王座", speakerId: "boss_black_king",
-        text: `黑王授予你黑色王印：「今日之後，世界只需一個意志。」${purityNote} 五族軍隊在同一面黑旗之下肅然列隊！`
+        text: `你走入黑幕，黑王授予你黑色王印：「你已看見自由如何令五族猜疑。今日之後，世界只需一個意志。」${purityNote} 五族軍隊在同一面黑旗之下肅然列隊！`
       },
       {
-        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 3/3", sceneTitle: "決戰・白王自由曙光",
+        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 3/4", sceneTitle: "秩序代價的詰問",
         speaker: "白王・自由曙光", speakerId: "boss_white_king",
-        text: "白王嘆息：「一個意志，真能代替所有人的心嗎？」你握緊王印回答：「若必須有人承擔選擇的重量，就由我承擔！」——終局之戰（三階段 BOSS：自由共鳴・曙光審判・灰燼奪王）開戰！"
+        text: "白王嘆息：「你給了他們秩序，代價是商船封鎖、難民改信與夜族低頭。今日和平越安靜，明日反抗越激烈——一個意志，真能代替所有人的心嗎？」"
+      },
+      {
+        art: "./assets/story/ch6_final_black.jpg", sceneTag: "最終章・黑王線 4/4", sceneTitle: "決戰・白王自由曙光",
+        speaker: "無名旅人 {用戶名}", speakerId: "traveler",
+        text: "你握緊王印回答：「我見過自由帶來的飢餓與戰火。若必須有人承擔選擇的重量，就由我承擔！」——終局之戰（三階段 BOSS：自由共鳴・曙光審判・灰燼奪王）開戰！"
       }
     ];
   }
@@ -6455,27 +6566,37 @@ function buildStoryFrames(actKey, phase, save) {
     if (isWhiteRoute) {
       return [
         {
-          art: "./assets/story/ending_white_covenant.jpg", sceneTag: "白王結局・1/2", sceneTitle: "共存盟約",
+          art: "./assets/story/ending_white_covenant.jpg", sceneTag: "白王結局・1/3", sceneTitle: "姊姊的最後一問",
+          speaker: "無名旅人 {用戶名}", speakerId: "traveler",
+          text: "奪核的塞拉倒下前問：「若你贏了，灰民會有名字嗎？」你答：「會有。不是因為白王恩賜，而是我們自己寫回去。」黑王沉睡前低語：「原來不被統一的人，也能站在同一面旗幟之下。」白王將《白王・自由曙光》授予了你！"
+        },
+        {
+          art: "./assets/story/ending_white_covenant.jpg", sceneTag: "白王結局・2/3", sceneTitle: "共存盟約",
           speaker: "旁白", speakerId: "boss_white_king",
-          text: "黑幕退去，晨光灑落戰場。獸人扶起矮人，精靈替夜族包紮。五族簽訂不設霸主的新盟約，並在最後一頁補回被刪去一千年的名字——灰民；塞拉之名與其罪行一同寫在首行。白王將《白王・自由曙光》授予了你！"
+          text: "晨光灑落戰場，獸人扶起矮人，精靈替夜族包紮。五族簽訂不設霸主的新盟約，並在最後一頁補回被刪去一千年的名字——灰民；塞拉之名與其嫁禍之罪一同寫在首行。莉亞的種子在聖殿門前發芽。"
         },
         {
           art: "./assets/story/ending_white_covenant.jpg", sceneTag: "尾聲・曙光之後", sceneTitle: "是否一切就結束？",
           speaker: "灰燼首領 塞拉", speakerId: "sera",
-          text: "莉亞的種子在聖殿門前發芽。你已再記不起父親的聲音，只在夜裡輕哼母親的歌。戰場灰燼之中，戴著灰色手套的塞拉拾起黑白交纏的碎片，望向你——第一次沒有躲藏。新時代，自此刻啟幕。"
+          text: "自由並未消滅恐懼，有人仍會懷念能替眾人作決定的王。你已再記不起父親的聲音，只在夜裡輕哼母親的歌。戰場灰燼中，戴著灰手套的塞拉拾起黑白碎片，望向你——第一次沒有躲藏。"
         }
       ];
     }
     return [
       {
-        art: "./assets/story/ending_black_era.jpg", sceneTag: "黑王結局・1/2", sceneTitle: "統一紀元",
+        art: "./assets/story/ending_black_era.jpg", sceneTag: "黑王結局・1/3", sceneTitle: "姊姊的最後一問",
+        speaker: "無名旅人 {用戶名}", speakerId: "traveler",
+        text: "奪核的塞拉倒下前問：「若你贏了，王座會給我們名字嗎？」你答：「會。但由王座恩賜的名字也能被收回——這正是我要承擔的罪。」白王沉睡前低語：「當他們想起自己是誰，王座便會搖晃。」黑王將《黑王・絕對王座》授予了你！"
+      },
+      {
+        art: "./assets/story/ending_black_era.jpg", sceneTag: "黑王結局・2/3", sceneTitle: "統一紀元",
         speaker: "旁白", speakerId: "boss_black_king",
-        text: "曙光收斂，世界第一次在一天內徹底安靜。飢荒、劫船與疫病皆受嚴律止息；灰民寫回歷史，卻以王座編號存在。有人在牆上寫下白王之名，翌日即被粉刷。黑王將《黑王・絕對王座》授予了你！"
+        text: "曙光收斂，世界第一次在一天內徹底安靜。飢荒、劫船與疫病皆受嚴律止息；灰民寫回歷史，卻只能以王座編號存在。有人在牆上寫下白王之名，翌日即被粉刷，夜族孩子再不敢抬頭看月亮。"
       },
       {
         art: "./assets/story/ending_black_era.jpg", sceneTag: "尾聲・曙光之後", sceneTitle: "是否一切就結束？",
         speaker: "灰燼首領 塞拉", speakerId: "sera",
-        text: "你已再記不起母親的歌聲，只緊握著守護秩序的重量。王座陰影之中，戴著灰色手套的塞拉拾起黑白交纏的碎片，望向你——第一次沒有躲藏。只要有人渴望選擇，曙光終會再臨。"
+        text: "你已再記不起母親的歌聲，只緊握著守護秩序的重量。多年後老人仍會指向東方晨光：「只要有人渴望選擇，曙光終會再臨。」王座陰影中，戴著灰手套的塞拉拾起黑白碎片，望向你——第一次沒有躲藏。"
       }
     ];
   }

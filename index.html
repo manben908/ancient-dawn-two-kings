@@ -11806,7 +11806,19 @@ function bindBattle() {
     clearHintHighlight();
     if (G.phase !== "main") return;
     const idx = Number(el.dataset.hand), p = G.players[0], id = p.hand[idx], d = CARD_DEFS[id];
-    if (effectiveAp(p) < effectiveCardCost(id) || (d.kind === "spell" && !spellPlayable(id, 0))) { ui.lastTicker = `「${d.name}」目前無法使用`; render(); return; }
+    if (effectiveAp(p) < effectiveCardCost(id) || (d.kind === "spell" && !spellPlayable(id, 0))) {
+      let reason = `「${d.name}」目前無法使用`;
+      if (effectiveAp(p) < effectiveCardCost(id)) {
+        reason = `⚡ 行動點不足（需要 ${effectiveCardCost(id)} 點，目前 ${effectiveAp(p)} 點）`;
+      } else if (id === "charm") {
+        const hasSpace = p.board.front.some(s => !s) || p.board.back.some(s => !s);
+        const visValid = getAllUnits(1).filter(x => !x.unit.stealth && x.unit.type !== "undead_remains");
+        if (p.hp <= 1) reason = "🌀 蠱惑人心無法使用：主將只剩 1 血，無法自損！";
+        else if (!hasSpace) reason = "🌀 蠱惑人心無法使用：我方戰場已滿（6/6），沒有空位！";
+        else if (visValid.length === 0) reason = "🌀 蠱惑人心無法使用：敵方沒有可指定的非隱密非骸骨兵種！";
+      }
+      ui.lastTicker = reason; showToast(reason); render(); return;
+    }
     if (d.kind === "unit") maybeTriggerTutorial(2); else maybeTriggerTutorial(6);
     if (id === "trap" || id === "roar" || id === "hammer_storm" || id === "shield_to_atk" || id === "judgment_bell" || id === "last_stand" || id === "white_king" || id === "black_king" || id === "otherworld_ward" || id === "nameless_veil") { playSpell(0, idx); render(); return; }
     if (id === "revive") { ui.modal = { type: "revive", handIdx: idx, units: [...new Set(p.discard.filter(x=>UNIT_DEFS[x] && !UNIT_DEFS[x].token))], isSkill: false }; render(); return; }

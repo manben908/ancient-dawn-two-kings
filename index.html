@@ -521,6 +521,15 @@
     background: linear-gradient(180deg, #faf3ff 0%, #e5d2f7 100%);
     box-shadow: inset 0 0 0 1px rgba(242, 201, 107, 0.42), 0 3px 9px rgba(34, 12, 54, 0.34);
   }
+  .pool-card.unit-sword { background: linear-gradient(180deg, #fff2f1 0%, #f7c7c3 100%); border-color: #c2534d; }
+  .pool-card.unit-shield { background: linear-gradient(180deg, #eff7ff 0%, #c3ddf8 100%); border-color: #477eb8; }
+  .pool-card.unit-hammer { background: linear-gradient(180deg, #effbf2 0%, #c3e8cc 100%); border-color: #498f5a; }
+  .pool-card.unit-black { background: linear-gradient(180deg, #524d59 0%, #302c38 100%); border-color: #8a809c; }
+  .pool-card.unit-black .pool-name { color: #f7f1e3; }
+  .pool-card.unit-black .pool-sub { color: #e2d8c5; }
+  .pool-card.unit-black .pool-desc { color: #e8e0f0; background: rgba(255, 255, 255, 0.08); }
+  .pool-card.unit-white { background: linear-gradient(180deg, #ffffff 0%, #f3f1eb 100%); border-color: #cfc6b2; }
+  .pool-card.unit-ash_archer { background: linear-gradient(180deg, #f1f2f4 0%, #cfd4da 100%); border-color: #7c838d; }
   .pool-card.maxed { opacity: 0.44; filter: grayscale(0.55); }
   .pool-art {
     flex: 1; min-height: 0; border-radius: 6px; overflow: hidden;
@@ -578,6 +587,12 @@
     color: #24160a; cursor: pointer; gap: 2px; flex-direction: column; text-align: center;
   }
   .mini-slot.spell { border-color: #6d4396; background: linear-gradient(180deg, #fbf6ff, #ebdefa); }
+  .mini-slot.filled.unit-sword { border-color: #c2534d; background: linear-gradient(180deg, #fff2f1, #f7c7c3); }
+  .mini-slot.filled.unit-shield { border-color: #477eb8; background: linear-gradient(180deg, #eff7ff, #c3ddf8); }
+  .mini-slot.filled.unit-hammer { border-color: #498f5a; background: linear-gradient(180deg, #effbf2, #c3e8cc); }
+  .mini-slot.filled.unit-black { border-color: #8a809c; background: linear-gradient(180deg, #524d59, #302c38); color: #f7f1e3; }
+  .mini-slot.filled.unit-white { border-color: #cfc6b2; background: linear-gradient(180deg, #ffffff, #f3f1eb); }
+  .mini-slot.filled.unit-ash_archer { border-color: #7c838d; background: linear-gradient(180deg, #f1f2f4, #cfd4da); }
   .mini-slot.swap-sel { border-color: #c9332a; background: #ffe4df; box-shadow: 0 0 0 2px rgba(201, 51, 42, 0.45); }
 
   /* ================= BATTLE SCREEN (100dvh SINGLE-SCREEN LOCK) ================= */
@@ -9216,7 +9231,8 @@ function builderHTML() {
     const isInsp = builderInspectId === id ? "inspected" : "";
     const poolDescTxt = locked ? getCardLockReason(id) : d.desc;
     const badgeHtml = locked ? `<div class="card-lock-badge">🔒 未解鎖</div>` : (kingBlocked ? `<div class="king-lock-tag">互斥</div>` : `<div class="count-badge">${cnt}/${lim}</div>`);
-    return `<div class="pool-card ${isSp?"spell":""} ${spSpec} ${locked?"locked":""} ${maxed?"maxed":""} ${isInsp}" data-add="${id}" data-inspect="${id}">
+    const unitColorCls = !isSp ? `unit-${id}` : "";
+    return `<div class="pool-card ${isSp?"spell":unitColorCls} ${spSpec} ${locked?"locked":""} ${maxed?"maxed":""} ${isInsp}" data-add="${id}" data-inspect="${id}">
       <div class="cost-orb ${isSp?"spell":""}">${d.cost}</div>
       ${badgeHtml}
       <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : unitPortraitHTML(id, d.name)}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
@@ -9233,7 +9249,7 @@ function builderHTML() {
     if (!id) slots.push(`<div class="mini-slot">${i+1}</div>`);
     else {
       const d = CARD_DEFS[id], isSp = d.kind === "spell";
-      slots.push(`<div class="mini-slot filled ${isSp?"spell":""} ${ui.manualSwapIdx===i?"swap-sel":""}" data-dslot="${i}" title="點擊移出（手動模式點兩張互換）">
+      slots.push(`<div class="mini-slot filled ${isSp?"spell":`unit-${id}`} ${ui.manualSwapIdx===i?"swap-sel":""}" data-dslot="${i}" title="點擊移出（手動模式點兩張互換）">
         <span>${isSp?d.icon:`[${d.cost}]`}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${d.name}</span>
       </div>`);
     }

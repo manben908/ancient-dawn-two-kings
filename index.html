@@ -631,13 +631,16 @@
     border: 1px solid #9e7535;
   }
   .info-mini {
-    position: absolute; bottom: 3px; right: 3px; z-index: 3;
-    width: 18px; height: 18px; border-radius: 50%;
-    background: linear-gradient(180deg, #2b5d8c, #193b5c); color: #fff4d8;
-    font-family: var(--font-display); font-size: 10px; font-weight: 900;
-    border: 1px solid #dfad4e;
+    position: absolute; bottom: 3px; right: 3px; z-index: 6;
+    width: 19px; height: 19px; border-radius: 50%; padding: 0;
+    border: 1.5px solid #d4a64a; background: rgba(34, 22, 11, 0.9);
+    color: #ffe8a3; font-family: Georgia, serif; font-style: italic;
+    font-size: 12px; font-weight: 900; line-height: 1;
     display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+    transition: transform 0.12s ease, background 0.12s ease;
   }
+  .info-mini:hover { background: #7a231c; color: #fff; transform: scale(1.1); }
 
   .deck-20-grid {
     flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -8296,6 +8299,10 @@ function builderInspectorInnerHTML(id) {
     ? `<div class="bi-thumb spell">${spellArtHTML(d.id)}</div>`
     : `<div class="bi-thumb bi-unit">${unitPortraitHTML(d.id, d.name)}</div>`;
   const descTxt = locked ? `${lockMsg}｜效果：${d.desc}` : d.desc;
+  const awDef = !isSp ? AWAKENING_DEFS[d.id] : null;
+  const awLine = awDef
+    ? `<div style="margin-top:3px;font-size:10.5px;color:#7a3e08;background:rgba(212,154,42,0.18);border-left:2.5px solid #d49a2a;padding:2px 6px;border-radius:4px;line-height:1.35;"><strong>🪙 二級醒覺【${escHTML(awDef.title)}】：</strong>${escHTML(awDef.preview)}</div>`
+    : "";
   return `${thumbHtml}
     <div class="bi-info">
       <div class="bi-head">
@@ -8305,6 +8312,7 @@ function builderInspectorInnerHTML(id) {
         <span class="bi-meta">${statTxt}</span>
       </div>
       <div class="bi-desc" title="${escHTML(descTxt)}">${escHTML(descTxt)}</div>
+      ${awLine}
     </div>`;
 }
 
@@ -10440,7 +10448,7 @@ function overlaysHTML() {
       ? `<div class="popover-thumb ${pv.isSpell ? "spell" : ""}" data-fallback="${pv.icon || "✨"}"><img src="${pv.img}" alt="" onerror="this.style.display='none';this.parentElement.classList.add('spell-emblem-fallback')"/></div>`
       : pv.icon ? `<div class="popover-thumb spell"><div class="spell-sigil"><span class="spell-sigil-ring"></span><span class="spell-sigil-icon">${pv.icon}</span></div></div>` : "";
     html += `<div class="popover-wrap" id="popoverBackdrop"><div class="popover-box" style="left:${left}px;top:${top}px;">
-      ${thumb ? `<div class="popover-card-row">${thumb}<div style="min-width:0;"><h4>${pv.title}</h4>${pv.cardId ? `<div style="margin-bottom:4px;">${cardCategoryIconsHTML(pv.cardId, "lg", true)}</div>` : ""}<div>${pv.body}</div></div></div>` : `<h4>${pv.title}</h4><div>${pv.body}</div>`}
+      ${thumb ? `<div class="popover-card-row">${thumb}<div style="min-width:0;"><h4>${pv.title}</h4>${pv.cardId ? `<div style="margin-bottom:4px;">${cardCategoryIconsHTML(pv.cardId, "lg", true)}</div>` : ""}<div>${pv.body}</div>${pv.awakenHtml || ""}</div></div>` : `<h4>${pv.title}</h4><div>${pv.body}</div>${pv.awakenHtml || ""}`}
     </div></div>`;
   }
   // Tier 2: Bottom Sheet
@@ -11511,9 +11519,14 @@ function bindBuilder() {
     e.stopPropagation(); const id = el.dataset.cinfo, d = CARD_DEFS[id], r = el.getBoundingClientRect();
     builderInspectId = id;
     const lockNote = !isCardUnlocked(id) ? `${getCardLockReason(id)}\n` : "";
+    const aw = d.kind === "unit" ? AWAKENING_DEFS[id] : null;
+    const awakenHtml = aw
+      ? `<div style="margin-top:6px;padding:5px 7px;border-radius:6px;background:rgba(212,154,42,0.18);border-left:3px solid #d49a2a;font-size:11px;color:#5c2808;line-height:1.4;"><strong>🪙 專精場二級醒覺【${escHTML(aw.title)}】</strong><br/>${escHTML(aw.preview)}</div>`
+      : "";
     ui.popover = {
       title: `${!isCardUnlocked(id) ? "🔒 " : ""}${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
       body: `${lockNote}${d.desc}`,
+      awakenHtml,
       cardId: id,
       img: readyAssetUrl(d.kind === "unit" ? ASSETS.units[id] : (ASSETS.spells[id] || "")),
       icon: d.kind === "spell" ? d.icon : "🏹",

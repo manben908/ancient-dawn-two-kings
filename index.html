@@ -198,6 +198,52 @@
     .vs-clash-overlay, .vs-side, .vs-center, .victory-modal-box, .victory-trophy-title, .v-confetti { animation: none !important; }
     .victory-confetti-layer { display: none !important; }
   }
+  /* ================= AWAKENING COIN & PROMOTED UNIT STYLES ================= */
+  @keyframes awakenCoinPulse {
+    0%, 100% { box-shadow: 0 0 0 1.5px #ffd452, 0 0 12px rgba(255, 212, 82, 0.85); transform: scale(1); }
+    50% { box-shadow: 0 0 0 3px #fff1ad, 0 0 22px rgba(255, 190, 42, 1); transform: scale(1.04); }
+  }
+  @keyframes awakenBeam {
+    0% { opacity: 0.95; transform: scale(0.82); box-shadow: 0 0 0 2px #fff5bd, 0 0 24px rgba(255, 214, 72, 1), inset 0 0 20px rgba(255, 232, 128, 0.9); }
+    60% { opacity: 0.92; transform: scale(1.12); box-shadow: 0 0 0 6px #ffd452, 0 0 40px rgba(255, 174, 38, 0.95), inset 0 0 26px rgba(255, 238, 150, 0.65); }
+    100% { opacity: 0; transform: scale(1.26); box-shadow: 0 0 0 9px rgba(255, 192, 48, 0), 0 0 46px rgba(255, 174, 38, 0); }
+  }
+  .btn-awaken-coin {
+    background: linear-gradient(135deg, #c97f06 0%, #f5c94c 52%, #b86c04 100%);
+    color: #2b1500; border: 1.5px solid #fff0ad; border-radius: 7px;
+    padding: 4px 8px; font-size: 11.5px; font-weight: 900; cursor: pointer;
+    animation: awakenCoinPulse 1.35s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .btn-awaken-coin.active {
+    background: linear-gradient(135deg, #fff0a8, #f5b82e);
+    box-shadow: 0 0 0 2.5px #fff8d6, 0 0 18px rgba(255, 216, 72, 1);
+  }
+  .chip.awaken-coin { background: linear-gradient(135deg, #c97f06, #f5c94c); color: #2b1500; border: 1px solid #fff0ad; font-weight: 900; }
+  .unit.unit-promoted {
+    border: 2px solid #f5c84c !important;
+    box-shadow: 0 0 0 1px rgba(255, 240, 170, 0.65), 0 0 14px rgba(245, 200, 76, 0.62) !important;
+  }
+  .unit.awakening-target {
+    animation: awakenCoinPulse 1.05s ease-in-out infinite !important;
+    cursor: pointer !important;
+  }
+  .awaken-star-badge {
+    display: inline-flex; align-items: center; gap: 1px;
+    background: linear-gradient(135deg, #d98d12, #fae078); color: #2b1602;
+    font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+    margin-left: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.35); flex-shrink: 0;
+  }
+  .pred-badge.awaken {
+    background: linear-gradient(135deg, #b86c08, #e6a825);
+    color: #fffbe8; border: 1px solid #ffe48a;
+  }
+  .vfx-awaken {
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 60%, rgba(255, 240, 160, 0.65), rgba(255, 190, 42, 0.12) 65%, transparent 100%);
+    animation: awakenBeam var(--vfx-dur, 450ms) ease-out forwards;
+  }
+  .vfx-awaken .vfx-glyph { font-size: 32px; filter: drop-shadow(0 0 10px #ffd859); }
 
   .app {
     position: relative; z-index: 1;
@@ -2755,7 +2801,7 @@ function applyDeckSort() {
 /* ================= CORE RULES ENGINE (v0.5 preserved) ================= */
 function createPlayer(heroId, deckIds, isAI, name) {
   const hd = (typeof getHeroDef === "function") ? getHeroDef(heroId) : (HEROES[heroId] || { maxHp: 8 });
-  return { heroId, name, isAI, hp: hd.maxHp, maxHp: hd.maxHp, heroShield: 0, heroInvuln: false, ashCount: 0, seraBladeEarnedThisTurn: false, seraPendingBlade: false, bossType: null, bossPhase: 0, bossImmune: false, noHealUntil: 0, disableSkill: false, deck: shuffle(deckIds), hand: [], discard: [], board: { front: [null,null,null], back: [null,null,null] }, ap: 0, maxAp: 0, tempAp: 0, turns: 0, supplyUsed: false, swapUsed: false, leoUsed: false, leoUsedSwordUids: [], leoPendingHeroSword: false, brownStormUsed: false, veraLockedSpells: 0, veraPendingCharm: false, skillUsed: false, wallActive: false, trapSet: false, fatigue: 0 };
+  return { heroId, name, isAI, hp: hd.maxHp, maxHp: hd.maxHp, heroShield: 0, heroInvuln: false, coinGranted: false, awakeningCoin: 0, ashCount: 0, seraBladeEarnedThisTurn: false, seraPendingBlade: false, bossType: null, bossPhase: 0, bossImmune: false, noHealUntil: 0, disableSkill: false, deck: shuffle(deckIds), hand: [], discard: [], board: { front: [null,null,null], back: [null,null,null] }, ap: 0, maxAp: 0, tempAp: 0, turns: 0, supplyUsed: false, swapUsed: false, leoUsed: false, leoUsedSwordUids: [], leoPendingHeroSword: false, brownStormUsed: false, veraLockedSpells: 0, veraPendingCharm: false, skillUsed: false, wallActive: false, trapSet: false, fatigue: 0 };
 }
 function createUnit(type, ownerIdx, overrideHp = null, withShield = true, rowHint = null) {
   const d = UNIT_DEFS[type], p = G.players[ownerIdx];
@@ -2763,7 +2809,129 @@ function createUnit(type, ownerIdx, overrideHp = null, withShield = true, rowHin
   let sh = withShield ? d.shield : 0;
   if (withShield && type === "shield" && p.heroId === "glen") sh += 1;
   const stealth = !!d.stealth || (p.heroId === "sera" && rowHint === "back");
-  return { uid: nextUid(), type, ownerIdx, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk: 0, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, fireRainFromStealth: false, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
+  return { uid: nextUid(), type, ownerIdx, promoted: false, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk: 0, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, fireRainFromStealth: false, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
+}
+const AWAKENING_DEFS = {
+  sword:          { title: "劍聖",       preview: "+1/+1｜斬殺HP≤3敵兵(否則4真傷)＋立即行動" },
+  shield:         { title: "聖盾守衛",   preview: "+1血｜清敵前排盾並1傷＋全友軍+1盾＋立即行動" },
+  hammer:         { title: "裂地重錘",   preview: "+1/+1｜敵方前排全體3物傷＋立即行動" },
+  white:          { title: "聖光大祭司", preview: "+1血｜淨化治療全友軍2血＋敵全體2魔傷＋立即行動" },
+  black:          { title: "深淵大術士", preview: "+1/+1｜敵全體2魔傷＋1層詛咒＋立即行動" },
+  ash_archer:     { title: "幽影狙擊手", preview: "+1/+1｜最高血敵兵4真傷＋隱密＋抽1牌＋立即行動" },
+  acolyte:        { title: "聖光狂信徒", preview: "+3/+3純白值（無被動）＋立即行動" },
+  undead_remains: { title: "醒覺骸骨",   preview: "+3/+3純白值（無被動）＋立即行動" }
+};
+function isSpecialistAwakeningEnabled() {
+  if (!G || G.isPrologueTutorial) return false;
+  return getBattleDiff() === "hard" || !!G.storyNgPlus;
+}
+function checkGrantAwakeningCoin(pIdx) {
+  if (!G || G.over || !isSpecialistAwakeningEnabled()) return;
+  const p = G.players[pIdx];
+  if (!p || p.coinGranted) return;
+  if (p.hp > 0 && p.hp <= p.maxHp / 2) {
+    p.coinGranted = true;
+    p.awakeningCoin = 1;
+    const sel = pIdx === 1 ? "#enemyGeneral" : "#playerGeneral";
+    spawnFloat(sel, "🪙 獲得醒覺幣!", "#ffd859");
+    addLog(`🪙 ${p.name} 生命降至半血以下，獲得 1 枚【醒覺幣】！（0費隨時指定友軍醒覺）`, p.isAI ? "ai" : "skill");
+    playSfx("heal");
+  }
+}
+function isPromotableUnit(u) {
+  if (!u || u.promoted) return false;
+  if (u.type === "sera_boss") return false;
+  return u.type === "acolyte" || u.type === "undead_remains" || !UNIT_DEFS[u.type].token;
+}
+function spawnAwakeningVfx(uid) {
+  if (window.__SIM_MODE__) return;
+  spawnCardVfx(uid, "awaken");
+  spawnFloat(`[data-uid="${uid}"]`, "★ 醒覺！", "#ffd859");
+  try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate([35, 30, 55]); } catch (e) {}
+}
+function executeAwakeningPromote(pIdx, uid, targetUid = null) {
+  const p = G && G.players[pIdx], oppIdx = 1 - pIdx;
+  if (!G || G.over || !p || (p.awakeningCoin || 0) <= 0) return false;
+  const pos = findUnitPos(pIdx, uid);
+  if (!pos || !isPromotableUnit(pos.unit)) return false;
+
+  const u = pos.unit;
+  const awDef = AWAKENING_DEFS[u.type] || { title: UNIT_DEFS[u.type].name, preview: "醒覺強化" };
+  p.awakeningCoin = 0;
+  u.promoted = true;
+  u.canAct = true;
+
+  if (u.type === "acolyte" || u.type === "undead_remains") {
+    u.maxHp += 3;
+    u.hp = Math.min(u.maxHp, u.hp + 3);
+    u.permAtk = (u.permAtk || 0) + 3;
+    addLog(`🪙 ${p.name} 消耗醒覺幣強化「${UNIT_DEFS[u.type].name}」→【${awDef.title}】（+3/+3，即刻可行動）！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "sword") {
+    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+    const enemies = getAllUnits(oppIdx).map(x => x.unit);
+    const chosen = (targetUid && enemies.find(e => e.uid === targetUid))
+      || enemies.filter(t => t.hp <= 3).sort((a, b) => UNIT_DEFS[b.type].cost - UNIT_DEFS[a.type].cost)[0]
+      || enemies[0];
+    if (chosen) {
+      applyDamageToUnit(chosen, chosen.hp <= 3 ? 99 : 4, "劍聖覺醒斬", { pierceShield: true, ignoreParry: true, trueDmg: true });
+    }
+    addLog(`🪙 ${p.name} 醒覺「劍聖」，發動即時斬殺並重整行動！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "shield") {
+    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1);
+    const cap = shieldCap(p);
+    getAllUnits(pIdx).forEach(({ unit: a }) => {
+      if (a.shield < cap) { a.shield = Math.min(cap, a.shield + 1); spawnCardVfx(a.uid, "shield_up"); }
+    });
+    getFrontUnits(oppIdx).map(x => x.unit).forEach(t => {
+      if (t.shield > 0) { t.shield = 0; spawnCardVfx(t.uid, "shield_break"); }
+      applyDamageToUnit(t, 1, "聖盾覺醒震擊");
+    });
+    addLog(`🪙 ${p.name} 醒覺「聖盾守衛」，破除敵方前排護盾造成 1 傷並為全軍 +1 盾！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "hammer") {
+    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+    getFrontUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 3, "裂地重錘覺醒"));
+    addLog(`🪙 ${p.name} 醒覺「裂地重錘」，震擊敵方全前排 3 傷！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "white") {
+    u.maxHp += 1;
+    getAllUnits(pIdx).forEach(({ unit: a }) => {
+      a.curses = []; a.tempAtkDown = 0; a.tempAtkDownUntil = null; a.bkLockUntil = null;
+      if (!isHealBlocked(pIdx)) { a.hp = Math.min(a.maxHp, a.hp + 2); spawnCardVfx(a.uid, "heal"); }
+    });
+    getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "聖光大祭司覺醒", { isMagic: true }));
+    addLog(`🪙 ${p.name} 醒覺「聖光大祭司」，淨化治癒全軍並對敵全體造成 2 魔傷！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "black") {
+    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+    getAllUnits(oppIdx).map(x => x.unit).forEach(t => {
+      const nc = { expiresTurn: G.players[oppIdx].turns + 1, noAdvance: false };
+      if (t.curses.length < 2) t.curses.push(nc); else { t.curses.shift(); t.curses.push(nc); }
+      applyDamageToUnit(t, 2, "深淵大術士覺醒", { isMagic: true });
+    });
+    addLog(`🪙 ${p.name} 醒覺「深淵大術士」，敵全體受 2 魔傷並染上詛咒！`, p.isAI ? "ai" : "skill");
+  } else if (u.type === "ash_archer") {
+    u.maxHp += 1; u.hp = Math.min(u.maxHp, u.hp + 1); u.permAtk = (u.permAtk || 0) + 1;
+    const tgt = getAllUnits(oppIdx).map(x => x.unit).sort((a, b) => b.hp - a.hp)[0];
+    if (tgt) applyDamageToUnit(tgt, 4, "幽影狙擊覺醒", { pierceShield: true, ignoreParry: true, trueDmg: true });
+    u.stealth = true;
+    if (p.deck.length > 0) drawCard(pIdx);
+    addLog(`🪙 ${p.name} 醒覺「幽影狙擊手」，狙擊敵方最高血目標並潛行抽牌！`, p.isAI ? "ai" : "skill");
+  }
+
+  playSfx("heal");
+  if (!window.__SIM_MODE__) {
+    spawnAwakeningVfx(u.uid);
+    queueCutIn({
+      kind: "card",
+      pIdx,
+      heroId: p.heroId,
+      cardId: u.type,
+      badgeLabel: "🪙 半血醒覺幣",
+      customTitle: `★ 醒覺 · ${awDef.title}`,
+      desc: awDef.preview
+    });
+  }
+  ui.selection = null;
+  checkGameOver();
+  return true;
 }
 function getAllUnits(pIdx) {
   const b = G.players[pIdx].board, out = [];
@@ -2969,7 +3137,7 @@ function spawnCardVfx(uidOrSel, type) {
   if (!el || !layer) return;
   const r = el.getBoundingClientRect();
   if (!r || (r.width === 0 && r.height === 0)) return;
-  const baseDur = type === "overkill" ? 350 : 500;
+  const baseDur = type === "overkill" ? 350 : (type === "awaken" ? 450 : 500);
   const dur = ui.fastMode ? Math.round(baseDur * 0.65) : baseDur;
   const box = document.createElement("div");
   box.className = `card-vfx vfx-${type}`;
@@ -2988,6 +3156,8 @@ function spawnCardVfx(uidOrSel, type) {
     box.innerHTML = `<span class="vfx-glyph">🌫️</span>`;
   } else if (type === "stealth_off") {
     box.innerHTML = `<span class="vfx-glyph">👁️</span>`;
+  } else if (type === "awaken") {
+    box.innerHTML = `<span class="vfx-glyph">★</span>`;
   } else if (type === "death") {
     box.innerHTML = `<svg viewBox="0 0 100 100"><path class="vfx-sl" d="M 0 0 L 54 0 L 42 52 L 56 100 L 0 100 Z" fill="rgba(140,18,16,0.5)" stroke="#ff6b60" stroke-width="2"/><path class="vfx-sr" d="M 56 0 L 100 0 L 100 100 L 58 100 L 44 52 Z" fill="rgba(90,12,12,0.55)" stroke="#ff6b60" stroke-width="2"/></svg><span class="vfx-skull">💀</span>`;
   }
@@ -3146,6 +3316,7 @@ function applyDamageToGeneral(tIdx, dmg, label, opts = {}) {
   const shNote = absorbed > 0 ? `（抵銷${absorbed}主將盾，扣${rem}血）` : "";
   addLog(`${label} → ${tp.name} 受${dmg}傷${shNote}（剩${Math.max(0,tp.hp)}血${tp.heroShield?`/${tp.heroShield}盾`:""}）`, G.players[G.current].isAI ? "ai" : "");
   checkBossPhaseTransition(tIdx);
+  checkGrantAwakeningCoin(tIdx);
   checkGameOver();
 }
 function checkGameOver() {
@@ -4186,11 +4357,36 @@ function aiStep() {
   const lastCardGuard = ((G.mode === "standard" || G.mode === "story") && p.hand.length <= 1 && p.deck.length === 0);
   const canPlayCardAi = !gentle || (p.easyCardsPlayed || 0) < 1;
   const canAttackAi = !gentle || (p.easyAttacksDone || 0) < 1;
+  // Awakening Coin AI decision (regular units priority -> token fallback)
+  if (!gentle && (p.awakeningCoin || 0) > 0) {
+    const myPromotables = getAllUnits(1).filter(x => isPromotableUnit(x.unit));
+    const regPromos = myPromotables.filter(x => !UNIT_DEFS[x.unit.type].token);
+    const tokPromos = myPromotables.filter(x => x.unit.type === "acolyte" || x.unit.type === "undead_remains");
+    if (regPromos.length > 0 && en.length > 0) {
+      const wMap = en.length >= 2
+        ? { white: 6, black: 6, hammer: 5, shield: 4, sword: 3, ash_archer: 3 }
+        : { sword: 6, ash_archer: 6, hammer: 5, black: 4, white: 4, shield: 3 };
+      regPromos.forEach(({ unit }) => {
+        const w = wMap[unit.type] || 3;
+        const resetBonus = !unit.canAct ? 14 : 0;
+        cands.push({ type: "awaken", uid: unit.uid, sc: 68 + w * 6 + resetBonus });
+      });
+    } else if (regPromos.length === 0 && tokPromos.length > 0) {
+      const canSummonReg = p.hand.some(id => UNIT_DEFS[id] && !UNIT_DEFS[id].token && effectiveAp(p) >= UNIT_DEFS[id].cost);
+      if (!canSummonReg) {
+        tokPromos.sort((a, b) => (b.row === "front" ? 1 : 0) - (a.row === "front" ? 1 : 0));
+        cands.push({ type: "awaken", uid: tokPromos[0].unit.uid, sc: 70 });
+      }
+    }
+  }
+  const hasAwakenEmptyBoard = (p.awakeningCoin || 0) > 0 && getAllUnits(1).length === 0;
   p.hand.forEach((id, idx) => {
     if (!canPlayCardAi) return;
     const d = UNIT_DEFS[id]; if (d && effectiveAp(p) >= d.cost && !lastCardGuard) {
       const row = d.ranged ? (p.board.back.some(s=>!s)?"back":"front") : (p.board.front.some(s=>!s)?"front":"back");
-      const col = p.board[row].findIndex(s=>!s); if (col >= 0) cands.push({ type: "summon", idx, row, col, sc: 38 + d.cost * 5 + (d.taunt && row==="front"?10:0) });
+      const col = p.board[row].findIndex(s=>!s);
+      const awakenSummonBonus = hasAwakenEmptyBoard ? (d.token ? 25 : 45) : 0;
+      if (col >= 0) cands.push({ type: "summon", idx, row, col, sc: 38 + d.cost * 5 + (d.taunt && row==="front"?10:0) + awakenSummonBonus });
     }
     if (SPELL_DEFS[id] && spellPlayable(id, 1) && (!lastCardGuard || id === "retreat")) {
       if (id === "fireball") {
@@ -4359,6 +4555,7 @@ function aiStep() {
       : {};
     executeHeroSkill(1, payload);
   } else if (pick.type === "pierce") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeAshPierce(1, pick.uid, pick.col); }
+  else if (pick.type === "awaken") { executeAwakeningPromote(1, pick.uid); }
   else if (pick.type === "summon") { p.easyCardsPlayed = (p.easyCardsPlayed || 0) + 1; summonUnit(1, pick.idx, pick.row, pick.col); }
   else if (pick.type === "spell") { p.easyCardsPlayed = (p.easyCardsPlayed || 0) + 1; playSpell(1, pick.idx, pick.info); }
   else if (pick.type === "white") { p.easyAttacksDone = (p.easyAttacksDone || 0) + 1; executeWhiteAbility(1, pick.uid, pick.mode, pick.t); }
@@ -5387,6 +5584,44 @@ function runSelfTests() {
   executeAttack(0, hm87b.uid, "unit", ur87.uid);
   const noUrOverkill = G.players[1].hp === hp87b;
   ok("87. 信徒與亡者之骸陣亡豁免前排溢傷（敵主將不扣血）", noAcoOverkill && noUrOverkill);
+
+  // Test 88: Awakening Coin half-HP single-trigger check (does not re-grant after healing & dropping again)
+  mk("leo", "glen"); G.aiDiff = "hard";
+  applyDamageToGeneral(0, 4, "測試扣血"); // 7 -> 3 (<= 3.5) -> grant coin!
+  const t88GrantOk = G.players[0].coinGranted === true && G.players[0].awakeningCoin === 1;
+  G.players[0].awakeningCoin = 0; G.players[0].hp = 6; // heal above half
+  applyDamageToGeneral(0, 3, "再次扣血"); // 6 -> 3 (<= 3.5) -> must NOT re-grant!
+  const t88NoRegrantOk = G.players[0].awakeningCoin === 0;
+  ok("88. 專精場半血單次觸發醒覺幣（回血再跌半血不重複發放）", t88GrantOk && t88NoRegrantOk);
+
+  // Test 89: Regular unit Awakening (Shield: clears enemy front shields + 1 dmg + all allies +1 shield + instant canAct)
+  mk("glen", "leo"); G.aiDiff = "hard";
+  G.players[0].awakeningCoin = 1;
+  const gSh89 = createUnit("shield", 0); gSh89.canAct = false; gSh89.shield = 1; G.players[0].board.front[0] = gSh89;
+  const gSw89 = createUnit("sword", 0); gSw89.shield = 0; G.players[0].board.back[0] = gSw89;
+  const eSh89 = createUnit("shield", 1); eSh89.shield = 2; eSh89.hp = 5; G.players[1].board.front[0] = eSh89;
+  const t89Ok = executeAwakeningPromote(0, gSh89.uid)
+    && gSh89.promoted === true && gSh89.canAct === true && G.players[0].awakeningCoin === 0
+    && eSh89.shield === 0 && eSh89.hp === 4 && gSh89.shield === 2 && gSw89.shield === 1;
+  ok("89. 醒覺幣升級正規兵(聖盾守衛)：破敵前排盾並1傷、全軍+1盾且立即行動", t89Ok);
+
+  // Test 90: Token units Awakening (acolyte 1/1 -> 4/4, undead_remains 0/1 -> 3/4, no enemy passive dmg)
+  mk("eileen", "sera"); G.aiDiff = "hard";
+  G.players[0].awakeningCoin = 1;
+  const aco90 = createUnit("acolyte", 0); aco90.canAct = false; G.players[0].board.front[0] = aco90;
+  const eSw90 = createUnit("sword", 1); eSw90.hp = 4; eSw90.shield = 1; G.players[1].board.front[0] = eSw90;
+  executeAwakeningPromote(0, aco90.uid);
+  const t90AcoOk = aco90.promoted && aco90.canAct && unitCurrentAtk(aco90) === 4 && aco90.hp === 4 && aco90.maxHp === 4 && eSw90.hp === 4 && eSw90.shield === 1;
+  G.players[1].awakeningCoin = 1;
+  const ur90 = createUnit("undead_remains", 1); ur90.canAct = false; G.players[1].board.front[1] = ur90;
+  executeAwakeningPromote(1, ur90.uid);
+  const t90UrOk = ur90.promoted && ur90.canAct && unitCurrentAtk(ur90) === 3 && ur90.hp === 4 && ur90.maxHp === 4 && aco90.hp === 4;
+  ok("90. 醒覺幣強化衍生兵(信徒4/4、亡者之骸3/4)：純白值即刻行動、無額外敵方效果", t90AcoOk && t90UrOk);
+
+  // Test 91: Promoted unit cannot be awakened again
+  G.players[0].awakeningCoin = 1;
+  const t91Blocked = !executeAwakeningPromote(0, aco90.uid) && G.players[0].awakeningCoin === 1;
+  ok("91. 已醒覺單位不可重複消耗醒覺幣醒覺", t91Blocked);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -9386,6 +9621,10 @@ function unitPreviewHTML(ownerIdx, u) {
     if (willOverkillGen) return `<div class="pred-badge kill">${tag.trim() ? tag.trim() + " " : ""}💀 擊殺 👑−1</div>`;
     return predBadgeHTML(pv, tag.trim());
   }
+  if (ui.selection.kind === "awakening" && ownerIdx === 0 && isPromotableUnit(u)) {
+    const aw = AWAKENING_DEFS[u.type];
+    return `<div class="pred-badge awaken">★ ${aw ? aw.title : "醒覺"}</div>`;
+  }
   if (ui.selection.kind === "hand" && ui.selection.cardId === "shadow_smoke" && ownerIdx === 0) return `<div class="pred-badge heal">🌫️ 隱密${u.hp < u.maxHp && !isHealBlocked(0) ? "+1血" : ""}</div>`;
   if (ui.selection.kind === "hand" && ui.selection.cardId === "fireball" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, 2), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
   if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, getAllUnits(0).length), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
@@ -9453,15 +9692,17 @@ function laneHTML(ownerIdx, row) {
     const targ = isUnitTarg(ownerIdx, u, row);
     const canAct = ownerIdx === 0 && canUnitAct(u, 0);
     const isSleeping = ownerIdx === 0 && !u.canAct && u.extraAttacks <= 0 && !u.casting && u.summonedTurn === G.players[0].turns;
+    const isAwakenTarg = ownerIdx === 0 && G.current === 0 && G.phase === "main" && ui.selection && ui.selection.kind === "awakening" && isPromotableUnit(u);
+    const awDispName = (u.promoted && AWAKENING_DEFS[u.type]) ? AWAKENING_DEFS[u.type].title : UNIT_DEFS[u.type].name;
     return `<div class="slot ${row}">
-      <div class="unit ${ownerIdx===0?"player":"enemy"} ${u.stealth?"stealthed":""} ${sel?"selected":""} ${targ?"targetable":""} ${canAct&&!sel&&!targ?"can-act":""} ${u.casting?"casting":""} ${u.parryReady?"parry-ring":""}" data-unit="${ownerIdx}:${u.uid}" data-uid="${u.uid}">
+      <div class="unit ${ownerIdx===0?"player":"enemy"} ${u.promoted?"unit-promoted":""} ${isAwakenTarg?"awakening-target":""} ${u.stealth?"stealthed":""} ${sel?"selected":""} ${targ?"targetable":""} ${canAct&&!sel&&!targ?"can-act":""} ${u.casting?"casting":""} ${u.parryReady?"parry-ring":""}" data-unit="${ownerIdx}:${u.uid}" data-uid="${u.uid}">
         ${unitPreviewHTML(ownerIdx, u)}
         ${isSleeping ? `<span class="sleep-tag">💤 準備</span>` : ""}
         <button class="unit-info-btn" data-uinfo="${ownerIdx}:${u.uid}" title="檢視單位詳細資訊與狀態">i</button>
         <div class="unit-top">
           <div class="unit-img" data-fallback="⚔️">${unitPortraitHTML(u.type, UNIT_DEFS[u.type].name)}</div>
           <div class="unit-meta">
-            <div class="unit-name-row">${cardCategoryIconsHTML(u.type, "xs")}<div class="unit-name">${UNIT_DEFS[u.type].name}</div></div>
+            <div class="unit-name-row">${cardCategoryIconsHTML(u.type, "xs")}<div class="unit-name">${awDispName}</div>${u.promoted?`<span class="awaken-star-badge">★醒覺</span>`:""}</div>
             <div class="unit-badges">${unitBadgesHTML(u)}</div>
           </div>
         </div>
@@ -9550,6 +9791,7 @@ function battleHTML() {
             ${(ai.heroShield||0)>0?`<span class="chip hshield">🛡${ai.heroShield}</span>`:""}
             ${ai.wallActive?`<span class="chip wall">牆−1</span>`:""}
             ${((ai.trapSet?1:0)+(ai.heroInvuln?1:0))>0?`<span class="chip trap">${((ai.trapSet?1:0)+(ai.heroInvuln?1:0))>1?`蓋卡×${(ai.trapSet?1:0)+(ai.heroInvuln?1:0)}`:"蓋卡"}</span>`:""}
+            ${(ai.awakeningCoin||0)>0?`<span class="chip awaken-coin" title="敵方持有半血醒覺幣（0費即時醒覺 1 名友軍）">🪙醒覺幣</span>`:""}
             <span class="chip hp">❤${ai.hp}/${ai.maxHp}</span>
             <button class="pile-btn" data-pile="ai-deck">庫${ai.deck.length}</button>
             <button class="pile-btn" data-pile="ai-discard">棄${ai.discard.length}</button>
@@ -9587,6 +9829,7 @@ function battleHTML() {
           </div>
           <div class="p-bar-row">
             <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+              ${(p.awakeningCoin||0)>0 ? `<button class="btn-awaken-coin ${ui.selection&&ui.selection.kind==="awakening"?"active":""}" id="btnAwakenCoin" ${!(myTurn&&G.phase==="main"&&getAllUnits(0).some(x=>isPromotableUnit(x.unit)))?"disabled":""} title="0費指定 1 名未醒覺友軍立即醒覺並重置行動！">🪙 醒覺幣×1</button>` : ""}
               ${p.disableSkill ? `<button class="btn-secondary" disabled title="一周目無名旅人無主將技能">🧭旅人</button>` : `<button class="btn-gold" id="btnSkill" ${!(myTurn&&G.phase==="main"&&skillAvailable(0))?"disabled":""}>👑${getHeroDef(p.heroId).skillName}${p.skillUsed?"(完)":p.turns<5?`(${5-p.turns}回)`:`(${skillCost(p)}費)`}</button>`}
               ${p.heroId==="brown"?`<button class="btn-secondary" id="btnBrownStorm" ${!(myTurn&&G.phase==="main"&&!p.brownStormUsed&&p.hp>2)?"disabled":""} title="自損2血獲得1張戰錘風暴（每回合限一次）">🌪️−2血</button>`:""}
             </div>
@@ -9717,7 +9960,7 @@ function overlaysHTML() {
           <button class="choice-btn" id="btnSetMute">${muted?"🔇 戰鬥音效（SFX）：靜音中":"🔊 戰鬥音效（SFX）：開啟中"}</button>
           <button class="choice-btn" id="btnSetTrial">${ui.trialBonus?"🎁 試玩福利道具：開啟（免費藥瓶＋火球捲軸）":"⚖️ 試玩福利道具：關閉（純競技公平模式）"}</button>
           <button class="choice-btn" id="btnSetStoryTut">${storySave.tutorialEnabled?"📘 故事新手教學提示：開啟中":"📕 故事新手教學提示：已關閉"}</button>
-          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（87項檢查）</button>
+          <button class="choice-btn" id="btnSetTests">🧪 執行回歸自測（91項檢查）</button>
           ${ui.screen==="battle"&&!G.over?`<button class="choice-btn" id="btnSetSurrender" style="${ui.confirmAction==="surrender"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="surrender"?"⚠️ 確定投降認輸？（再按一次確認）":"🏳️ 投降認輸"}</button>`:""}
           ${ui.screen==="battle"?`<button class="choice-btn" id="btnSetMenu" style="${ui.confirmAction==="menu"?"border-color:#a8322d;background:#fde6e4;color:#8c1f1a;":""}">${ui.confirmAction==="menu"?"⚠️ 確定放棄目前對局返回主選單？（再按一次確認）":"🏠 返回主選單"}</button>`:""}
           <div class="settings-credit">
@@ -10824,6 +11067,10 @@ function bindBattle() {
       render(); return;
     }
     if (G.phase !== "main") return;
+    if (ui.selection && ui.selection.kind === "awakening" && o === 0) {
+      if (isPromotableUnit(pos.unit)) { executeAwakeningPromote(0, uid); render(); return; }
+      ui.lastTicker = "⚠️ 該單位無法醒覺（已醒覺或不可醒覺）"; render(); return;
+    }
     if (ui.selection && ui.selection.kind === "backpack") {
       const { bpIdx, spellId } = ui.selection;
       const validBp = (spellId === "heal" && o === 0 && pos.unit.hp < pos.unit.maxHp)
@@ -10900,6 +11147,14 @@ function bindBattle() {
       ui.lastTicker = ui.selection ? `已選「${UNIT_DEFS[pos.unit.type].name}」：請點高亮目標${canFreeAdv?"（或點前排綠框免費前移）":""}` : "已取消選擇"; render();
     }
   }));
+  const bawc = document.getElementById("btnAwakenCoin");
+  if (bawc) bawc.addEventListener("click", () => {
+    if (G.over || G.current !== 0 || G.phase !== "main" || (G.players[0].awakeningCoin || 0) <= 0) return;
+    clearHintHighlight();
+    ui.selection = (ui.selection && ui.selection.kind === "awakening") ? null : { kind: "awakening" };
+    ui.lastTicker = ui.selection ? "🪙 請點選場上任 1 名高亮友軍立即醒覺（0費・立即重置行動）！" : "已取消醒覺幣選取";
+    render();
+  });
   const bs = document.getElementById("btnSkill");
   if (bs) bs.addEventListener("click", () => {
     clearHintHighlight();

@@ -957,6 +957,20 @@
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 210, 74, 0.65);
     animation: awakenStepIn var(--step-dur, 920ms) ease-out forwards;
   }
+  .awaken-step-banner.lightning {
+    background: linear-gradient(135deg, rgba(10, 28, 56, 0.96), rgba(22, 62, 118, 0.96));
+    border-color: #7ee2ff; color: #eefaff;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(79, 195, 255, 0.85);
+  }
+  .vfx-chain-step-tag {
+    position: fixed; z-index: 99; pointer-events: none;
+    transform: translate(-50%, -50%);
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(8, 28, 58, 0.92); border: 1.5px solid #8ae6ff;
+    color: #ffffff; font-size: 12px; font-weight: 900;
+    box-shadow: 0 0 14px rgba(79, 195, 255, 0.95);
+    animation: awakenStepIn var(--vfx-dur, 760ms) ease-out forwards;
+  }
   @keyframes vfxSlashSweep {
     0% { opacity: 0; transform: translate(35%, -35%) scale(0.7); }
     25% { opacity: 1; }
@@ -2924,13 +2938,13 @@ function spawnAwakeningVfx(uid) {
   spawnFloat(`[data-uid="${uid}"]`, "★ 醒覺！", "#ffd859");
   try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate([35, 30, 55]); } catch (e) {}
 }
-function showAwakenStepBanner(text, durMs) {
+function showAwakenStepBanner(text, durMs, extraCls = "") {
   if (window.__SIM_MODE__ || ui.screen !== "battle") return;
   const layer = document.getElementById("vfxLayer");
   if (!layer) return;
   layer.querySelectorAll(".awaken-step-banner").forEach(n => n.remove());
   const b = document.createElement("div");
-  b.className = "awaken-step-banner";
+  b.className = "awaken-step-banner" + (extraCls ? " " + extraCls : "");
   b.style.setProperty("--step-dur", `${durMs}ms`);
   b.textContent = text;
   layer.appendChild(b);
@@ -3482,6 +3496,59 @@ function spawnChainLightningVfx(rects) {
 
   const totalDur = (validRects.length - 1) * stepMs + Math.max(ringDur, arcHold) + 80;
   setTimeout(() => svg.remove(), totalDur);
+}
+function spawnChainLightningHopVfx(prevRect, curRect, stepNum, dmg, durMs = 760) {
+  if (window.__SIM_MODE__ || ui.screen !== "battle" || !curRect || (curRect.width === 0 && curRect.height === 0)) return;
+  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.getElementById("vfxLayer");
+  if (!layer) return;
+
+  const ring = document.createElement("div");
+  ring.className = "vfx-chain-ring";
+  ring.style.cssText = `left:${curRect.left}px;top:${curRect.top}px;width:${curRect.width}px;height:${curRect.height}px;--vfx-dur:${durMs}ms;`;
+  layer.appendChild(ring);
+  setTimeout(() => ring.remove(), durMs + 40);
+
+  const tag = document.createElement("div");
+  tag.className = "vfx-chain-step-tag";
+  tag.style.cssText = `left:${curRect.left + curRect.width / 2}px;top:${Math.max(18, curRect.top - 10)}px;--vfx-dur:${durMs}ms;`;
+  tag.textContent = `⚡#${stepNum} (${dmg}傷)`;
+  layer.appendChild(tag);
+  setTimeout(() => tag.remove(), durMs + 40);
+
+  if (prevRect && (prevRect.width > 0 || prevRect.height > 0)) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "vfx-chain-svg");
+    svg.setAttribute("viewBox", `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    svg.innerHTML = `<defs><filter id="clHopGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+    const x1 = prevRect.left + prevRect.width / 2, y1 = prevRect.top + prevRect.height / 2;
+    const x2 = curRect.left + curRect.width / 2, y2 = curRect.top + curRect.height / 2;
+    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dist, ny = dx / dist;
+    const segs = Math.max(4, Math.min(8, Math.round(dist / 36)));
+    let dStr = `M ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    for (let s = 1; s < segs; s++) {
+      const t = s / segs;
+      const jitter = (s % 2 === 0 ? 1 : -1) * (10 + Math.random() * 14);
+      dStr += ` L ${(x1 + dx * t + nx * jitter).toFixed(1)} ${(y1 + dy * t + ny * jitter).toFixed(1)}`;
+    }
+    dStr += ` L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const outer = document.createElementNS(svgNS, "path");
+    outer.setAttribute("d", dStr); outer.setAttribute("fill", "none");
+    outer.setAttribute("stroke", "#4fc3ff"); outer.setAttribute("stroke-width", "7.5");
+    outer.setAttribute("stroke-linecap", "round"); outer.setAttribute("stroke-linejoin", "round");
+    outer.setAttribute("filter", "url(#clHopGlow)");
+    outer.style.animation = `vfxChainArcFlash ${durMs}ms ease-out forwards`;
+    const core = document.createElementNS(svgNS, "path");
+    core.setAttribute("d", dStr); core.setAttribute("fill", "none");
+    core.setAttribute("stroke", "#ffffff"); core.setAttribute("stroke-width", "3");
+    core.setAttribute("stroke-linecap", "round"); core.setAttribute("stroke-linejoin", "round");
+    core.style.animation = `vfxChainArcFlash ${durMs}ms ease-out forwards`;
+    svg.appendChild(outer); svg.appendChild(core);
+    layer.appendChild(svg);
+    setTimeout(() => svg.remove(), durMs + 60);
+  }
 }
 function shakeEl(sel) {
   if (window.__SIM_MODE__) return;
@@ -4296,21 +4363,47 @@ function playSpellEffect(pIdx, id, info = {}) {
         getAllUnits(oppIdx).map(x => x.unit).filter(u => u.uid !== firstPos.unit.uid)
       );
       const chain = [firstPos.unit, ...others];
-      const rects = (!window.__SIM_MODE__ && typeof document !== "undefined") ? chain.map(u => {
-        const el = document.querySelector(`[data-uid="${u.uid}"]`);
-        return el ? el.getBoundingClientRect() : null;
-      }) : [];
       addLog(
         `⚡ ${p.name} 施放「連鎖閃電」${p.heroId === "vera" ? "（薇拉×2）" : ""}，連鎖命中 ${chain.length} 名敵兵！`,
         p.isAI ? "ai" : "skill"
       );
-      playSfx("fire");
-      chain.forEach((u, idx) => {
-        const dmg = spellDmg(pIdx, idx + 1);
-        applyDamageToUnit(u, dmg, `連鎖閃電#${idx + 1}(${dmg}傷)`, { isMagic: true });
-      });
-      if (!window.__SIM_MODE__ && typeof spawnChainLightningVfx === "function") {
-        spawnChainLightningVfx(rects);
+      if (window.__SIM_MODE__) {
+        playSfx("fire");
+        chain.forEach((u, idx) => {
+          const dmg = spellDmg(pIdx, idx + 1);
+          applyDamageToUnit(u, dmg, `連鎖閃電#${idx + 1}(${dmg}傷)`, { isMagic: true });
+        });
+      } else {
+        const snapRects = chain.map(u => {
+          const el = document.querySelector(`[data-uid="${u.uid}"]`);
+          return el ? el.getBoundingClientRect() : null;
+        });
+        G.awakenBusy = true;
+        const hopMs = ui.fastMode ? 520 : 820;
+        const startDelay = ui.fastMode ? 320 : 580;
+        const isVera = p.heroId === "vera";
+        chain.forEach((u, idx) => {
+          setTimeout(() => {
+            if (!G || ui.screen !== "battle") return;
+            const dmg = spellDmg(pIdx, idx + 1);
+            const liveEl = document.querySelector(`[data-uid="${u.uid}"]`);
+            const curRect = liveEl ? liveEl.getBoundingClientRect() : snapRects[idx];
+            const prevRect = idx > 0 ? snapRects[idx - 1] : null;
+            const uName = UNIT_DEFS[u.type].name;
+            const bannerTxt = `⚡ ${isVera ? "薇拉×2 " : ""}連鎖閃電 第 ${idx + 1}/${chain.length} 擊 → 【${uName}】${dmg} 傷！`;
+            ui.lastTicker = bannerTxt;
+            showAwakenStepBanner(bannerTxt, hopMs - 50, "lightning");
+            spawnChainLightningHopVfx(prevRect, curRect, idx + 1, dmg, hopMs - 40);
+            playSfx("fire");
+            applyDamageToUnit(u, dmg, `連鎖閃電#${idx + 1}(${dmg}傷)`, { isMagic: true });
+            checkGameOver();
+            render();
+            if (idx === chain.length - 1) {
+              G.awakenBusy = false;
+              if (!G.over && G.current === 1) scheduleAI();
+            }
+          }, startDelay + idx * hopMs);
+        });
       }
     }
   }

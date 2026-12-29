@@ -8299,10 +8299,6 @@ function builderInspectorInnerHTML(id) {
     ? `<div class="bi-thumb spell">${spellArtHTML(d.id)}</div>`
     : `<div class="bi-thumb bi-unit">${unitPortraitHTML(d.id, d.name)}</div>`;
   const descTxt = locked ? `${lockMsg}｜效果：${d.desc}` : d.desc;
-  const awDef = !isSp ? AWAKENING_DEFS[d.id] : null;
-  const awLine = awDef
-    ? `<div style="margin-top:3px;font-size:10.5px;color:#7a3e08;background:rgba(212,154,42,0.18);border-left:2.5px solid #d49a2a;padding:2px 6px;border-radius:4px;line-height:1.35;"><strong>🪙 二級醒覺【${escHTML(awDef.title)}】：</strong>${escHTML(awDef.preview)}</div>`
-    : "";
   return `${thumbHtml}
     <div class="bi-info">
       <div class="bi-head">
@@ -8312,7 +8308,6 @@ function builderInspectorInnerHTML(id) {
         <span class="bi-meta">${statTxt}</span>
       </div>
       <div class="bi-desc" title="${escHTML(descTxt)}">${escHTML(descTxt)}</div>
-      ${awLine}
     </div>`;
 }
 
@@ -10051,8 +10046,7 @@ function builderHTML() {
       <div class="pool-art" data-fallback="${isSp ? (d.icon || "✨") : "⚔️"}">${isSp ? spellArtHTML(id) : unitPortraitHTML(id, d.name)}<span class="art-cat-corner">${cardCategoryIconsHTML(id, "xs")}</span></div>
       <div class="pool-name">${d.name}</div>
       <div class="pool-sub">${isSp ? (d.maxCopies === 1 ? "特魔法·限1" : "魔法卡") : `⚔${d.atk} ❤${d.hp}${d.shield?` 🛡${d.shield}`:""}`}</div>
-      <div class="pool-desc" title="${escHTML(poolDescTxt)}">${escHTML(poolDescTxt)}</div>
-      <button class="info-mini" data-cinfo="${id}" title="詳情">i</button>
+      <button class="info-mini" data-cinfo="${id}" title="檢視詳情與二級醒覺效果">i</button>
     </div>`;
   }).join("");
 

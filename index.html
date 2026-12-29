@@ -220,10 +220,30 @@
     box-shadow: 0 0 0 2.5px #fff8d6, 0 0 18px rgba(255, 216, 72, 1);
   }
   .chip.awaken-coin { background: linear-gradient(135deg, #c97f06, #f5c94c); color: #2b1500; border: 1px solid #fff0ad; font-weight: 900; }
+  @keyframes promotedGoldBreathe {
+    0%, 100% {
+      border-color: #e6b432;
+      box-shadow: 0 0 0 1px rgba(255, 232, 130, 0.55), 0 0 10px rgba(245, 198, 66, 0.52), inset 0 0 8px rgba(255, 224, 102, 0.16);
+    }
+    50% {
+      border-color: #fff0a8;
+      box-shadow: 0 0 0 2.5px rgba(255, 240, 165, 0.92), 0 0 22px rgba(255, 206, 60, 0.95), inset 0 0 14px rgba(255, 232, 128, 0.34);
+    }
+  }
   .unit.unit-promoted {
     border: 2px solid #f5c84c !important;
-    box-shadow: 0 0 0 1px rgba(255, 240, 170, 0.65), 0 0 14px rgba(245, 200, 76, 0.62) !important;
+    animation: promotedGoldBreathe 2.2s ease-in-out infinite;
   }
+  .unit.unit-promoted.targetable {
+    animation: promotedGoldBreathe 2.2s ease-in-out infinite;
+  }
+  .cutin-theme-awaken {
+    background: linear-gradient(125deg, #2e1802 0%, #6b3d05 34%, #b5740c 58%, #472403 100%) !important;
+    border-color: #ffe88a !important;
+    box-shadow: 0 0 0 2px rgba(255, 242, 178, 0.85), 0 10px 38px rgba(255, 196, 48, 0.65), inset 0 0 28px rgba(255, 228, 120, 0.32) !important;
+  }
+  .cutin-theme-awaken .cutin-title { color: #fff8d6 !important; text-shadow: 0 2px 12px rgba(255, 200, 48, 0.9) !important; }
+  .cutin-theme-awaken .cutin-desc { color: #ffefbf !important; }
   .unit.awakening-target {
     animation: awakenCoinPulse 1.05s ease-in-out infinite !important;
     cursor: pointer !important;
@@ -2920,12 +2940,13 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
   if (!window.__SIM_MODE__) {
     spawnAwakeningVfx(u.uid);
     queueCutIn({
-      kind: "card",
+      kind: "awaken",
       pIdx,
       heroId: p.heroId,
       cardId: u.type,
-      badgeLabel: "🪙 半血醒覺幣",
-      customTitle: `★ 醒覺 · ${awDef.title}`,
+      title: awDef.title,
+      badgeLabel: "🪙 醒覺幣・兵種升級",
+      customTitle: `★ 二級精兵醒覺 · ${awDef.title}`,
       desc: awDef.preview
     });
   }
@@ -7837,7 +7858,7 @@ function showNextCutIn() {
   const hero = getHeroDef(item.heroId);
   const theme = CUTIN_THEMES[item.heroId] || CUTIN_THEMES.leo;
   const isEnemy = item.pIdx === 1;
-  const durMs = ui.fastMode ? 1700 : (item.kind === "passive" ? 2200 : 2350);
+  const durMs = ui.fastMode ? (item.kind === "awaken" ? 1850 : 1700) : (item.kind === "awaken" ? 2650 : item.kind === "passive" ? 2200 : 2350);
   if (item.kind === "spell") {
     const rawSpSrc = item.cardId ? (ASSETS.spells[item.cardId] || "") : "";
     const readySpSrc = readyAssetUrl(rawSpSrc);
@@ -7862,7 +7883,7 @@ function showNextCutIn() {
     cutinDismissTimer = setTimeout(dismissCutIn, durMs);
     return;
   }
-  const isCardLike = (item.kind === "card" || item.kind === "special" || item.kind === "spell") && !!item.cardId;
+  const isCardLike = (item.kind === "card" || item.kind === "special" || item.kind === "spell" || item.kind === "awaken") && !!item.cardId;
   const rawCardSrc = isCardLike
     ? (UNIT_DEFS[item.cardId] ? (ASSETS.units[item.cardId] || "") : (ASSETS.spells[item.cardId] || ""))
     : "";
@@ -7886,9 +7907,10 @@ function showNextCutIn() {
         : `<div class="cutin-art-right">${renderAssetOrEmblem("", item.title, (UNIT_DEFS[item.cardId] ? "unit_" : "spell_") + item.cardId)}</div>`)
     : `<div class="cutin-art-right"><img class="cutin-crest-img" src="${badgeIcon}" alt="${escHTML(badgeLabel)}" onerror="this.style.display='none'"/></div>`;
 
+  const bannerThemeCls = item.kind === "awaken" ? "cutin-theme-awaken" : theme.cls;
   layer.innerHTML = `
     <div class="cutin-backdrop-tint" style="animation-duration:${durMs}ms;"></div>
-    <div class="cutin-banner ${theme.cls} ${ui.fastMode ? "fast" : ""}" id="activeCutInBanner" style="animation-duration:${durMs}ms;" title="點擊略過動畫">
+    <div class="cutin-banner ${bannerThemeCls} ${ui.fastMode ? "fast" : ""}" id="activeCutInBanner" style="animation-duration:${durMs}ms;" title="點擊略過動畫">
       <div class="cutin-hero-frame">
         ${heroPortraitHTML(hero.id, hero.name)}
       </div>

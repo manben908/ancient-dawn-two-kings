@@ -2368,6 +2368,81 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
+
+  /* ================= PREVIEW: PARCHMENT TEXTURE UI & CUSTOM ATTACK VFX ================= */
+  .modal-box, .modal-box.wide {
+    background:
+      linear-gradient(180deg, rgba(255, 248, 232, 0.22), rgba(185, 138, 76, 0.14)),
+      url('./assets/ui/parchment_tex.jpg') center center / cover no-repeat !important;
+    border: 3px solid #b58438 !important;
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    box-shadow:
+      inset 0 0 0 1.5px rgba(255, 240, 198, 0.7),
+      inset 0 0 28px rgba(96, 56, 18, 0.24),
+      0 18px 46px rgba(0, 0, 0, 0.74) !important;
+  }
+  .modal-head {
+    border-bottom: 1.5px solid rgba(122, 82, 32, 0.45) !important;
+  }
+  .vn-box {
+    background:
+      linear-gradient(180deg, rgba(255, 248, 232, 0.25), rgba(185, 138, 76, 0.16)),
+      url('./assets/ui/parchment_tex.jpg') center center / cover no-repeat !important;
+    border: 2.5px solid #b58438 !important;
+    border-radius: 12px !important;
+    padding: 10px 14px !important;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 240, 198, 0.65),
+      inset 0 0 20px rgba(96, 56, 18, 0.22),
+      0 10px 28px rgba(0, 0, 0, 0.65) !important;
+  }
+  .vn-box .vn-speaker-name { color: #5c1f14 !important; }
+  .vn-box .vn-text { color: #24160a !important; font-weight: 600; }
+
+  /* Custom Illustrated Attack VFX */
+  @keyframes vfxImpactBurst {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.38) rotate(var(--rot0, -14deg)); }
+    22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(var(--rot1, 4deg)); }
+    72%  { opacity: 0.96; transform: translate(-50%, -50%) scale(1.22) rotate(var(--rot1, 8deg)); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.34) rotate(var(--rot1, 12deg)); }
+  }
+  @keyframes vfxProjFly {
+    0%   { opacity: 0; left: var(--x1); top: var(--y1); transform: translate(-50%, -50%) rotate(var(--ang)) scale(0.65); }
+    15%  { opacity: 1; transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.05); }
+    78%  { opacity: 1; left: var(--x2); top: var(--y2); transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.12); }
+    100% { opacity: 0; left: var(--x2); top: var(--y2); transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.28); }
+  }
+  .vfx-img-impact {
+    position: fixed; pointer-events: none; z-index: 105;
+    width: var(--sz, 148px); height: var(--sz, 148px);
+    object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(255, 200, 90, 0.7));
+    animation: vfxImpactBurst var(--dur, 680ms) cubic-bezier(.16,.84,.3,1) forwards;
+  }
+  .vfx-img-proj {
+    position: fixed; pointer-events: none; z-index: 106;
+    width: var(--sz, 155px); height: var(--sz, 155px);
+    object-fit: contain;
+    filter: drop-shadow(0 0 14px rgba(255, 215, 110, 0.75));
+    animation: vfxProjFly var(--dur, 720ms) cubic-bezier(.22,.72,.28,1) forwards;
+  }
+
+
+  @keyframes vfxFieldAoeExpand {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.32) rotate(-14deg); }
+    22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(0deg); }
+    72%  { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12) rotate(8deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.26) rotate(16deg); }
+  }
+  .vfx-field-aoe {
+    position: fixed; pointer-events: none; z-index: 104;
+    width: min(76vw, 420px); height: min(76vw, 420px);
+    object-fit: contain; mix-blend-mode: screen;
+    filter: drop-shadow(0 0 22px rgba(255, 220, 140, 0.55));
+    animation: vfxFieldAoeExpand var(--dur, 1150ms) cubic-bezier(.16,.84,.3,1) forwards;
+  }
+
 </style>
 </head>
 <body>
@@ -3033,6 +3108,7 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
       label: `💥 聖盾守衛（3/4）：震擊敵方前排！清全盾並造成 1 傷！`,
       fn: () => {
         getFrontUnits(oppIdx).map(x => x.unit).forEach(t => {
+          if (!window.__SIM_MODE__) { const el = document.querySelector(`[data-uid="${t.uid}"]`); if (el) spawnCustomAttackVfx(null, el.getBoundingClientRect(), "shield", 780); }
           if (t.shield > 0) { t.shield = 0; spawnCardVfx(t.uid, "shield_break"); spawnFloat(`[data-uid="${t.uid}"]`, "破盾!", "#7ec8ff"); }
           applyDamageToUnit(t, 1, "聖盾覺醒震擊");
         });
@@ -3055,6 +3131,7 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
     steps.push({
       label: `🔨 裂地重錘（2/3）：震擊敵方全前排，造成 3 點物理傷害！`,
       fn: () => {
+        spawnFieldAoeVfx(oppIdx, "fire");
         getFrontUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 3, "裂地重錘覺醒"));
         addLog(`🪙 ${p.name} 醒覺「裂地重錘」，震擊敵方全前排 3 傷！`, p.isAI ? "ai" : "skill");
       }
@@ -3084,6 +3161,7 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
     steps.push({
       label: `✨ 聖光大祭司（3/4）：聖光制裁！對敵方全體造成 2 點魔傷！`,
       fn: () => {
+        spawnFieldAoeVfx(oppIdx, "holy");
         getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "聖光大祭司覺醒", { isMagic: true }));
         addLog(`🪙 ${p.name} 醒覺「聖光大祭司」，淨化治癒全軍並對敵全體造成 2 魔傷！`, p.isAI ? "ai" : "skill");
       }
@@ -3114,6 +3192,7 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
     steps.push({
       label: `🔮 深淵大術士（3/4）：深淵魔爆！對敵方全體造成 2 點魔傷！`,
       fn: () => {
+        spawnFieldAoeVfx(oppIdx, "void");
         getAllUnits(oppIdx).map(x => x.unit).forEach(t => applyDamageToUnit(t, 2, "深淵大術士覺醒", { isMagic: true }));
         addLog(`🪙 ${p.name} 醒覺「深淵大術士」，敵全體受 2 魔傷並染上詛咒！`, p.isAI ? "ai" : "skill");
       }
@@ -3512,6 +3591,7 @@ function spawnChainLightningHopVfx(prevRect, curRect, stepNum, dmg, durMs = 760)
   ring.style.cssText = `left:${curRect.left}px;top:${curRect.top}px;width:${curRect.width}px;height:${curRect.height}px;--vfx-dur:${durMs}ms;`;
   layer.appendChild(ring);
   setTimeout(() => ring.remove(), durMs + 40);
+  spawnCustomAttackVfx(prevRect, curRect, "lightning", Math.min(durMs, 760));
 
   const tag = document.createElement("div");
   tag.className = "vfx-chain-step-tag";
@@ -3559,14 +3639,106 @@ function shakeEl(sel) {
   const el = document.querySelector(sel); if (!el) return;
   el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
 }
-function showAttackProcess(attSel, tgtSel, label, isEnemy) {
+
+const CUSTOM_ATTACK_VFX = {
+  sword:      { src: "./assets/vfx/vfx_sword_slash.png",  mode: "impact", sz: 152, rot0: -18, rot1: 8 },
+  shield:     { src: "./assets/vfx/vfx_shield_bash.png",  mode: "impact", sz: 154, rot0: -10, rot1: 14 },
+  hammer:     { src: "./assets/vfx/vfx_hammer_slam.png",  mode: "impact", sz: 168, rot0: -4,  rot1: 4 },
+  white:      { src: "./assets/vfx/vfx_white_arrow.png",  mode: "proj",   sz: 148, srcDeg: -45 },
+  black:      { src: "./assets/vfx/vfx_black_arrow.png",  mode: "proj",   sz: 152, srcDeg: -45 },
+  ash_archer: { src: "./assets/vfx/vfx_ash_arrow.png",    mode: "proj",   sz: 150, srcDeg: -45 },
+  pierce:     { src: "./assets/vfx/vfx_pierce_arrow.png", mode: "proj",   sz: 166, srcDeg: 0 },
+  basic:      { src: "./assets/vfx/vfx_basic_hit.png",    mode: "impact", sz: 148, rot0: -8,  rot1: 6 },
+  lightning:  { src: "./assets/vfx/vfx_lightning.png",    mode: "impact", sz: 176, rot0: -6,  rot1: 4, screen: true }
+};
+
+function detectAttackVfxKey(label) {
+  // Only inspect the attacker/skill prefix before "攻擊" or "→" so target names never hijack the VFX!
+  const s = String(label || "").split(/攻擊|→/)[0];
+  if (s.includes("貫穿") || s.includes("火球")) return "pierce";
+  if (s.includes("灰燼箭手") || s.includes("幽影狙擊")) return "ash_archer";
+  if (s.includes("白魔法士") || s.includes("祈禱")) return "white";
+  if (s.includes("黑魔導士") || s.includes("詛咒") || s.includes("蠱惑")) return "black";
+  if (s.includes("鐵錘")) return "hammer";
+  if (s.includes("盾牌手")) return "shield";
+  if (s.includes("劍士") || s.includes("劍聖") || s.includes("勇者之劍") || s.includes("無名之刃")) return "sword";
+  return "basic";
+}
+
+function spawnCustomAttackVfx(r1, r2, vfxKey, dur) {
+  const layer = document.getElementById("vfxLayer");
+  const cfg = CUSTOM_ATTACK_VFX[vfxKey] || CUSTOM_ATTACK_VFX.basic;
+  if (!layer || !cfg || !r2) return;
+  const x2 = r2.left + r2.width / 2, y2 = r2.top + r2.height / 2;
+  const scaleSz = Math.round(cfg.sz * Math.max(0.75, Math.min(1.18, window.innerWidth / 900)));
+  const img = document.createElement("img");
+  img.src = cfg.src;
+  if (cfg.screen) img.style.mixBlendMode = "screen";
+  if (cfg.mode === "proj" && r1) {
+    const x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
+    const deg = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI - (cfg.srcDeg || 0);
+    img.className = "vfx-img-proj";
+    img.style.setProperty("--x1", `${x1}px`);
+    img.style.setProperty("--y1", `${y1}px`);
+    img.style.setProperty("--x2", `${x2}px`);
+    img.style.setProperty("--y2", `${y2}px`);
+    img.style.setProperty("--ang", `${deg.toFixed(1)}deg`);
+    img.style.setProperty("--sz", `${scaleSz}px`);
+    img.style.setProperty("--dur", `${Math.round(dur * 0.78)}ms`);
+  } else {
+    img.className = "vfx-img-impact";
+    img.style.left = `${x2}px`;
+    img.style.top = `${y2}px`;
+    img.style.setProperty("--sz", `${scaleSz}px`);
+    img.style.setProperty("--rot0", `${cfg.rot0 || -12}deg`);
+    img.style.setProperty("--rot1", `${cfg.rot1 || 8}deg`);
+    img.style.setProperty("--dur", `${Math.round(dur * 0.78)}ms`);
+  }
+  layer.appendChild(img);
+  setTimeout(() => img.remove(), Math.round(dur * 0.85) + 40);
+}
+
+
+const FIELD_AOE_VFX = {
+  holy: "./assets/vfx/vfx_aoe_holy.png",
+  fire: "./assets/vfx/vfx_aoe_fire.png",
+  void: "./assets/vfx/vfx_aoe_void.png"
+};
+function spawnFieldAoeVfx(targetSide, key, durMs) {
+  if (window.__SIM_MODE__ || ui.screen !== "battle") return;
+  const layer = document.getElementById("vfxLayer");
+  const src = FIELD_AOE_VFX[key];
+  if (!layer || !src) return;
+  const dur = durMs || (ui.fastMode ? 760 : 1220);
+  let cx = window.innerWidth / 2;
+  let cy = targetSide === 1 ? window.innerHeight * 0.34 : targetSide === 0 ? window.innerHeight * 0.62 : window.innerHeight * 0.48;
+  const slots = targetSide === "all" ? [] : Array.from(document.querySelectorAll(`.slot[data-slot^="${targetSide}:"]`));
+  if (slots.length) {
+    let minL = 1e9, maxR = -1e9, minT = 1e9, maxB = -1e9;
+    slots.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) { minL = Math.min(minL, r.left); maxR = Math.max(maxR, r.right); minT = Math.min(minT, r.top); maxB = Math.max(maxB, r.bottom); }
+    });
+    if (maxR > minL) { cx = (minL + maxR) / 2; cy = (minT + maxB) / 2; }
+  }
+  const img = document.createElement("img");
+  img.src = src;
+  img.className = "vfx-field-aoe";
+  img.style.left = `${cx}px`;
+  img.style.top = `${cy}px`;
+  img.style.setProperty("--dur", `${dur}ms`);
+  layer.appendChild(img);
+  setTimeout(() => img.remove(), dur + 50);
+}
+
+function showAttackProcess(attSel, tgtSel, label, isEnemy, vfxKeyOverride) {
   if (window.__SIM_MODE__ || ui.screen !== "battle") return;
   const layer = document.getElementById("vfxLayer");
   const attEl = document.querySelector(attSel);
   const tgtEl = document.querySelector(tgtSel);
   if (!layer) return;
-  const dur = ui.fastMode ? 520 : 1050;
-  const arrowDur = ui.fastMode ? 620 : 1250;
+  const dur = ui.fastMode ? 560 : 1050;
+  const arrowDur = ui.fastMode ? 640 : 1180;
 
   if (attEl) {
     attEl.classList.add("atk-lunge");
@@ -3577,7 +3749,6 @@ function showAttackProcess(attSel, tgtSel, label, isEnemy) {
     setTimeout(() => tgtEl.classList.remove("atk-target-flash"), dur - 140);
   }
 
-  // Banner showing "誰 攻擊 誰"
   const banner = document.createElement("div");
   banner.className = "atk-banner" + (isEnemy ? " enemy" : "");
   banner.style.animationDuration = dur + "ms";
@@ -3585,28 +3756,20 @@ function showAttackProcess(attSel, tgtSel, label, isEnemy) {
   layer.appendChild(banner);
   setTimeout(() => banner.remove(), dur + 30);
 
-  // Curved glowing SVG arrow from attacker center to target center
   if (attEl && tgtEl) {
     const r1 = attEl.getBoundingClientRect();
     const r2 = tgtEl.getBoundingClientRect();
-    const x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
-    const x2 = r2.left + r2.width / 2, y2 = r2.top + r2.height / 2;
+    const vfxKey = (vfxKeyOverride && CUSTOM_ATTACK_VFX[vfxKeyOverride]) ? vfxKeyOverride : detectAttackVfxKey(label);
     const color = isEnemy ? "#ff5252" : "#ffd152";
-    const midX = (x1 + x2) / 2 + (y2 < y1 ? -18 : 18);
-    const midY = (y1 + y2) / 2;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("width", window.innerWidth);
     svg.setAttribute("height", window.innerHeight);
     svg.style.cssText = `position:fixed;inset:0;pointer-events:none;animation:atkArrowFade ${arrowDur}ms ease-out forwards;`;
-    const aid = "arr_" + Date.now() + "_" + Math.floor(Math.random() * 999);
-    svg.innerHTML = `<defs><marker id="${aid}" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${color}" stroke="#2b1a07" stroke-width="0.6"/></marker></defs>
-      <rect x="${r1.left - 2}" y="${r1.top - 2}" width="${r1.width + 4}" height="${r1.height + 4}" rx="8" fill="none" stroke="${color}" stroke-width="3.5"/>
-      <rect x="${r2.left - 2}" y="${r2.top - 2}" width="${r2.width + 4}" height="${r2.height + 4}" rx="8" fill="rgba(255,60,40,0.18)" stroke="#ff4f42" stroke-width="3.5"/>
-      <path d="M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}" fill="none" stroke="rgba(25,15,5,0.72)" stroke-width="7" stroke-linecap="round"/>
-      <path d="M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="4" stroke-dasharray="10 6" stroke-linecap="round" marker-end="url(#${aid})"/>
-      <circle cx="${x1}" cy="${y1}" r="7" fill="${color}" stroke="#2b1a07" stroke-width="2"/>`;
+    svg.innerHTML = `<rect x="${r1.left - 2}" y="${r1.top - 2}" width="${r1.width + 4}" height="${r1.height + 4}" rx="8" fill="none" stroke="${color}" stroke-width="3"/>
+      <rect x="${r2.left - 2}" y="${r2.top - 2}" width="${r2.width + 4}" height="${r2.height + 4}" rx="8" fill="rgba(255,60,40,0.16)" stroke="#ff4f42" stroke-width="3"/>`;
     layer.appendChild(svg);
     setTimeout(() => svg.remove(), arrowDur + 30);
+    spawnCustomAttackVfx(r1, r2, vfxKey, arrowDur);
   }
 }
 
@@ -3936,6 +4099,7 @@ function beginTurn(pIdx) {
       const rDmg = Math.max(0, unitCurrentAtk(unit) - 1);
       unit.casting = false; unit.castDueTurn = null; unit.fireRainFromStealth = false; unit.canAct = true;
       if (fromStealth) unit.stealth = false;
+      spawnFieldAoeVfx(1 - pIdx, "fire");
       addLog(fromStealth ? `🌫️🔥 隱密火雨完成詠唱！敵全體受 ${rDmg} 點穿盾傷（無視護盾）並破隱！` : `🔥 火雨完成詠唱！敵全體受 ${rDmg} 傷！`, p.isAI ? "ai" : "skill");
       playSfx("fire");
       if (rDmg > 0) {
@@ -4102,7 +4266,7 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   const attSel = `[data-uid="${att.uid}"]`;
   const tgtSel = tKind === "general" ? (oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral") : `[data-uid="${tUnit.uid}"]`;
   const tgtName = tKind === "general" ? G.players[oppIdx].name : UNIT_DEFS[tUnit.type].name;
-  showAttackProcess(attSel, tgtSel, `⚔️ ${UNIT_DEFS[att.type].name}${wasSeraStealthAtk ? "(破隱)" : ""} 攻擊 ${tgtName}`, !!p.isAI);
+  showAttackProcess(attSel, tgtSel, `⚔️ ${UNIT_DEFS[att.type].name}${wasSeraStealthAtk ? "(破隱)" : ""} 攻擊 ${tgtName}`, !!p.isAI, att.type);
   if (tKind === "general") { att.generalAttacks += 1; playSfx("slash"); applyDamageToGeneral(oppIdx, calc.raw, label); }
   else {
     const adj = UNIT_DEFS[att.type].splash ? getSplashCandidates(tUid, oppIdx) : [];
@@ -4226,6 +4390,7 @@ function playSpellEffect(pIdx, id, info = {}) {
   if (id === "bless") { const t = findUnitPos(pIdx, info.uid).unit; t.tempAtk += 1; spawnCardVfx(t.uid, "atk_up"); spawnFloat(`[data-uid="${t.uid}"]`, "+1攻", "#ffd152"); addLog(`${p.name} 力量祝福 → ${UNIT_DEFS[t.type].name}+1攻`, p.isAI ? "ai" : "skill"); playSfx("heal"); }
   else if (id === "underdog") { const tp = findUnitPos(pIdx, info.uid); if (tp) { const t = tp.unit; t.hp = 1; t.permAtk = (t.permAtk || 0) + 2; spawnCardVfx(t.uid, "atk_up"); spawnFloat(`[data-uid="${t.uid}"]`, "1血 永久+2攻!", "#ff8a50"); addLog(`✊ ${p.name} 施放「弱者的反攻」→ ${UNIT_DEFS[t.type].name} 血量變為 1，永久 +2 攻（目前 ${unitCurrentAtk(t)} 攻）！`, p.isAI ? "ai" : "skill"); playSfx("slash"); } }
   else if (id === "death_ward") {
+    spawnFieldAoeVfx(oppIdx, "void");
     const tp = findUnitPos(pIdx, info.uid);
     if (tp) {
       const sac = tp.unit;
@@ -4333,6 +4498,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     }
   }
   else if (id === "hammer_storm") {
+    spawnFieldAoeVfx(oppIdx, "fire");
     addLog(`🌪️ ${p.name} 施放「戰錘風暴」（1費）！敵方前排全體受 2 傷（不傷友軍）！`, p.isAI ? "ai" : "skill");
     playSfx("fire");
     getFrontUnits(oppIdx).map(x => x.unit).forEach(u => {
@@ -4357,6 +4523,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     addLog(`🔔 ${p.name} 敲響「審判之鐘」！全場單位各受 ${dmg} 點固定傷害！`, p.isAI ? "ai" : "skill");
     playSfx("fire");
     [...getAllUnits(oppIdx), ...getAllUnits(pIdx)].map(x => x.unit).forEach(u => {
+      if (!window.__SIM_MODE__) { const el = document.querySelector(`[data-uid="${u.uid}"]`); if (el) spawnCustomAttackVfx(null, el.getBoundingClientRect(), "lightning", 860); }
       applyDamageToUnit(u, dmg, lbl, { isMagic: true });
     });
   }
@@ -4478,6 +4645,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     }
   }
   else if (id === "white_king") {
+    spawnFieldAoeVfx(pIdx, "holy");
     const blocked = isHealBlocked(pIdx);
     getAllUnits(pIdx).forEach(({ unit }) => {
       unit.curses = []; unit.tempAtkDown = 0; unit.tempAtkDownUntil = null; unit.bkLockUntil = null;
@@ -4507,6 +4675,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     playSfx("heal");
   }
   else if (id === "black_king") {
+    spawnFieldAoeVfx(oppIdx, "void");
     const dmg = spellDmg(pIdx, 2, false, "black_king");
     addLog(`👑 ${p.name} 施放「黑王・絕對王座」！敵全體受 ${dmg} 傷、鎖補位且 −1 攻，主將獲 +2 護盾！`, p.isAI ? "ai" : "skill");
     playSfx("fire");
@@ -4536,6 +4705,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     }
   }
   else if (id === "nameless_veil") {
+    spawnFieldAoeVfx(pIdx, "void");
     const al = getAllUnits(pIdx);
     al.forEach(({ unit }) => {
       unit.stealth = true;
@@ -4570,6 +4740,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     addLog(`🏮 港口燈塔信號發動！抽 1 張牌並解除全體友軍封鎖與詛咒！`, "skill"); playSfx("heal");
   }
   else if (id === "bp_dawn") {
+    spawnFieldAoeVfx(pIdx, "holy");
     const opp = G.players[oppIdx];
     if ((opp.heroShield || 0) > 0) {
       const rm = Math.min(2, opp.heroShield);
@@ -4671,6 +4842,7 @@ function executeHeroSkill(pIdx, payload = {}) {
   spendAp(p, skillCost(p)); p.skillUsed = true;
   if (p.heroId === "leo") { (payload.uids || []).slice(0,2).forEach(uid => { const pos = findUnitPos(pIdx, uid); if (pos) pos.unit.extraAttacks += 1; }); addLog(`👑 王者號令發動！`, "skill"); playSfx("heal"); }
   else if (p.heroId === "glen") {
+    spawnFieldAoeVfx(pIdx, "holy");
     p.wallActive = true;
     const cap = shieldCap(p);
     getAllUnits(pIdx).forEach(({ unit }) => {
@@ -4680,9 +4852,11 @@ function executeHeroSkill(pIdx, payload = {}) {
     addLog(`🛡️ 不落城牆（1費）發動！全體友軍 +2 護盾且受傷 −1！`, p.isAI ? "ai" : "skill");
     playSfx("block");
   }
-  else if (p.heroId === "brown") { addLog(`💥 大地震擊發動！敵方前線穿透護盾受固定 3 血傷（未死保留原盾）！`, p.isAI ? "ai" : "skill"); playSfx("fire"); getFrontUnits(oppIdx).map(x => x.unit).forEach(u => applyDamageToUnit(u, 3, "大地震擊(穿盾)", { pierceShield: true, trueDmg: true })); }
+  else if (p.heroId === "brown") {
+    spawnFieldAoeVfx(oppIdx, "fire"); addLog(`💥 大地震擊發動！敵方前線穿透護盾受固定 3 血傷（未死保留原盾）！`, p.isAI ? "ai" : "skill"); playSfx("fire"); getFrontUnits(oppIdx).map(x => x.unit).forEach(u => applyDamageToUnit(u, 3, "大地震擊(穿盾)", { pierceShield: true, trueDmg: true })); }
   else if (p.heroId === "eileen") { const di = p.discard.indexOf(payload.unitType), col = p.board.back.findIndex(s => !s); if (di >= 0 && col >= 0) { p.discard.splice(di, 1); const ru = createUnit(payload.unitType, pIdx, UNIT_DEFS[payload.unitType].hp, true); p.board.back[col] = ru; addLog(`✨ 神聖復活 ${UNIT_DEFS[payload.unitType].name}（滿血${ru.shield?`＋${ru.shield}盾`:""}）`, "skill"); playSfx("heal"); } }
-  else if (p.heroId === "vera") { addLog(`☄️ 隕石天降發動！`, "skill"); playSfx("fire"); getAllUnits(oppIdx).map(x => x.unit).forEach(u => applyDamageToUnit(u, 2, "隕石天降", { isMagic: true })); }
+  else if (p.heroId === "vera") {
+    spawnFieldAoeVfx(oppIdx, "fire"); addLog(`☄️ 隕石天降發動！`, "skill"); playSfx("fire"); getAllUnits(oppIdx).map(x => x.unit).forEach(u => applyDamageToUnit(u, 2, "隕石天降", { isMagic: true })); }
   else if (p.heroId === "sera") {
     const et = payload.targetUid ? findUnitPos(oppIdx, payload.targetUid) : getAllUnits(oppIdx).find(x => !x.unit.stealth);
     if (et && !et.unit.stealth) {
@@ -11799,5 +11973,6 @@ if (cloud.profile && isGasConfigured() && !window.__SIM_MODE__ && typeof fetch =
   fetchStorySaveCloud(true);
 }
 </script>
+
 </body>
 </html>

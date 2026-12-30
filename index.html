@@ -1950,6 +1950,24 @@
     animation: stealthMistDrift 4.8s ease-in-out infinite;
   }
   .badge.stealth { background: #382e4a; color: #e9dcff; border: 1px solid #967cc4; }
+  .badge.promoted { background: linear-gradient(135deg, #7a4c0b, #b87b16); color: #fff4c4; border: 1px solid #ffd859; }
+  .badge[data-st] { cursor: help; }
+  .pred-badge .pv-adv { color: #fde68a; font-weight: 900; }
+  .pred-badge .pv-dis { color: #93c5fd; font-weight: 800; }
+  .pred-badge .pv-ld { color: #e9d5ff; font-weight: 900; }
+  .pred-badge.overkill {
+    background: linear-gradient(135deg, #9a1c1c, #c2410c) !important;
+    border: 1.5px solid #fb923c !important;
+    color: #fff7ed !important;
+    box-shadow: 0 0 12px rgba(251, 146, 60, 0.85);
+  }
+  .status-tip-popover {
+    position: fixed; z-index: 1200; max-width: 244px;
+    padding: 6px 10px; border-radius: 8px;
+    background: rgba(24, 18, 13, 0.96); border: 1.5px solid #caa052;
+    color: #f6ead2; font-size: 12px; line-height: 1.4; font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58); pointer-events: none;
+  }
   .badge.pierce { background: #47322c; color: #ffd9b8; border: 1px solid #c98647; }
   .badge.atkdown { background: #26293d; color: #c7d5ff; border: 1px solid #6c7fb3; }
   .chip.hshield { background: #dcebfa; border-color: #2f70ad; color: #123c63; font-family: var(--font-display); }
@@ -3834,15 +3852,44 @@ function previewDamage(unit, rawDmg, opts = {}) {
   const shBefore = unit.shield, shLoss = Math.min(unit.shield, dmg), rem = shBefore > 0 ? 0 : dmg;
   return { raw: rawDmg, finalDmg: dmg, shieldLoss: shLoss, breakShield: shBefore > 0 && shLoss === shBefore, hpLoss: Math.min(unit.hp, rem), kill: (unit.hp - rem) <= 0, parryUsed, wallReduced, magicReduced };
 }
+const STATUS_TIPS = {
+  taunt: "🛡️ 嘲諷：強制對手先打此單位，並封鎖後排突襲",
+  parry: "⚔️ 格擋：對手回合受到的首段傷害 −1",
+  ambush: "⚡ 突襲：可越過前排直打後排（被盾牌手封鎖）",
+  ranged: "🏹 遠程：可於後排安全輸出，不受前排阻擋",
+  splash: "🔨 橫掃：攻擊時額外對相鄰 1 名敵兵造成 2 傷",
+  stealth: "🌫️ 隱密：無法被單體指定（攻擊或範圍技後顯形）",
+  pierce: "🏹 貫穿：同列前後各造成 2 傷，無視格擋",
+  cast: "🔥 詠唱：下回合釋放全體火雨（可用白魔/淨化打斷）",
+  curse: "☠️ 詛咒：攻擊力 −1（最多疊 2 層，回合後自動消除）",
+  buff: "⚔️ 加攻：來自技能或魔法的攻擊力強化",
+  heroBonus: "👑 主將加成：對應我方主將被動的專屬強化",
+  atkDown: "↓ 降攻：暫時降低攻擊力，回合後自動恢復",
+  lock: "🔒 鎖位：暫時無法補位或交換位置",
+  promoted: "★ 醒覺：已消耗醒覺幣強化（不可重複醒覺）"
+};
+
 function predBadgeHTML(pv, extra = "") {
   if (!pv) return "";
   let txt = "", cls = "";
-  if (pv.kill) { txt = pv.breakShield ? "破盾 擊殺!" : "💀 擊殺!"; cls = "kill"; }
-  else if (pv.hpLoss > 0) { txt = (pv.breakShield ? "破盾 " : "") + `−${pv.hpLoss}血`; cls = pv.breakShield ? "break" : ""; }
-  else if (pv.breakShield) { txt = "破盾"; cls = "break"; }
-  else if (pv.shieldLoss > 0) { txt = `−${pv.shieldLoss}盾`; cls = "shield"; }
-  else { txt = "0 傷"; cls = "zero"; }
-  return `<div class="pred-badge ${cls}">${extra ? extra + " " : ""}${txt}</div>`;
+  const parryTag = pv.parryUsed ? "⚔️格擋−1 " : "";
+  if (pv.kill) {
+    txt = pv.breakShield ? `🛡️破${pv.shieldLoss}→☠擊殺` : "☠ 擊殺";
+    cls = "kill";
+  } else if (pv.hpLoss > 0) {
+    txt = pv.breakShield ? `🛡️破${pv.shieldLoss}→−${pv.hpLoss}血` : `−${pv.hpLoss}血`;
+    cls = pv.breakShield ? "break" : "";
+  } else if (pv.breakShield) {
+    txt = `🛡️破${pv.shieldLoss}盾`;
+    cls = "break";
+  } else if (pv.shieldLoss > 0) {
+    txt = `🛡️−${pv.shieldLoss}盾`;
+    cls = "shield";
+  } else {
+    txt = "0 傷";
+    cls = "zero";
+  }
+  return `<div class="pred-badge ${cls}">${extra ? extra + " " : ""}${parryTag}${txt}</div>`;
 }
 function applyDamageToUnit(unit, rawDmg, label, opts = {}) {
   const pos = findUnitPos(unit.ownerIdx, unit.uid), pv = previewDamage(unit, rawDmg, opts), owner = G.players[unit.ownerIdx];
@@ -6561,14 +6608,14 @@ STORY_ITEMS.white.concat(STORY_ITEMS.black).forEach(it => { ALL_STORY_ITEMS_MAP[
 const STORY_INSTANT_ITEMS = new Set(["bp_chisel", "bp_beacon", "bp_dawn", "bp_order", "bp_gale"]);
 
 const STORY_TUTORIAL_STEPS = {
-  1: { title: "1/8 ⚡ 行動點與血量", body: "雙方主將血量歸 0 即戰敗。下方藍色寶石是「行動點」，每回合自動補滿並逐步成長（最高 5 點），用來派出兵種或施放魔法！" },
-  2: { title: "2/8 🏰 前排擋刀、後排輸出", body: "「前排」能擋住敵人直接攻擊主將；若我方沒有前排且後排清空，敵人就能直擊主將！戰士類適合站前排，法師類有「遠程」可在後排安全支援。" },
-  3: { title: "3/8 ⚔️ 發動攻擊", body: "剛派出的單位當回合不能行動；到了下回合，可行動的單位會發亮綠框——先點我方單位，再點發亮金框的敵人或敵方主將即可發動攻擊！" },
-  4: { title: "4/8 🛡️ 護盾與克制三角", body: "護盾能優先抵擋傷害（單次攻擊不會溢傷扣血）。兵種存在克制（±1 傷）：劍士 → 盾牌手 → 鐵錘騎士 → 劍士；白魔 ⇄ 黑魔光暗互克 +1 傷！" },
-  5: { title: "5/8 ⬆️ 主行動階段免費前移", body: "若前排有空位且後排有未被封鎖的單位，在主行動階段可隨時點選後排單位，再點我方前排綠框「⬆️前移」免費補位（不扣行動點、不影響本回合攻擊）！" },
-  6: { title: "6/8 ✨ 魔法卡施放", body: "紫色邊框的是「魔法卡」，不佔場上格子！點選魔法卡後，只需點選高亮目標（或即時生效），就能打出傷害、回血、加盾或逆轉戰局。" },
-  7: { title: "7/8 🔄 結束回合與敗北條件", body: "未花完的行動點最多保留 1 點到下回合；回合結束時手牌上限為 7 張。注意：只有「手牌與牌庫皆空」時結束回合才會判負！" },
-  8: { title: "8/8 🎒 戰術背包（0 費盟友道具）", body: "點左上角「🎒」開啟戰術背包！你在前章抉擇中獲得的盟友針對道具全為「0 費」，每場故事戰鬥中每件皆可免費使用 1 次（不消耗行動點，戰後仍保留至後續章節與最終 BOSS 戰）！" }
+  1: { title: "1/8 ⚡ 行動點與血量", body: "藍色寶石是行動點（每回自動補滿並成長至 5）；主將血量歸 0 即戰敗。", focusSelector: ".ap-bar, #playerGeneral" },
+  2: { title: "2/8 🏰 前排擋刀、後排輸出", body: "前排能擋住敵人直擊主將；遠程兵站後排一樣能安全輸出支援。", focusSelector: ".board" },
+  3: { title: "3/8 ⚔️ 看預測再出手", body: "綠框代表可行動；選中我方兵種後，目標上方會直接顯示<strong>傷血／破盾／擊殺預測</strong>！", focusSelector: ".unit.ready" },
+  4: { title: "4/8 🛡️ 溢傷與克制三角", body: "護盾<strong>會溢傷扣血</strong>；近戰擊殺前排溢傷 ≥ 2 另扣敵將 1 血！克制：劍→盾→鎚→劍（+1）、白魔⇄黑魔（+1），預測標籤會自動幫你算。", focusSelector: "[data-st='taunt'], .pred-badge" },
+  5: { title: "5/8 ⬆️ 隨時免費前移", body: "前排有空位時，可隨時點選後排未封鎖單位，再點前排綠框「⬆️前移」免費補位（不扣費、不影響攻擊）。", focusSelector: ".slot.empty-target" },
+  6: { title: "6/8 ✨ 魔法卡施放", body: "紫框魔法卡不佔格子，點選後照高亮目標施放即可逆轉戰局。", focusSelector: ".h-card.spell" },
+  7: { title: "7/8 🔄 保留行動點與敗北", body: "未用行動點最多留 1 點到下回；手牌與牌庫<strong>皆空</strong>時結束回合才判負。", focusSelector: "#btnEndTurn, [data-pile='p-deck']" },
+  8: { title: "8/8 🎒 0 費戰術背包", body: "點左上角「🎒」每場可用一次盟友 0 費針對道具，戰後保留至後續章節！", focusSelector: "#btnBackpack" }
 };
 
 const LOST_MEMORY_LABELS = {
@@ -9744,6 +9791,8 @@ function render() {
   if (ui.screen === "battle" && !G) ui.screen = "menu";
   const bgEl = document.querySelector(".bg-layer");
   if (bgEl) bgEl.classList.toggle("specialist-arena", isSpecialistArena());
+  const stPop = document.getElementById("statusTipPop");
+  if (stPop) stPop.hidden = true;
   if (ui.screen !== "battle") {
     clearBattleTimers();
     const oldPtr = document.getElementById("tutPointerPill");
@@ -10375,6 +10424,7 @@ function unitBadgesHTML(u) {
   if (d.pierce) out.push(`<span class="badge pierce" data-st="pierce">🏹貫穿</span>`);
   if ((u.tempAtkDown || 0) > 0) out.push(`<span class="badge atkdown" data-st="atkDown">↓−${u.tempAtkDown}攻</span>`);
   if (u.bkLockUntil && u.bkLockUntil >= owner.turns) out.push(`<span class="badge lock" data-st="lock">🔒鎖</span>`);
+  if (u.promoted) out.push(`<span class="badge promoted" data-st="promoted">★醒覺</span>`);
   return out.join("");
 }
 
@@ -10390,10 +10440,15 @@ function unitPreviewHTML(ownerIdx, u) {
       : (seraStealth ? { pierceShield: true, ignoreParry: true } : {});
     const pv = previewDamage(u, calc.raw, pvOpts);
     const uPos = findUnitPos(1, u.uid);
-    const hpDealtPv = (u.shield > 0 && !pvOpts.pierceShield && !pvOpts.shatterFull) ? 0 : pv.finalDmg;
+    const hpDealtPv = (pvOpts.pierceShield || pvOpts.shatterFull) ? pv.finalDmg : Math.max(0, pv.finalDmg - u.shield);
     const willOverkillGen = !!(uPos && uPos.row === "front" && UNIT_DEFS[ap.unit.type].melee && u.type !== "acolyte" && u.type !== "undead_remains" && pv.kill && (hpDealtPv - u.hp) >= 2);
-    const tag = (ap.unit.type === "ash_archer" ? (G.players[0].heroId === "sera" ? "💥清盾全傷 " : "🏹破盾溢傷 ") : (seraStealth ? "🌫️破隱穿盾 " : "")) + (calc.counter > 0 ? "▲克" : calc.counter < 0 ? "▼被克" : "");
-    if (willOverkillGen) return `<div class="pred-badge kill">${tag.trim() ? tag.trim() + " " : ""}💀 擊殺 👑−1</div>`;
+    const isLightDark = (ap.unit.type === "white" && u.type === "black") || (ap.unit.type === "black" && u.type === "white");
+    const counterTag = isLightDark
+      ? `<span class="pv-ld">✦+1光暗</span>`
+      : calc.counter > 0 ? `<span class="pv-adv">▲+1克制</span>`
+      : calc.counter < 0 ? `<span class="pv-dis">▼−1被克</span>` : "";
+    const tag = (ap.unit.type === "ash_archer" ? (G.players[0].heroId === "sera" ? "💥清盾全傷 " : "🏹破盾溢傷 ") : (seraStealth ? "🌫️破隱穿盾 " : "")) + counterTag;
+    if (willOverkillGen) return `<div class="pred-badge overkill">${tag.trim() ? tag.trim() + " " : ""}☠擊殺 💥溢傷−1主將</div>`;
     return predBadgeHTML(pv, tag.trim());
   }
   if (ui.selection.kind === "awakening" && ownerIdx === 0 && isPromotableUnit(u)) {
@@ -10405,7 +10460,7 @@ function unitPreviewHTML(ownerIdx, u) {
   if (ui.selection.kind === "hand" && ui.selection.cardId === "chain_lightning" && ownerIdx === 1 && !u.stealth) {
     const isVera = G.players[0].heroId === "vera";
     const chainCnt = getAllUnits(1).length;
-    return `<div class="pred-badge break">${isVera ? "👑×2 首擊 2傷" : "⚡ 首擊 1傷"} (共${chainCnt}連鎖)</div>`;
+    return `<div class="pred-badge break">${isVera ? "👑×2 首擊2" : "⚡ 首擊1"} (共${chainCnt}跳)</div>`;
   }
   if (ui.selection.kind === "hand" && ui.selection.cardId === "prayer" && ownerIdx === 1) return predBadgeHTML(previewDamage(u, spellDmg(0, getAllUnits(0).length), { isMagic: true }), G.players[0].heroId==="vera"?"👑×2":"");
   if (ui.selection.kind === "hand" && ui.selection.cardId === "hero_sword" && ownerIdx === 1) return `<div class="pred-badge kill">🗡️ 必殺!</div>`;
@@ -11989,7 +12044,50 @@ function bindBattle() {
   });
   const ceCancel = document.getElementById("btnCancelEmptyEnd"); if (ceCancel) ceCancel.addEventListener("click", () => { ui.modal = null; render(); });
   const ceOk = document.getElementById("btnConfirmEmptyEnd"); if (ceOk) ceOk.addEventListener("click", () => { ui.modal = null; tryEndTurn(0); });
+  bindStatusTooltips();
   bindOverlays();
+}
+
+function bindStatusTooltips(root = document) {
+  if (window.__SIM_MODE__ || typeof document === "undefined") return;
+  let tipEl = document.getElementById("statusTipPop");
+  if (!tipEl) {
+    tipEl = document.createElement("div");
+    tipEl.id = "statusTipPop";
+    tipEl.className = "status-tip-popover";
+    tipEl.hidden = true;
+    document.body.appendChild(tipEl);
+  }
+  const hideTip = () => { tipEl.hidden = true; clearTimeout(tipEl._t); };
+  const showTip = (el) => {
+    const key = el.dataset.st;
+    const text = STATUS_TIPS[key] || (STATUS_HELP[key] && STATUS_HELP[key].desc);
+    if (!text) return;
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(244, tipEl.offsetWidth || 220);
+    const h = tipEl.offsetHeight || 36;
+    const x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    const y = (r.top - h - 8 >= 8) ? (r.top - h - 8) : Math.min(window.innerHeight - h - 8, r.bottom + 8);
+    tipEl.style.left = `${x}px`;
+    tipEl.style.top = `${y}px`;
+  };
+  root.querySelectorAll("[data-st]").forEach(el => {
+    el.addEventListener("mouseenter", () => showTip(el));
+    el.addEventListener("mouseleave", hideTip);
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (tipEl.hidden || tipEl._owner !== el) {
+        tipEl._owner = el;
+        showTip(el);
+        clearTimeout(tipEl._t);
+        tipEl._t = setTimeout(hideTip, 2500);
+      } else {
+        hideTip();
+      }
+    });
+  });
 }
 
 window.__GAME_BOOTED__ = true;

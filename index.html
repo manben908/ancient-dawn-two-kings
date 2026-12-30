@@ -2944,6 +2944,8 @@ function shieldCap(p) { return p.heroId === "glen" ? 4 : 3; }
 function isMobile() { return window.innerWidth <= 900; }
 
 function deckStats(deck, opts = {}) {
+  const minUnits = typeof opts.minUnits === "number" ? opts.minUnits : 10;
+  const maxSpells = typeof opts.maxSpells === "number" ? opts.maxSpells : 10;
   let units = 0, spells = 0;
   const counts = {};
   const lockedCards = [];
@@ -2954,15 +2956,88 @@ function deckStats(deck, opts = {}) {
   });
   const overCopy = Object.entries(counts).some(([id, c]) => c > (CARD_DEFS[id].maxCopies || (UNIT_DEFS[id] ? 4 : 3)));
   const kingConflict = (counts.white_king || 0) > 0 && (counts.black_king || 0) > 0;
-  const valid = deck.length === 20 && units >= 10 && spells <= 10 && !overCopy && !kingConflict && lockedCards.length === 0;
+  const valid = deck.length === 20 && units >= minUnits && spells <= maxSpells && !overCopy && !kingConflict && lockedCards.length === 0;
   let reason = "";
   if (lockedCards.length > 0) reason = `含未解鎖卡牌（${lockedCards.map(id => CARD_DEFS[id].name).join("、")}）`;
   else if (deck.length !== 20) reason = `需剛好20張（目前${deck.length}）`;
-  else if (units < 10) reason = `兵種至少10張（目前${units}）`;
-  else if (spells > 10) reason = `魔法最多10張（目前${spells}）`;
+  else if (units < minUnits) reason = `兵種至少${minUnits}張（目前${units}）`;
+  else if (spells > maxSpells) reason = `魔法最多${maxSpells}張（目前${spells}）`;
   else if (kingConflict) reason = "白王與黑王特魔互斥，不可同時放入同一副牌組";
   else if (overCopy) reason = "超過單卡上限（特魔限1／灰燼箭手2／魔法3／兵種4）";
-  return { total: deck.length, units, spells, counts, kingConflict, lockedCards, valid, reason };
+  return { total: deck.length, units, spells, minUnits, maxSpells, counts, kingConflict, lockedCards, valid, reason };
+}
+
+const NG_CHAPTER_ANOMALIES = {
+  1: { icon: "⚔️", name: "叛軍突襲", desc: "雙方劍士出場自帶 +1 護盾" },
+  2: { icon: "🪨", name: "落石封道", desc: "雙方前 2 回合前排中央格被碎石封鎖，無法部署或補位" },
+  3: { icon: "🌊", name: "狂浪顛簸", desc: "每 2 個己方回合結束，未行動的前排單位會被海浪推回後排空位" },
+  4: { icon: "☣️", name: "聖井之毒", desc: "雙方回合開始時，場上兵種受 1 點疫病傷（不致死，最低 1 血）" },
+  5: { icon: "🩸", name: "血月獻祭", desc: "雙方每回合首張傷害魔法追加 +1 魔傷，施放者主將自損 1 血（最低 1 血）" },
+  6: { icon: "🌑", name: "輪迴觀察者", desc: "BOSS 進入階段二時，塞拉現身干預戰場，為 BOSS 召喚 1 名隱密【灰燼箭手】" }
+};
+function getNgFactionState(saveObj) {
+  const s = saveObj || (typeof storySave !== "undefined" ? storySave : null);
+  if (!s || !s.ngPlus) {
+    return { active: false, faction: "none", tier: 0, minUnits: 10, maxSpells: 10, label: "", shortLabel: "", boonText: "", drawbackText: "" };
+  }
+  const w = Number(s.whitePts) || 0, b = Number(s.blackPts) || 0;
+  if (w > b) {
+    const tier = w >= 3 ? 2 : 1;
+    return {
+      active: true, faction: "white", tier, minUnits: 8, maxSpells: 12,
+      label: tier >= 2 ? "☀️ 白王覺醒・自由盟約" : "☀️ 白王陣營・星火共鳴",
+      shortLabel: tier >= 2 ? "☀️白王覺醒" : "☀️白王一階",
+      boonText: tier >= 2
+        ? "開局送 0 費【信徒】；每回合首張魔法 −1 費（最低 1 費）；施法隨機友軍 +1 盾；魔法上限解鎖至 12 張"
+        : "開局送 0 費【信徒】；魔法上限解鎖至 12 張（達 3 白念覺醒首魔 −1 費＋施法加盾）",
+      drawbackText: "仁慈代價：我方主將最大血量 −1（最低 5 血）"
+    };
+  }
+  if (b > w) {
+    const tier = b >= 3 ? 2 : 1;
+    return {
+      active: true, faction: "black", tier, minUnits: 10, maxSpells: 10,
+      label: tier >= 2 ? "👑 黑王覺醒・絕對王座" : "👑 黑王陣營・鐵血徵召",
+      shortLabel: tier >= 2 ? "👑黑王覺醒" : "👑黑王一階",
+      boonText: tier >= 2
+        ? "首名近戰兵 +1 永久攻；我方擊殺敵兵時隨機友軍 +1 永久攻"
+        : "首名出場近戰兵 +1 永久攻（達 3 黑念覺醒擊殺全隊疊攻）",
+      drawbackText: tier >= 2 ? "鐵血代價：我方全場禁療，且敵方兵種出場 +1 血" : "鐵血代價：我方全場禁療"
+    };
+  }
+  return {
+    active: true, faction: "neutral", tier: 0, minUnits: 10, maxSpells: 10,
+    label: "⚖️ 灰燼中立（白黑平衡）",
+    shortLabel: "⚖️灰燼中立",
+    boonText: "暫無陣營恩賜（下次抉擇即偏向白王奇謀或黑王軍團）",
+    drawbackText: "無陣營代價"
+  };
+}
+function getStoryDeckOpts() {
+  const nf = getNgFactionState();
+  return nf.active ? { minUnits: nf.minUnits, maxSpells: nf.maxSpells } : {};
+}
+function autoFixStoryDeckUnits(deck, minUnits = 10) {
+  const out = Array.isArray(deck) ? deck.slice() : STANDARD_DECK.slice();
+  const unitPool = ["sword", "shield", "hammer", "white", "black"];
+  let uCnt = out.filter(id => UNIT_DEFS[id]).length;
+  while (uCnt < minUnits) {
+    const spIdx = out.findIndex(id => SPELL_DEFS[id]);
+    if (spIdx === -1) break;
+    let pick = null;
+    for (const uid of unitPool) {
+      if (out.filter(x => x === uid).length < 4) { pick = uid; break; }
+    }
+    if (!pick) break;
+    out.splice(spIdx, 1, pick);
+    uCnt++;
+  }
+  return out;
+}
+function isNgRockfallBlocked(pIdx, row, col) {
+  if (!G || G.mode !== "story" || !G.storyNgPlus || G.storyChapter !== 2) return false;
+  const p = G.players && G.players[pIdx];
+  return row === "front" && col === 1 && !!p && p.turns <= 2;
 }
 
 function applyDeckSort() {
@@ -2980,11 +3055,20 @@ function createPlayer(heroId, deckIds, isAI, name) {
 }
 function createUnit(type, ownerIdx, overrideHp = null, withShield = true, rowHint = null) {
   const d = UNIT_DEFS[type], p = G.players[ownerIdx];
-  const maxHp = d.hp + (type === "ash_archer" && p.heroId === "sera" ? 1 : 0);
+  let maxHp = d.hp + (type === "ash_archer" && p.heroId === "sera" ? 1 : 0);
+  if (G && G.mode === "story" && G.storyNgPlus && G.ngFaction === "black" && G.ngTier >= 2 && ownerIdx === 1) {
+    maxHp += 1;
+  }
   let sh = withShield ? d.shield : 0;
   if (withShield && type === "shield" && p.heroId === "glen") sh += 1;
+  if (withShield && G && G.mode === "story" && G.storyNgPlus && G.storyChapter === 1 && type === "sword") sh += 1;
+  let permAtk = 0;
+  if (G && G.mode === "story" && G.storyNgPlus && G.ngFaction === "black" && G.ngTier >= 1 && ownerIdx === 0 && !p.ngBlackFirstMeleeDone && (type === "sword" || type === "shield" || type === "hammer")) {
+    p.ngBlackFirstMeleeDone = true;
+    permAtk += 1;
+  }
   const stealth = !!d.stealth || (p.heroId === "sera" && rowHint === "back");
-  return { uid: nextUid(), type, ownerIdx, promoted: false, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk: 0, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, fireRainFromStealth: false, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
+  return { uid: nextUid(), type, ownerIdx, promoted: false, hp: overrideHp !== null ? Math.min(overrideHp, maxHp) : maxHp, maxHp, shield: Math.min(sh, shieldCap(p)), summonedTurn: p.turns, canAct: false, extraAttacks: 0, generalAttacks: 0, tempAtk: 0, permAtk, tempAtkDown: 0, tempAtkDownUntil: null, bkLockUntil: null, stealth, fireRainFromStealth: false, chargeOnlyUnit: false, parryReady: !!d.parry, curses: [], casting: false, castDueTurn: null };
 }
 const AWAKENING_DEFS = {
   sword:          { title: "劍聖",       preview: "+1/+1｜斬殺HP≤3敵兵(否則4真傷)＋立即行動" },
@@ -3365,6 +3449,15 @@ function onUnitDeath(unit) {
       }
     }
   });
+  if (G.mode === "story" && G.storyNgPlus && G.ngFaction === "black" && G.ngTier >= 2 && unit.ownerIdx === 1 && !G.over) {
+    const allies = getAllUnits(0);
+    if (allies.length > 0) {
+      const pick = allies[Math.floor(Math.random() * allies.length)].unit;
+      pick.permAtk = (pick.permAtk || 0) + 1;
+      spawnFloat(`[data-uid="${pick.uid}"]`, "👑+1攻!", "#ff9b54");
+      addLog(`👑 【黑王覺醒・絕對王座】擊殺敵兵！${UNIT_DEFS[pick.type].name} 獲得 +1 永久攻擊！`, "skill");
+    }
+  }
   syncBossSeraState(0);
   syncBossSeraState(1);
 }
@@ -3396,6 +3489,12 @@ function checkBossPhaseTransition(bossIdx) {
       bp.heroShield = (bp.heroShield || 0) + 2;
       addLog(`👑 【BOSS 階段二：王座降臨】黑王召喚盾牌手、全場 1 傷並獲 +2 主將護盾！`, "ai");
       playSfx("fire");
+      if (G.storyNgPlus && G.storyChapter === 6 && !bp.ngSeraIntervened) {
+        bp.ngSeraIntervened = true;
+        const sa = spawnBossUnit(bossIdx, "ash_archer", "back", false);
+        addLog(`🌑 【二周目異象・輪迴觀察者】塞拉冷笑現身：「又一次輪迴嗎？這次可沒那麼簡單！」${sa ? "為黑王召喚隱密【灰燼箭手】！" : ""}`, "ai");
+        if (!window.__SIM_MODE__) showToast("🌑 塞拉介入戰場！為黑王召喚隱密【灰燼箭手】！");
+      }
     }
     if (bp.bossPhase < 3 && bp.hp <= 3) {
       if (bp.hp < 1) bp.hp = 1;
@@ -3426,6 +3525,12 @@ function checkBossPhaseTransition(bossIdx) {
       if (!wm) getAllUnits(bossIdx).forEach(({ unit }) => { unit.permAtk = (unit.permAtk || 0) + 1; });
       addLog(`☀️ 【BOSS 階段二：曙光審判】白王淨化全軍${blocked ? "（受禁療無法回血）" : "並回 2 血"}，召喚白魔法士支援！`, "ai");
       playSfx("heal");
+      if (G.storyNgPlus && G.storyChapter === 6 && !bp.ngSeraIntervened) {
+        bp.ngSeraIntervened = true;
+        const sa = spawnBossUnit(bossIdx, "ash_archer", "back", false);
+        addLog(`🌑 【二周目異象・輪迴觀察者】塞拉冷笑現身：「又一次輪迴嗎？這次可沒那麼簡單！」${sa ? "為白王召喚隱密【灰燼箭手】！" : ""}`, "ai");
+        if (!window.__SIM_MODE__) showToast("🌑 塞拉介入戰場！為白王召喚隱密【灰燼箭手】！");
+      }
     }
     if (bp.bossPhase < 3 && bp.hp <= 4) {
       if (bp.hp < 1) bp.hp = 1;
@@ -4016,7 +4121,7 @@ function isGentleEasyMode() {
 }
 function spellPlayable(cardId, pIdx) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx, def = SPELL_DEFS[cardId];
-  if (!def || effectiveAp(p) < def.cost) return false;
+  if (!def || effectiveAp(p) < effectiveCardCost(cardId, pIdx)) return false;
   const al = getAllUnits(pIdx), en = getAllUnits(oppIdx), visEn = en.filter(x => !x.unit.stealth);
   switch (cardId) {
     case "bless": return al.length > 0;
@@ -4164,7 +4269,17 @@ function beginTurn(pIdx) {
   if (G.over) return;
   G.current = pIdx; G.totalTurns += 1;
   const p = G.players[pIdx]; p.turns += 1;
-  p.supplyUsed = false; p.swapUsed = false; p.leoUsed = false; p.brownStormUsed = false; p.wallActive = false; p.seraBladeEarnedThisTurn = false; p.tutDemoDone = false; p.aiAdvDone = false; p.easyCardsPlayed = 0; p.easyAttacksDone = 0;
+  p.supplyUsed = false; p.swapUsed = false; p.leoUsed = false; p.brownStormUsed = false; p.wallActive = false; p.seraBladeEarnedThisTurn = false; p.tutDemoDone = false; p.aiAdvDone = false; p.easyCardsPlayed = 0; p.easyAttacksDone = 0; p.ngWhiteFirstSpellUsed = false; p.ngCh5BloodUsed = false;
+  if (G.mode === "story" && G.storyNgPlus && G.ngFaction === "black" && G.ngTier >= 1 && pIdx === 0) {
+    p.noHealUntil = p.turns + 99;
+  }
+  if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 4) {
+    let plagued = 0;
+    getAllUnits(pIdx).forEach(({ unit }) => {
+      if (unit.hp > 1) { unit.hp -= 1; plagued++; spawnFloat(`[data-uid="${unit.uid}"]`, "☣️−1", "#8fd14f"); }
+    });
+    if (plagued > 0) addLog(`☣️ 【二周目異象・聖井之毒】${p.name} 場上 ${plagued} 名兵種受 1 點疫病傷（不致死）。`, p.isAI ? "ai" : "sys");
+  }
   if (p.heroInvuln) {
     p.heroInvuln = false;
     p.discard.push("otherworld_ward");
@@ -4284,7 +4399,7 @@ function beginTurn(pIdx) {
 
 function moveUnitAdvance(pIdx, uid, destCol) {
   const p = G.players[pIdx], pos = findUnitPos(pIdx, uid);
-  if (!pos || pos.row !== "back" || isAdvanceBlocked(pos.unit) || p.board.front[destCol]) return false;
+  if (!pos || pos.row !== "back" || isAdvanceBlocked(pos.unit) || p.board.front[destCol] || isNgRockfallBlocked(pIdx, "front", destCol)) return false;
   p.board.back[pos.col] = null; p.board.front[destCol] = pos.unit;
   if (pos.unit.stealth && !UNIT_DEFS[pos.unit.type].stealth) { pos.unit.stealth = false; spawnCardVfx(`[data-slot="${pIdx}:front:${destCol}"]`, "stealth_off"); }
   addLog(`${p.name} 將 ${UNIT_DEFS[pos.unit.type].name} 補位至前線${destCol + 1}。`, p.isAI ? "ai" : ""); playSfx("card");
@@ -4318,13 +4433,19 @@ function useSupply(pIdx) {
   spendAp(p, 2); p.supplyUsed = true; const c = drawCard(pIdx);
   addLog(`${p.name} 軍需補給抽1張牌。`, p.isAI ? "ai" : ""); playSfx("card"); checkGameOver(); return !!c;
 }
-function effectiveCardCost(id) {
+function effectiveCardCost(id, pIdx) {
   if (G && G.prologueTutorial === 2 && id === "acolyte") return 0;
-  return CARD_DEFS[id] ? CARD_DEFS[id].cost : 0;
+  let c = CARD_DEFS[id] ? CARD_DEFS[id].cost : 0;
+  const idx = (typeof pIdx === "number") ? pIdx : (G ? G.current : 0);
+  if (G && G.mode === "story" && G.storyNgPlus && G.ngFaction === "white" && G.ngTier >= 2 && idx === 0 && SPELL_DEFS[id]) {
+    const p = G.players && G.players[0];
+    if (p && !p.ngWhiteFirstSpellUsed && c > 1) c = Math.max(1, c - 1);
+  }
+  return c;
 }
 function summonUnit(pIdx, handIdx, row, col) {
-  const p = G.players[pIdx], id = p.hand[handIdx], d = UNIT_DEFS[id], cost = effectiveCardCost(id);
-  if (!d || effectiveAp(p) < cost || p.board[row][col]) return false;
+  const p = G.players[pIdx], id = p.hand[handIdx], d = UNIT_DEFS[id], cost = effectiveCardCost(id, pIdx);
+  if (!d || effectiveAp(p) < cost || p.board[row][col] || isNgRockfallBlocked(pIdx, row, col)) return false;
   spendAp(p, cost); p.hand.splice(handIdx, 1);
   const u = createUnit(id, pIdx, null, true, row); p.board[row][col] = u;
   const glenTag = (p.heroId === "glen" && id === "shield") ? "（葛蘭被動+1盾）" : "";
@@ -4906,7 +5027,9 @@ function playSpell(pIdx, handIdx, info = {}) {
   if (id === "shadow_smoke") {
     if (!info.uid || !findUnitPos(pIdx, info.uid)) return false;
   }
-  spendAp(p, d.cost); p.hand.splice(handIdx, 1);
+  spendAp(p, effectiveCardCost(id, pIdx)); p.hand.splice(handIdx, 1);
+  const _ngWhiteShieldAfter = !!(G.mode === "story" && G.storyNgPlus && G.ngFaction === "white" && G.ngTier >= 2 && pIdx === 0);
+  if (_ngWhiteShieldAfter) p.ngWhiteFirstSpellUsed = true;
   if (id !== "charm" && p.veraLockedSpells > 0) p.veraLockedSpells -= 1;
   const logHandledSpells = new Set(["hero_sword", "iron_wall", "hammer_storm", "charm", "nameless_blade", "white_king", "black_king"]);
   if (!logHandledSpells.has(id)) {
@@ -4918,7 +5041,31 @@ function playSpell(pIdx, handIdx, info = {}) {
   }
   if (id === "trap") { p.trapSet = true; addLog(`${p.name} 蓋放了一張秘密卡片。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   if (id === "otherworld_ward") { p.heroInvuln = true; drawCard(pIdx); drawCard(pIdx); addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片，並抽了 2 張牌！` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始），並抽了 2 張牌！`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
-  p.discard.push(id); playSpellEffect(pIdx, id, info); ui.selection = null; checkGameOver(); return true;
+  p.discard.push(id); playSpellEffect(pIdx, id, info);
+  if (_ngWhiteShieldAfter && !G.over) {
+    const allies = getAllUnits(pIdx).filter(x => x.unit.shield < shieldCap(p));
+    if (allies.length > 0) {
+      const pick = allies[Math.floor(Math.random() * allies.length)].unit;
+      pick.shield = Math.min(shieldCap(p), pick.shield + 1);
+      spawnCardVfx(pick.uid, "shield_up");
+      spawnFloat(`[data-uid="${pick.uid}"]`, "☀️+1盾", "#6ab7ff");
+      addLog(`☀️ 【白王覺醒・自由盟約】施法共鳴！${UNIT_DEFS[pick.type].name} 獲得 +1 護盾！`, "skill");
+    }
+  }
+  if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 5 && !p.ngCh5BloodUsed && !G.over) {
+    if (id === "fireball" || id === "chain_lightning" || id === "judgment_bell" || id === "death_ward") {
+      p.ngCh5BloodUsed = true;
+      if (p.hp > 1) { p.hp -= 1; spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "🩸−1血", "#ff5f6d"); }
+      const enUnits = getAllUnits(1 - pIdx);
+      if (enUnits.length > 0) {
+        applyDamageToUnit(enUnits[0].unit, 1, "血月獻祭", { isMagic: true });
+      } else if (!G.over) {
+        applyDamageToGeneral(1 - pIdx, 1, "血月獻祭");
+      }
+      addLog(`🩸 【二周目異象・血月獻祭】${p.name} 以血祭法，追加 1 點魔傷（主將自損 1 血）！`, p.isAI ? "ai" : "skill");
+    }
+  }
+  ui.selection = null; checkGameOver(); return true;
 }
 function executeHeroSkill(pIdx, payload = {}) {
   const p = G.players[pIdx], oppIdx = 1 - pIdx;
@@ -4989,6 +5136,17 @@ function finalizeEndTurn(pIdx) {
     playSfx(G.winner === 0 ? "win" : "lose");
     if (!window.__SIM_MODE__) { ui.modal = { type: "gameover" }; render(); }
     return;
+  }
+  if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 3 && !G.over && p.turns > 0 && p.turns % 2 === 0) {
+    let pushed = 0;
+    for (let i = 0; i < 3; i++) {
+      const u = p.board.front[i];
+      if (u && u.canAct) {
+        const eb = p.board.back.findIndex(s => !s);
+        if (eb !== -1) { p.board.back[eb] = u; p.board.front[i] = null; pushed++; }
+      }
+    }
+    if (pushed > 0) addLog(`🌊 【二周目異象・狂浪顛簸】海浪席捲！${p.name} ${pushed} 名未行動前排單位被推回後排！`, p.isAI ? "ai" : "sys");
   }
   getAllUnits(pIdx).forEach(({ unit }) => {
     unit.curses = unit.curses.filter(c => c.expiresTurn > p.turns);
@@ -6371,6 +6529,60 @@ function runSelfTests() {
   const vDmgs = [10 - vCl1.hp, 10 - vCl2.hp, 10 - vCl3.hp].sort((a, b) => a - b);
   const t94Ok = (10 - vCl1.hp) === 2 && vDmgs[0] === 2 && vDmgs[1] === 4 && vDmgs[2] === 6 && (vDmgs[0] + vDmgs[1] + vDmgs[2]) === 12;
   ok("94. 薇拉施放連鎖閃電享×2加成：對3名無盾敵兵依序造成2/4/6傷(共12傷)", t94Ok);
+
+  // Test 95: NG+ dynamic faction switching & 8-unit/12-spell allowance + autoFixStoryDeckUnits
+  const prevSave95 = JSON.stringify(storySave);
+  storySave = defaultStorySave(); storySave.ngPlus = true; storySave.whitePts = 3; storySave.blackPts = 1;
+  const nfW = getNgFactionState();
+  const deck8u12s = ["sword","sword","sword","sword","shield","shield","shield","shield","fireball","fireball","fireball","heal","heal","heal","guard","guard","guard","bless","bless","bless"];
+  const stNgW = deckStats(deck8u12s, getStoryDeckOpts());
+  storySave.blackPts = 4; // switch from White to Black mid-run!
+  const nfB = getNgFactionState();
+  const stNgB = deckStats(deck8u12s, getStoryDeckOpts());
+  const fixedDeckB = autoFixStoryDeckUnits(deck8u12s, nfB.minUnits);
+  const stNgBFixed = deckStats(fixedDeckB, getStoryDeckOpts());
+  ok("95. 二周目動態轉陣：白王解鎖8兵12魔、中途轉黑王自動判定並支援一鍵補兵合規", nfW.faction === "white" && nfW.tier === 2 && stNgW.valid && nfB.faction === "black" && nfB.tier === 2 && !stNgB.valid && stNgBFixed.valid);
+
+  // Test 96: NG+ White Faction Tier 2 (opening 0-cost acolyte, -1 maxHp, first spell -1 AP + random ally +1 shield)
+  storySave = defaultStorySave(); storySave.ngPlus = true; storySave.whitePts = 3; storySave.blackPts = 0; storySave.selectedHero = "leo";
+  startStoryBattle(1, { heroId: "leo" });
+  const t96InitOk = G.ngFaction === "white" && G.ngTier === 2 && G.players[0].maxHp === 6 && G.players[0].hand.includes("acolyte");
+  G.current = 0; G.phase = "main"; G.players[0].ap = 2; G.players[0].ngWhiteFirstSpellUsed = false;
+  const wAlly96 = createUnit("sword", 0, null, false); wAlly96.shield = 0; G.players[0].board.front[0] = wAlly96;
+  const wEn96 = createUnit("shield", 1, 5, false); G.players[1].board.front[0] = wEn96;
+  G.players[0].hand = ["fireball"]; // base cost 2 -> discounted to 1 AP
+  const discCost96 = effectiveCardCost("fireball", 0);
+  playSpell(0, 0, { uid: wEn96.uid });
+  const t96SpellOk = discCost96 === 1 && G.players[0].ap === 1 && wAlly96.shield === 1;
+  ok("96. 二周目白王覺醒：開局送0費信徒、主將-1血、每回合首魔-1費並施法隨機+1盾", t96InitOk && t96SpellOk);
+
+  // Test 97: NG+ Black Faction Tier 2 (noHeal, first melee +1 ATK, enemy +1 HP, kill grants ally +1 ATK)
+  storySave = defaultStorySave(); storySave.ngPlus = true; storySave.whitePts = 0; storySave.blackPts = 3; storySave.selectedHero = "leo";
+  startStoryBattle(1, { heroId: "leo" });
+  const bEn97 = createUnit("shield", 1, null, false); // base 5 HP -> 6 HP
+  const bMy97 = createUnit("sword", 0, null, false);  // first melee -> +1 permAtk
+  G.players[0].board.front[0] = bMy97;
+  G.players[1].board.front[0] = bEn97;
+  bEn97.hp = 1;
+  applyDamageToUnit(bEn97, 2, "擊殺測試");
+  const t97Ok = isHealBlocked(0) && bEn97.maxHp === 6 && bMy97.permAtk === 2; // +1 first melee +1 kill
+  ok("97. 二周目黑王覺醒：我方禁療、首近戰+1攻、敵兵+1血且擊殺敵兵全隊隨機+1攻", t97Ok);
+
+  // Test 98: NG+ Chapter Anomalies (Ch.1 Sword +1 shield, Ch.2 Rockfall center block, Ch.6 Sera Phase 2 ambush)
+  storySave = defaultStorySave(); storySave.ngPlus = true; storySave.whitePts = 0; storySave.blackPts = 0;
+  startStoryBattle(1, { heroId: "leo" });
+  const ch1Sw = createUnit("sword", 0, null, true);
+  const ch1Ok = ch1Sw.shield === 1;
+  startStoryBattle(2, { heroId: "leo" });
+  G.players[0].turns = 1; G.players[0].ap = 5; G.players[0].hand = ["sword"];
+  const ch2Blocked = !summonUnit(0, 0, "front", 1);
+  storySave.whitePts = 5;
+  startStoryBattle(6, { heroId: "leo" });
+  G.players[1].hp = 6;
+  checkBossPhaseTransition(1);
+  const ch6SeraOk = !!G.players[1].ngSeraIntervened && getAllUnits(1).some(x => x.unit.type === "ash_archer");
+  ok("98. 二周目每章異象：Ch1劍士+1盾、Ch2前2回落石封鎖中央格、Ch6階段二塞拉介入召喚灰燼箭手", ch1Ok && ch2Blocked && ch6SeraOk);
+  storySave = JSON.parse(prevSave95);
 
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
@@ -9144,7 +9356,7 @@ function exitStoryDeckBuilder(commitDeck) {
   if (!ctx || ctx.mode !== "storyPrep") {
     ui.screen = "menu"; ui.manualSwapIdx = null; render(); return;
   }
-  const st = deckStats(ui.customDeck);
+  const st = deckStats(ui.customDeck, getStoryDeckOpts());
   if (commitDeck) {
     if (st.lockedCards.length > 0) {
       showToast("🔒 牌組內含尚未解鎖的卡牌，請先移出或通關故事解鎖！");
@@ -9306,7 +9518,7 @@ function startStoryBattle(chapterNum, opts = {}) {
   let pDeck = STANDARD_DECK.slice();
   if (canPrep) {
     const rawDeck = (opts && Array.isArray(opts.deck)) ? opts.deck : storySave.storyDeck;
-    const stStory = deckStats(Array.isArray(rawDeck) ? rawDeck : []);
+    const stStory = deckStats(Array.isArray(rawDeck) ? rawDeck : [], getStoryDeckOpts());
     if (stStory.lockedCards.length > 0 && !window.__SIM_MODE__) {
       showToast("🔒 故事牌組內含尚未解鎖的卡牌，已暫時改以標準牌組出戰！");
     } else if (stStory.valid) {
@@ -9328,8 +9540,17 @@ function startStoryBattle(chapterNum, opts = {}) {
 
   const prevDiff = ui.difficulty;
   ui.difficulty = cfg.diff;
+  const ngState = ng ? getNgFactionState() : { active: false, faction: "none", tier: 0 };
+  const ngAnomaly = ng ? (NG_CHAPTER_ANOMALIES[cfg.ch] || null) : null;
   const p0 = createPlayer(pHeroId, pDeck, false, pName);
   if (pHeroId === "traveler") p0.disableSkill = true;
+  if (ng && ngState.faction === "white" && ngState.tier >= 1) {
+    p0.maxHp = Math.max(5, p0.maxHp - 1);
+    p0.hp = p0.maxHp;
+  }
+  if (ng && ngState.faction === "black" && ngState.tier >= 1) {
+    p0.noHealUntil = 999;
+  }
   const p1 = createPlayer(cfg.enemyHero, aiDeck, true, getHeroDef(cfg.enemyHero).name);
   p1.hp = cfg.enemyHp;
   p1.maxHp = cfg.enemyHp;
@@ -9350,6 +9571,9 @@ function startStoryBattle(chapterNum, opts = {}) {
     storyIsBoss: cfg.isBoss,
     storyRoute: cfg.route || null,
     storyNgPlus: ng,
+    ngFaction: ng ? ngState.faction : "none",
+    ngTier: ng ? ngState.tier : 0,
+    ngAnomaly: ngAnomaly,
     storyDisableTimer: cfg.disableTimer,
     storyPrevDiff: prevDiff,
     players: [p0, p1],
@@ -9358,6 +9582,9 @@ function startStoryBattle(chapterNum, opts = {}) {
 
   for (let i = 0; i < (first === 0 ? 4 : 5); i++) drawCard(0);
   for (let i = 0; i < (first === 1 ? 4 : 5); i++) drawCard(1);
+  if (ng && ngState.faction === "white" && ngState.tier >= 1) {
+    p0.hand.push("acolyte");
+  }
   G.players[1 - first].tempAp = 2;
 
   // Story Backpack: ALL Story battles load currently collected Story Items (0 AP, 1 use per battle; storySave.backpackItemIds stays intact!)
@@ -9367,6 +9594,12 @@ function startStoryBattle(chapterNum, opts = {}) {
     .map(it => Object.assign({}, it));
 
   addLog(`📖 ${cfg.title}（${ng ? "二周目" : "一周目"}）開戰！對手：${p1.name}（${p1.maxHp}血）`, "sys");
+  if (ng && ngState.active && ngState.faction !== "neutral") {
+    addLog(`⚖️ 【二周目法則・${ngState.label}】${ngState.boonText}｜${ngState.drawbackText}`, "skill");
+  }
+  if (ng && ngAnomaly) {
+    addLog(`${ngAnomaly.icon} 【二周目本章異象・${ngAnomaly.name}】${ngAnomaly.desc}`, "sys");
+  }
   if (cfg.isBoss) {
     addLog(`👑 三階段 BOSS 戰啟動！階段一生效，背包已裝載 ${ui.backpackItems.length} 件盟友針對道具！`, "skill");
   } else if (ui.backpackItems.length > 0) {
@@ -9430,6 +9663,7 @@ function handleStoryBattleVictory(gameObj) {
 function applyStoryChoice(chapterNum, side) {
   const chCfg = STORY_CHOICES[chapterNum];
   if (!chCfg) return;
+  const prevNg = storySave.ngPlus ? getNgFactionState() : null;
   const picked = side === "white" ? chCfg.white : chCfg.black;
   if (side === "white") storySave.whitePts += 1;
   else storySave.blackPts += 1;
@@ -9440,6 +9674,16 @@ function applyStoryChoice(chapterNum, side) {
     storySave.backpackItemIds.push(picked.itemId);
   }
   storySave.chapter = Math.max(storySave.chapter, chapterNum + 1);
+  if (storySave.ngPlus && !window.__SIM_MODE__) {
+    const nextNg = getNgFactionState();
+    if (prevNg && prevNg.faction !== nextNg.faction) {
+      if (nextNg.faction === "white") showToast(prevNg.faction === "black" ? "🕊️ 迷途知返・已轉入白王陣營！魔法上限解鎖至 12 張！" : "☀️ 已進入白王陣營！魔法上限解鎖至 12 張，開局加贈 0 費信徒！");
+      else if (nextNg.faction === "black") showToast(prevNg.faction === "white" ? "🩸 信念動搖・已轉入黑王陣營！近戰軍團強化啟動！" : "👑 已進入黑王陣營！首名近戰兵 +1 攻，鐵血法則啟動！");
+      else showToast("⚖️ 白黑之念重歸平衡（灰燼中立）！");
+    } else if (prevNg && nextNg.tier > prevNg.tier && nextNg.tier >= 2) {
+      showToast(`✨ ${nextNg.label} 覺醒！二階陣營法則已全面啟動！`);
+    }
+  }
   saveStoryProgress(true);
   openStoryScene("ch" + chapterNum, side === "white" ? "post_white" : "post_black");
 }
@@ -9530,7 +9774,19 @@ function storyMapHTML() {
     </div>`;
   }).join("");
 
+  const ngInfoStrip = storySave.ngPlus ? (() => {
+    const nf = getNgFactionState();
+    const curAnom = NG_CHAPTER_ANOMALIES[Math.min(6, Math.max(1, curCh))];
+    return `<div class="ng-hero-bar" style="flex-direction:column;align-items:stretch;gap:4px;background:rgba(255,248,232,0.92);border-color:${nf.faction==="white"?"#d4a648":nf.faction==="black"?"#7b3fa0":"#9a7a4f"};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:900;color:#2b1709;">${escHTML(nf.label)}</span>
+        <span style="font-size:10.5px;font-weight:800;color:#6c4c26;">組牌規則：兵 ≥ ${nf.minUnits}｜魔 ≤ ${nf.maxSpells}</span>
+      </div>
+      <div style="font-size:10.5px;color:#3d2814;line-height:1.4;">✨ <strong>恩賜：</strong>${escHTML(nf.boonText)}<br/>⚠️ <strong>代價：</strong>${escHTML(nf.drawbackText)}${curAnom ? `<br/>${curAnom.icon} <strong>下章異象【${escHTML(curAnom.name)}】：</strong>${escHTML(curAnom.desc)}` : ""}</div>
+    </div>`;
+  })() : "";
   const ngHeroPicker = storySave.ngPlus ? `
+    ${ngInfoStrip}
     <div class="ng-hero-bar">
       <span style="font-size:11px;font-weight:900;color:#3b240c;">👑 二周目出戰主將：</span>
       ${getStoryEligibleHeroes(1, true).map(hid => {
@@ -10281,7 +10537,9 @@ function menuHTML() {
 }
 
 function builderHTML() {
-  const st = deckStats(ui.customDeck);
+  const isStoryPrepBuilder = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "storyPrep");
+  const deckOpts = isStoryPrepBuilder ? getStoryDeckOpts() : {};
+  const st = deckStats(ui.customDeck, deckOpts);
   const filtered = ALL_CARD_IDS.filter(id => ui.poolTab === "all" || CARD_DEFS[id].kind === ui.poolTab);
   const perPage = isMobile() ? 6 : 10;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
@@ -10295,7 +10553,7 @@ function builderHTML() {
     const d = CARD_DEFS[id], isSp = d.kind === "spell", cnt = st.counts[id] || 0, lim = d.maxCopies || (isSp ? 3 : 4);
     const locked = !isCardUnlocked(id);
     const kingBlocked = !locked && ((id === "white_king" && (st.counts.black_king || 0) > 0) || (id === "black_king" && (st.counts.white_king || 0) > 0));
-    const maxed = locked || cnt >= lim || st.total >= 20 || (isSp && st.spells >= 10) || kingBlocked;
+    const maxed = locked || cnt >= lim || st.total >= 20 || (isSp && st.spells >= st.maxSpells) || kingBlocked;
     const spSpec = isSp && d.maxCopies === 1 ? "special-spell" : "";
     const isInsp = builderInspectId === id ? "inspected" : "";
     const poolDescTxt = locked ? getCardLockReason(id) : d.desc;
@@ -10323,7 +10581,6 @@ function builderHTML() {
     }
   }
 
-  const isStoryPrepBuilder = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "storyPrep");
   const prepCh = isStoryPrepBuilder ? ui.builderReturnContext.ch : 2;
   const prepHeroDef = getHeroDef(storySave.selectedHero || "traveler");
   const prepHeroLabel = (storySave.selectedHero === "traveler") ? `旅人 ${getStoryPlayerName()}` : prepHeroDef.name;
@@ -10337,8 +10594,8 @@ function builderHTML() {
           ? `<span class="counter-pill ok" title="請於戰前整備視窗切換故事出戰主將">📖 ${escHTML(prepHeroLabel)}</span>`
           : `<button class="btn-secondary" id="btnPickHero">👑 ${HEROES[ui.heroId].name}</button>`}
         <span class="counter-pill ${st.total===20?"ok":"bad"}">${st.total}/20</span>
-        <span class="counter-pill ${st.units>=10?"ok":"bad"}">兵 ${st.units}≥10</span>
-        <span class="counter-pill ${st.spells<=10?"ok":"bad"}">魔 ${st.spells}≤10</span>
+        <span class="counter-pill ${st.units>=st.minUnits?"ok":"bad"}">兵 ${st.units}≥${st.minUnits}</span>
+        <span class="counter-pill ${st.spells<=st.maxSpells?"ok":"bad"}">魔 ${st.spells}≤${st.maxSpells}</span>
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
         ${bgmQuickBtnHTML()}
@@ -10528,10 +10785,11 @@ function laneHTML(ownerIdx, row) {
   const selUnitPos = (G.current === 0 && G.phase === "main" && ui.selection && ui.selection.kind === "unit") ? findUnitPos(0, ui.selection.uid) : null;
   const selCanFreeAdv = !!(selUnitPos && selUnitPos.row === "back" && !isAdvanceBlocked(selUnitPos.unit));
   return `<div class="lane">${b.map((u, col) => {
-    const isSummonTarg = G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId];
-    const isAdvTarg = G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && row === "front" && selCanFreeAdv;
+    const isRockBlocked = isNgRockfallBlocked(ownerIdx, row, col);
+    const isSummonTarg = !isRockBlocked && G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId];
+    const isAdvTarg = !isRockBlocked && G.current === 0 && ownerIdx === 0 && !u && G.phase === "main" && row === "front" && selCanFreeAdv;
     const empT = isSummonTarg || isAdvTarg;
-    if (!u) return `<div class="slot ${row} ${empT?"empty-target":""}" data-slot="${ownerIdx}:${row}:${col}"><span class="slot-label">${isAdvTarg?"⬆️前移":isSummonTarg?"置此":""}</span></div>`;
+    if (!u) return `<div class="slot ${row} ${empT?"empty-target":""}" data-slot="${ownerIdx}:${row}:${col}" ${isRockBlocked?`style="background:rgba(90,72,54,0.68);border-style:solid;border-color:#8b6f4e;" title="二周目 Ch.2 異象【落石封道】：前 2 回合中央格封鎖"`:""}><span class="slot-label">${isRockBlocked?"🪨落石":isAdvTarg?"⬆️前移":isSummonTarg?"置此":""}</span></div>`;
     const sel = ui.selection && ((ui.selection.kind==="unit"||ui.selection.kind==="advance") && ui.selection.uid===u.uid || ui.selection.firstSwapUid===u.uid);
     const targ = isUnitTarg(ownerIdx, u, row);
     const canAct = ownerIdx === 0 && canUnitAct(u, 0);
@@ -10572,7 +10830,7 @@ function battleHTML() {
   const tCls = G.current === 1 ? "ai" : G.phase === "advance" ? "adv" : "";
 
   const handCards = p.hand.map((id, idx) => {
-    const d = CARD_DEFS[id], isSp = d.kind === "spell", cost = effectiveCardCost(id);
+    const d = CARD_DEFS[id], isSp = d.kind === "spell", cost = effectiveCardCost(id, 0);
     const sel = ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx;
     const ok = myTurn && G.phase === "main" && effectiveAp(p) >= cost && (!isSp || spellPlayable(id, 0));
     const hBonus = (!isSp && getHeroDef(p.heroId).unit === id) ? `<span class="hand-bonus-tag">👑加成</span>` : (p.heroId === "vera" && !d.noVeraDouble && (id === "fireball" || id === "trap" || id === "prayer" || id === "judgment_bell" || id === "death_ward" || id === "chain_lightning")) ? `<span class="hand-bonus-tag">👑×2傷</span>` : (d.token ? `<span class="hand-bonus-tag">專屬</span>` : (d.maxCopies === 1) ? `<span class="hand-bonus-tag">特魔</span>` : "");
@@ -10646,7 +10904,9 @@ function battleHTML() {
         <div class="b-board">
           ${laneHTML(1, "back")}
           ${laneHTML(1, "front")}
-          <div class="mid-line">${isSpecArena ? "🔥 專精烈焰戰場 ｜ 前線 → 後線 → 主將 🔥" : "⚜️ 前線 → 後線 → 主將 ⚜️"}</div>
+          <div class="mid-line">${G.mode === "story" && G.storyNgPlus && G.ngAnomaly
+            ? `${G.ngAnomaly.icon} ${escHTML(G.ngAnomaly.name)}${G.ngFaction && G.ngFaction !== "none" && G.ngFaction !== "neutral" ? ` ｜ ${escHTML(getNgFactionState().shortLabel)}` : ""} ｜ 前線→後線→主將`
+            : (isSpecArena ? "🔥 專精烈焰戰場 ｜ 前線 → 後線 → 主將 🔥" : "⚜️ 前線 → 後線 → 主將 ⚜️")}</div>
           ${laneHTML(0, "front")}
           ${laneHTML(0, "back")}
         </div>
@@ -11112,7 +11372,9 @@ function overlaysHTML() {
       const selDef = getHeroDef(selId);
       const selFullName = selId === "traveler" ? `無名旅人 ${getStoryPlayerName()}` : selDef.name;
       const sDeck = Array.isArray(storySave.storyDeck) && storySave.storyDeck.length ? storySave.storyDeck : STANDARD_DECK;
-      const st = deckStats(sDeck);
+      const st = deckStats(sDeck, getStoryDeckOpts());
+      const ngState = ng ? getNgFactionState() : null;
+      const ngAnom = ng ? NG_CHAPTER_ANOMALIES[ch] : null;
       const enemyDef = getHeroDef(cfg.enemyHero);
       const cloudDecks = getCurrentUserCloudDecks();
 
@@ -11143,6 +11405,11 @@ function overlaysHTML() {
             <span>📖 <strong>${escHTML(cfg.title)}</strong>（${ng ? "二周目 NG+" : "一周目"}）</span>
             <span class="chip hp">對手：${escHTML(enemyDef.name.split(" ").pop())} ❤${cfg.enemyHp}</span>
           </div>
+          ${ng && ngState ? `<div class="log-row skill" style="font-size:11px;line-height:1.45;">
+            <div><strong>${escHTML(ngState.label)}</strong>（組牌：兵 ≥ ${ngState.minUnits} / 魔 ≤ ${ngState.maxSpells}）</div>
+            <div>✨ ${escHTML(ngState.boonText)}｜⚠️ ${escHTML(ngState.drawbackText)}</div>
+            ${ngAnom ? `<div>${ngAnom.icon} <strong>本章異象【${escHTML(ngAnom.name)}】：</strong>${escHTML(ngAnom.desc)}</div>` : ""}
+          </div>` : ""}
           <div style="font-size:11.5px;font-weight:900;color:#3d240d;">👑 選擇出戰主將（本章可選 ${eligible.length} 位）：</div>
           <div class="prep-hero-grid">${heroCards}</div>
           <div class="prep-detail-strip">
@@ -11160,7 +11427,10 @@ function overlaysHTML() {
                 <button class="btn-secondary" id="btnStoryPrepStd">📋 使用標準預組</button>
               </div>
             </div>
-            ${!st.valid ? `<div style="font-size:11px;font-weight:800;color:#9E2724;">⚠️ ${escHTML(st.reason)}</div>` : ""}
+            ${!st.valid ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#9E2724;">
+              <span>⚠️ ${escHTML(st.reason)}</span>
+              ${st.units < st.minUnits && st.total === 20 && st.lockedCards.length === 0 ? `<button class="btn-gold" id="btnStoryPrepAutoFix" style="padding:3px 8px;font-size:11px;">🔄 一鍵補兵合規</button>` : ""}
+            </div>` : ""}
             ${cloudBtns}
           </div>
         </div>
@@ -11669,11 +11939,19 @@ function bindOverlays() {
       : `☁️ 已套用雲端槽 ${slot}（${dk.name}）為故事牌組！`);
     render();
   }));
+  const btnSPAutoFix = document.getElementById("btnStoryPrepAutoFix");
+  if (btnSPAutoFix) btnSPAutoFix.addEventListener("click", () => {
+    const opts = getStoryDeckOpts();
+    storySave.storyDeck = autoFixStoryDeckUnits(storySave.storyDeck, opts.minUnits || 10);
+    saveStoryProgress(true);
+    showToast(`✅ 已自動補齊兵種至 ${opts.minUnits || 10} 張合規牌組！`);
+    render();
+  });
   const btnSPFight = document.getElementById("btnStoryPrepFight");
   if (btnSPFight) btnSPFight.addEventListener("click", () => {
     const ch = ui.modal ? ui.modal.ch : 2;
     const sDeck = Array.isArray(storySave.storyDeck) ? storySave.storyDeck : STANDARD_DECK;
-    const st = deckStats(sDeck);
+    const st = deckStats(sDeck, getStoryDeckOpts());
     if (st.lockedCards.length > 0) {
       showToast("🔒 故事牌組內含尚未解鎖的卡牌，請先點「重組故事牌組」移出或通關故事解鎖！");
       return;
@@ -11797,12 +12075,13 @@ function bindBuilder() {
     render();
   }));
   document.querySelectorAll("[data-add]").forEach(el => el.addEventListener("click", () => {
-    const id = el.dataset.add, st = deckStats(ui.customDeck), isSp = !!SPELL_DEFS[id];
+    const isSPB = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "storyPrep");
+    const id = el.dataset.add, st = deckStats(ui.customDeck, isSPB ? getStoryDeckOpts() : {}), isSp = !!SPELL_DEFS[id];
     builderInspectId = id;
     if (!isCardUnlocked(id)) { showToast(getCardLockReason(id)); updateBuilderInspector(id); return; }
     const lim = CARD_DEFS[id].maxCopies || (isSp ? 3 : 4);
     if ((id === "white_king" && (st.counts.black_king||0) > 0) || (id === "black_king" && (st.counts.white_king||0) > 0)) { showToast("⚠️ 白王・自由曙光 與 黑王・絕對王座 互斥，不可同時放入同一副牌組！"); updateBuilderInspector(id); return; }
-    if ((st.counts[id]||0) >= lim || st.total >= 20 || (isSp && st.spells >= 10)) { updateBuilderInspector(id); return; }
+    if ((st.counts[id]||0) >= lim || st.total >= 20 || (isSp && st.spells >= st.maxSpells)) { updateBuilderInspector(id); return; }
     ui.customDeck.push(id); applyDeckSort(); maybeSavePrefs(); render();
   }));
   document.querySelectorAll("[data-dslot]").forEach(el => el.addEventListener("click", () => {

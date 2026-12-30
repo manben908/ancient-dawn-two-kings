@@ -11268,6 +11268,7 @@ function coverHTML() {
             <button class="cover-mode-btn tut" id="btnCoverTutorial">🎓 新手教學</button>
             <button class="cover-mode-btn gold" id="btnCoverStory">📖 故事模式</button>
             <button class="cover-mode-btn" id="btnCoverStandard">⚔️ 標準對戰</button>
+            ${isPvpAvailable() ? `<button class="cover-mode-btn" id="btnCoverPvp" style="background:linear-gradient(180deg,rgba(36,76,124,0.95) 0%,rgba(22,46,80,0.96) 100%);border-color:#e5b95c;color:#ffeaa8;">🌐 連線對戰</button>` : ""}
             <button class="cover-mode-btn slate" id="btnCoverPuzzle">🧩 戰術殘局</button>
           </div>`}
     </div>
@@ -11316,6 +11317,8 @@ function bindCover() {
   if (bStory) bStory.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); openStoryGateOrMap(); });
   const bStd = document.getElementById("btnCoverStandard");
   if (bStd) bStd.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); ui.menuTab = "standard"; ui.screen = "menu"; render(); });
+  const bPvp = document.getElementById("btnCoverPvp");
+  if (bPvp) bPvp.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); pvpGoOnline(); ui.menuTab = "standard"; ui.screen = "menu"; ui.modal = { type: "pvpLobby" }; render(); });
   const bPuz = document.getElementById("btnCoverPuzzle");
   if (bPuz) bPuz.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); ui.menuTab = "puzzle"; ui.screen = "menu"; render(); });
   const bFb = document.getElementById("btnCoverFeedback");

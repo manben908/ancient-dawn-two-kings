@@ -10292,6 +10292,7 @@ const PVP = {
   lastEmoteNonce: 0,
   joinCodeInput: "",
   inviteMode: false,
+  returnToLobbyAfterCloud: false,
   ignoreNextGenClick: false,
   genPressTimer: null
 };
@@ -12501,17 +12502,42 @@ function overlaysHTML() {
         </div>`;
       }).join("");
       const pvpCloudDecks = getCurrentUserCloudDecks();
+      const isLoggedIn = Boolean(cloud && cloud.profile && cloud.profile.nickname);
+      const curHeroShort = curHero.name.split(" ").pop();
+      const curSpecDeck = HERO_SPECIALIST_DECKS[ui.heroId] || null;
+      const cloudSlotsRow = isLoggedIn
+        ? `<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:10.5px;font-weight:800;color:#5a4128;">☁️ 自組卡槽：</span>
+            ${[1, 2, 3].map(slot => {
+              const dk = pvpCloudDecks.find(d => Number(d.slot) === slot);
+              if (dk) {
+                const isAct = ui.activeDeckName === dk.name && ui.heroId === dk.heroId;
+                return `<button class="menu-deck-chip ${isAct ? "active" : ""}" data-pvpcloud="${slot}" title="一鍵套用雲端槽 ${slot}：${escHTML(dk.name)}">☁️${slot}:${escHTML(dk.name)}</button>`;
+              }
+              return `<span class="menu-deck-chip" style="opacity:.5;cursor:default;">☁️${slot}:空槽</span>`;
+            }).join("")}
+          </div>`
+        : `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(43,78,124,0.1);border:1px dashed #6b8db8;border-radius:7px;padding:4px 8px;">
+            <span style="font-size:10.5px;font-weight:800;color:#2b4363;">☁️ 登入雲端帳號即可載入自組 3 卡槽</span>
+            <button class="btn-secondary" id="btnPvpLoginInline" style="padding:3px 8px;font-size:11px;">🔑 登入帳號</button>
+          </div>`;
       const pvpSetupBox = `
         <div class="prep-deck-box" style="gap:6px;">
-          <div style="font-size:11.5px;font-weight:900;color:#2b1709;">👑 選擇出戰主將（即時同步）：</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:900;color:#2b1709;">👑 選擇出戰主將（即時同步）：</span>
+            <button class="icon-btn" id="btnPvpLoginTop" style="font-size:10.5px;padding:2px 7px;" title="${isLoggedIn ? "切換或管理雲端帳號" : "登入雲端帳號並載入自組 3 卡槽"}">${isLoggedIn ? `🧭 ${escHTML(cloud.profile.nickname)}（切換）` : "🔑 登入帳號"}</button>
+          </div>
           <div class="prep-hero-grid" style="grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;">${pvpHeroChoices}</div>
-          <div class="prep-deck-row" style="margin-top:2px;">
+          <div class="prep-deck-row" style="margin-top:2px;gap:5px;flex-wrap:wrap;">
             <span style="font-size:11.5px;font-weight:900;color:#2b1709;">🃏 卡組：
               <span class="counter-pill ${st.valid?"ok":"bad"}">${st.total}/20｜兵${st.units}/魔${st.spells}</span>
             </span>
-            <button class="btn-gold" id="btnPvpEditDeck" style="padding:4px 9px;font-size:11.5px;">🃏 編輯卡組</button>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${curSpecDeck ? `<button class="btn-secondary" id="btnPvpApplySpec" style="padding:4px 8px;font-size:11px;" title="一鍵複製【${escHTML(curHeroShort)}】的 20 張專精卡組：${escHTML(curSpecDeck.name)}">⚡ 複製${escHTML(curHeroShort)}專精組</button>` : ""}
+              <button class="btn-gold" id="btnPvpEditDeck" style="padding:4px 9px;font-size:11.5px;">🃏 編輯卡組</button>
+            </div>
           </div>
-          ${pvpCloudDecks.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><span style="font-size:10.5px;font-weight:800;color:#5a4128;">雲端槽：</span>${pvpCloudDecks.map(d => `<button class="menu-deck-chip" data-pvpcloud="${d.slot}">☁️${d.slot}:${escHTML(d.name)}</button>`).join("")}</div>` : ""}
+          ${cloudSlotsRow}
           ${!st.valid ? `<div style="font-size:11px;font-weight:800;color:#9E2724;">⚠️ ${escHTML(st.reason)}</div>` : ""}
         </div>`;
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box wide" onclick="event.stopPropagation()">
@@ -12665,10 +12691,21 @@ function bindOverlays() {
   if (sb) sb.addEventListener("click", () => { ui.sheet = null; render(); });
   const cs = document.getElementById("btnCloseSheet");
   if (cs) cs.addEventListener("click", () => { ui.sheet = null; render(); });
+  const closeAnyModal = () => {
+    const wasCloudFromPvp = Boolean(ui.modal && ui.modal.type === "cloud" && PVP.returnToLobbyAfterCloud);
+    ui.modal = null;
+    ui.confirmAction = null;
+    if (wasCloudFromPvp) {
+      PVP.returnToLobbyAfterCloud = false;
+      ui.modal = { type: "pvpLobby" };
+      pvpSyncMySetup(false);
+    }
+    render();
+  };
   const mb = document.getElementById("modalBackdrop");
-  if (mb) mb.addEventListener("click", () => { ui.modal = null; ui.confirmAction = null; render(); });
+  if (mb) mb.addEventListener("click", closeAnyModal);
   const cm = document.getElementById("btnCloseModal");
-  if (cm) cm.addEventListener("click", () => { ui.modal = null; ui.confirmAction = null; render(); });
+  if (cm) cm.addEventListener("click", closeAnyModal);
 
   const sp = document.getElementById("btnSheetPrev"), sn = document.getElementById("btnSheetNext");
   if (sp) sp.addEventListener("click", () => { ui.sheet.page = Math.max(0, (ui.sheet.page||0)-1); render(); });
@@ -12751,6 +12788,27 @@ function bindOverlays() {
   }));
   const pvpEditDeckBtn = document.getElementById("btnPvpEditDeck");
   if (pvpEditDeckBtn) pvpEditDeckBtn.addEventListener("click", () => openPvpDeckBuilder());
+  const pvpApplySpecBtn = document.getElementById("btnPvpApplySpec");
+  if (pvpApplySpecBtn) pvpApplySpecBtn.addEventListener("click", () => {
+    const spec = HERO_SPECIALIST_DECKS[ui.heroId];
+    if (!spec || !Array.isArray(spec.cards)) return;
+    const chk = deckStats(spec.cards);
+    if (chk.lockedCards.length > 0) {
+      showToast(`🔒 專精組內含尚未解鎖卡牌（${chk.lockedCards.map(id => CARD_DEFS[id].name).join("、")}），請先通關故事解鎖或自行編輯卡組！`);
+      return;
+    }
+    ui.customDeck = spec.cards.slice();
+    ui.activeDeckName = spec.name;
+    savePrefs();
+    pvpSyncMySetup(true);
+    showToast(`⚡ 已一鍵複製【${spec.name}】（20/20）！`);
+    render();
+  });
+  const openPvpLogin = () => { PVP.returnToLobbyAfterCloud = true; openCloudModal("profile"); };
+  const pvpLoginTop = document.getElementById("btnPvpLoginTop");
+  if (pvpLoginTop) pvpLoginTop.addEventListener("click", openPvpLogin);
+  const pvpLoginInline = document.getElementById("btnPvpLoginInline");
+  if (pvpLoginInline) pvpLoginInline.addEventListener("click", openPvpLogin);
   document.querySelectorAll("[data-pvpcloud]").forEach(el => el.addEventListener("click", () => {
     const slot = Number(el.dataset.pvpcloud);
     const dk = getCloudDeckBySlot(slot);

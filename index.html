@@ -6611,7 +6611,7 @@ const STORY_TUTORIAL_STEPS = {
   1: { title: "1/8 ⚡ 行動點與血量", body: "藍色寶石是行動點（每回自動補滿並成長至 5）；主將血量歸 0 即戰敗。", focusSelector: ".ap-bar, #playerGeneral" },
   2: { title: "2/8 🏰 前排擋刀、後排輸出", body: "前排能擋住敵人直擊主將；遠程兵站後排一樣能安全輸出支援。", focusSelector: ".board" },
   3: { title: "3/8 ⚔️ 看預測再出手", body: "綠框代表可行動；選中我方兵種後，目標上方會直接顯示<strong>傷血／破盾／擊殺預測</strong>！", focusSelector: ".unit.ready" },
-  4: { title: "4/8 🛡️ 溢傷與克制三角", body: "護盾<strong>會溢傷扣血</strong>；近戰擊殺前排溢傷 ≥ 2 另扣敵將 1 血！克制：劍→盾→鎚→劍（+1）、白魔⇄黑魔（+1），預測標籤會自動幫你算。", focusSelector: "[data-st='taunt'], .pred-badge" },
+  4: { title: "4/8 🛡️ 護盾、溢傷與克制三角", body: "護盾優先抵擋傷害；近戰擊殺前排<strong>溢傷 ≥ 2</strong> 會另扣敵將 1 血！克制：劍→盾→鎚→劍（+1）、白魔⇄黑魔（+1），預測標籤會自動幫你算。", focusSelector: "[data-st='taunt'], .pred-badge" },
   5: { title: "5/8 ⬆️ 隨時免費前移", body: "前排有空位時，可隨時點選後排未封鎖單位，再點前排綠框「⬆️前移」免費補位（不扣費、不影響攻擊）。", focusSelector: ".slot.empty-target" },
   6: { title: "6/8 ✨ 魔法卡施放", body: "紫框魔法卡不佔格子，點選後照高亮目標施放即可逆轉戰局。", focusSelector: ".h-card.spell" },
   7: { title: "7/8 🔄 保留行動點與敗北", body: "未用行動點最多留 1 點到下回；手牌與牌庫<strong>皆空</strong>時結束回合才判負。", focusSelector: "#btnEndTurn, [data-pile='p-deck']" },
@@ -10440,7 +10440,7 @@ function unitPreviewHTML(ownerIdx, u) {
       : (seraStealth ? { pierceShield: true, ignoreParry: true } : {});
     const pv = previewDamage(u, calc.raw, pvOpts);
     const uPos = findUnitPos(1, u.uid);
-    const hpDealtPv = (pvOpts.pierceShield || pvOpts.shatterFull) ? pv.finalDmg : Math.max(0, pv.finalDmg - u.shield);
+    const hpDealtPv = (u.shield > 0 && !pvOpts.pierceShield && !pvOpts.shatterFull) ? 0 : pv.finalDmg;
     const willOverkillGen = !!(uPos && uPos.row === "front" && UNIT_DEFS[ap.unit.type].melee && u.type !== "acolyte" && u.type !== "undead_remains" && pv.kill && (hpDealtPv - u.hp) >= 2);
     const isLightDark = (ap.unit.type === "white" && u.type === "black") || (ap.unit.type === "black" && u.type === "white");
     const counterTag = isLightDark

@@ -2624,6 +2624,8 @@ try {
   if (window.__OFFICIAL_HOST__ && typeof firebase !== "undefined" && firebase && typeof firebase.initializeApp === "function") {
     const fbApp = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     pvpDb = fbApp.database();
+    // Stay offline by default so single-player / menu / story users use 0 Firebase concurrent connections!
+    if (pvpDb && typeof pvpDb.goOffline === "function") pvpDb.goOffline();
   }
 } catch (err) {
   console.warn("Firebase PvP 初始化失敗，僅保留單機模式：", err);
@@ -10299,6 +10301,16 @@ const PVP = {
 };
 
 function isPvpAvailable() { return Boolean(window.__OFFICIAL_HOST__ && pvpDb); }
+function pvpGoOnline() {
+  if (pvpDb && typeof pvpDb.goOnline === "function") {
+    try { pvpDb.goOnline(); } catch (e) {}
+  }
+}
+function pvpGoOffline() {
+  if (pvpDb && typeof pvpDb.goOffline === "function") {
+    try { pvpDb.goOffline(); } catch (e) {}
+  }
+}
 function mySeatIdx() { return PVP.active ? PVP.mySeat : 0; }
 function oppSeatIdx() { return 1 - mySeatIdx(); }
 function generalSel(seatIdx) { return seatIdx === mySeatIdx() ? "#playerGeneral" : "#enemyGeneral"; }
@@ -10509,9 +10521,7 @@ function pvpDetachListeners() {
 
 function pvpLeaveRoom(keepScreen = false) {
   const roleKey = PVP.mySeat === 0 ? "host" : "guest";
-  if (PVP.roomRef) {
-    try { PVP.roomRef.child(`${roleKey}/online`).set(false); } catch (e) {}
-  }
+  const refToFlush = PVP.roomRef;
   pvpDetachListeners();
   PVP.active = false;
   PVP.battleStarted = false;
@@ -10526,6 +10536,15 @@ function pvpLeaveRoom(keepScreen = false) {
   PVP.emoteOpen = false;
   PVP.inviteMode = false;
   try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) {}
+  if (refToFlush) {
+    try {
+      Promise.resolve(refToFlush.child(`${roleKey}/online`).set(false))
+        .catch(() => {})
+        .finally(() => { if (!PVP.roomRef) pvpGoOffline(); });
+    } catch (e) { pvpGoOffline(); }
+  } else {
+    pvpGoOffline();
+  }
   if (!keepScreen) {
     if (ui.modal && ui.modal.type === "pvpLobby") ui.modal = null;
     if (G && G.mode === "pvp") { G = null; ui.screen = "menu"; }
@@ -10794,6 +10813,7 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
 
 async function pvpCreateRoom(mode = "specialist") {
   if (!pvpDb) { showToast("⚠️ 連線服務未載入，請檢查網路後重試"); return; }
+  pvpGoOnline();
   const st = deckStats(ui.customDeck);
   if (!st.valid) { showToast(`⚠️ 目前牌組未合規（${st.reason}），請先調整牌組！`); return; }
   PVP.mySeat = 0;
@@ -10828,6 +10848,7 @@ async function pvpCreateRoom(mode = "specialist") {
 
 async function pvpJoinRoom(rawCode) {
   if (!pvpDb) { showToast("⚠️ 連線服務未載入，請檢查網路後重試"); return; }
+  pvpGoOnline();
   const code = String(rawCode || "").replace(/\D/g, "").slice(0, 4);
   if (code.length !== 4) { showToast("⚠️ 請輸入 4 位數房號"); return; }
   const st = deckStats(ui.customDeck);
@@ -10913,6 +10934,7 @@ function pvpBootCheck() {
     const qs = new URLSearchParams(location.search || "");
     const urlRoom = qs.get("room");
     if (urlRoom && /^[0-9]{4}$/.test(urlRoom)) {
+      pvpGoOnline();
       PVP.joinCodeInput = urlRoom;
       PVP.inviteMode = true;
       ui.inFtue = false;
@@ -10925,6 +10947,7 @@ function pvpBootCheck() {
     if (raw) {
       const sess = JSON.parse(raw);
       if (sess && sess.roomCode && sess.playerId) {
+        pvpGoOnline();
         PVP.playerId = sess.playerId;
         PVP.mySeat = Number(sess.mySeat) === 1 ? 1 : 0;
         pvpDb.ref(`rooms/${sess.roomCode}`).once("value").then(snap => {
@@ -10932,8 +10955,9 @@ function pvpBootCheck() {
             pvpAttachRoomListeners(sess.roomCode, true);
           } else {
             sessionStorage.removeItem(PVP_SESSION_KEY);
+            pvpGoOffline();
           }
-        }).catch(() => {});
+        }).catch(() => { pvpGoOffline(); });
       }
     }
   } catch (e) {}
@@ -12693,6 +12717,7 @@ function bindOverlays() {
   const cs = document.getElementById("btnCloseSheet");
   if (cs) cs.addEventListener("click", () => { ui.sheet = null; render(); });
   const closeAnyModal = () => {
+    const wasPvpLobbyNoRoom = Boolean(ui.modal && ui.modal.type === "pvpLobby" && !PVP.roomCode);
     const wasReturnToPvp = Boolean(ui.modal && (ui.modal.type === "cloud" || ui.modal.type === "heroInfo") && PVP.returnToLobbyAfterCloud);
     ui.modal = null;
     ui.confirmAction = null;
@@ -12700,6 +12725,8 @@ function bindOverlays() {
       PVP.returnToLobbyAfterCloud = false;
       ui.modal = { type: "pvpLobby" };
       pvpSyncMySetup(false);
+    } else if (wasPvpLobbyNoRoom) {
+      pvpGoOffline();
     }
     render();
   };
@@ -12860,8 +12887,8 @@ function bindOverlays() {
     render();
   }));
   const pvpClose1 = document.getElementById("btnClosePvpLobby"), pvpClose2 = document.getElementById("btnClosePvpLobby2");
-  if (pvpClose1) pvpClose1.addEventListener("click", () => { if (PVP.roomCode) pvpLeaveRoom(false); else { ui.modal = null; render(); } });
-  if (pvpClose2) pvpClose2.addEventListener("click", () => { ui.modal = null; render(); });
+  if (pvpClose1) pvpClose1.addEventListener("click", () => { if (PVP.roomCode) pvpLeaveRoom(false); else { ui.modal = null; pvpGoOffline(); render(); } });
+  if (pvpClose2) pvpClose2.addEventListener("click", () => { ui.modal = null; pvpGoOffline(); render(); });
   const pvpModeSpec = document.getElementById("btnPvpModeSpec"), pvpModeStd = document.getElementById("btnPvpModeStd");
   if (pvpModeSpec) pvpModeSpec.addEventListener("click", () => { PVP.mode = "specialist"; render(); });
   if (pvpModeStd) pvpModeStd.addEventListener("click", () => { PVP.mode = "standard"; render(); });
@@ -13164,7 +13191,7 @@ function bindMenu() {
   const btnStory = document.getElementById("btnOpenStoryMode");
   if (btnStory) btnStory.addEventListener("click", openStoryGateOrMap);
   const btnPvp = document.getElementById("btnOpenPvpLobby");
-  if (btnPvp) btnPvp.addEventListener("click", () => { ui.modal = { type: "pvpLobby" }; render(); });
+  if (btnPvp) btnPvp.addEventListener("click", () => { pvpGoOnline(); ui.modal = { type: "pvpLobby" }; render(); });
   document.querySelectorAll("[data-hinfo]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation();
     ui.modal = { type: "heroInfo", heroId: el.dataset.hinfo };

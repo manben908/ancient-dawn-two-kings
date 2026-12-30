@@ -1147,6 +1147,7 @@
     box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.75), 0 4px 11px rgba(8, 4, 1, 0.48);
     transition: transform .13s ease, box-shadow .13s ease, z-index 0s;
     transform-origin: bottom center;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   .h-card:first-child { margin-left: 0; }
   .h-card.spell {
@@ -10267,6 +10268,7 @@ const PVP_EMOTES = [
 ];
 const PVP = {
   active: false,
+  battleStarted: false,
   roomCode: null,
   mySeat: 0,
   playerId: null,
@@ -10511,6 +10513,7 @@ function pvpLeaveRoom(keepScreen = false) {
   }
   pvpDetachListeners();
   PVP.active = false;
+  PVP.battleStarted = false;
   PVP.roomCode = null;
   PVP.roomData = null;
   PVP.lastSeq = 0;
@@ -10545,10 +10548,101 @@ function pvpReassertOnline() {
   }
 }
 
+function pvpSyncMySetup(resetReady = true) {
+  if (!PVP.roomRef || PVP.battleStarted) return;
+  const roleKey = PVP.mySeat === 0 ? "host" : "guest";
+  const upd = {
+    heroId: ui.heroId || "leo",
+    deck: ui.customDeck.slice(),
+    name: getPvpPlayerName()
+  };
+  if (resetReady) upd.ready = false;
+  PVP.roomRef.child(roleKey).update(upd).catch(() => {});
+}
+
+function pvpReturnToLobby() {
+  clearBattleTimers();
+  if (PVP.actionsRef) { try { PVP.actionsRef.off(); } catch (e) {} PVP.actionsRef = null; }
+  PVP.active = false;
+  PVP.battleStarted = false;
+  PVP.lastSeq = 0;
+  PVP.pendingSeq = 0;
+  PVP.seenSeqs = {};
+  PVP.queue = [];
+  PVP.playingQueue = false;
+  PVP.replaying = false;
+  PVP.emoteOpen = false;
+  G = null;
+  ui.selection = null;
+  ui.sheet = null;
+  ui.popover = null;
+  if (PVP.roomRef) {
+    PVP.roomRef.update({
+      status: "lobby",
+      actions: null,
+      hashes: null,
+      "host/ready": false,
+      "guest/ready": false
+    }).catch(() => {});
+  }
+  ui.screen = "menu";
+  ui.modal = { type: "pvpLobby" };
+  render();
+}
+
+function openPvpDeckBuilder() {
+  ui.builderReturnContext = { mode: "pvpLobby", returnScreen: "menu" };
+  ui.manualSwapIdx = null;
+  ui.modal = null;
+  ui.screen = "builder";
+  render();
+}
+
+function exitPvpDeckBuilder(commitDeck) {
+  const st = deckStats(ui.customDeck);
+  if (commitDeck && !st.valid) {
+    showToast(`⚠️ 牌組尚未合規：${st.reason}`);
+    return;
+  }
+  savePrefs();
+  ui.builderReturnContext = null;
+  ui.manualSwapIdx = null;
+  ui.screen = "menu";
+  ui.modal = { type: "pvpLobby" };
+  pvpSyncMySetup(true);
+  if (commitDeck) showToast("✅ 已更新連線對戰卡組！");
+  render();
+}
+
+function openCardInfoPopover(id, clientX, clientY) {
+  const d = CARD_DEFS[id];
+  if (!d) return;
+  const lockNote = !isCardUnlocked(id) ? `${getCardLockReason(id)}\n` : "";
+  const aw = d.kind === "unit" ? AWAKENING_DEFS[id] : null;
+  const awakenHtml = aw
+    ? `<div style="margin-top:6px;padding:5px 7px;border-radius:6px;background:rgba(212,154,42,0.18);border-left:3px solid #d49a2a;font-size:11px;color:#5c2808;line-height:1.4;"><strong>🪙 專精場二級醒覺【${escHTML(aw.title)}】</strong><br/>${escHTML(aw.preview)}</div>`
+    : "";
+  const isSp = d.kind === "spell";
+  const img = isSp ? readyAssetUrl(ASSETS.spells && ASSETS.spells[id]) : readyAssetUrl(ASSETS.units && ASSETS.units[id]);
+  ui.popover = {
+    title: `${!isCardUnlocked(id) ? "🔒 " : ""}${d.name}（${d.cost}費${d.pts?`｜${d.pts}點`:""}）`,
+    body: `${lockNote}${d.desc}`,
+    awakenHtml,
+    cardId: id,
+    img: img || "",
+    icon: isSp ? (d.icon || "✨") : "⚔️",
+    isSpell: isSp,
+    x: clientX || (window.innerWidth / 2),
+    y: Math.max(64, (clientY || (window.innerHeight / 2)) - 130)
+  };
+  render();
+}
+
 function pvpAttachRoomListeners(code, isReconnect = false) {
   if (!pvpDb) return;
   pvpDetachListeners();
   PVP.roomCode = code;
+  PVP.battleStarted = false;
   PVP.roomRef = pvpDb.ref(`rooms/${code}`);
 
   // Properly re-register presence on every Firebase WebSocket reconnect (.info/connected)
@@ -10567,7 +10661,6 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
     }).catch(() => {});
   }, 15000);
 
-  let battleStarted = false;
   let initialReplayDone = !isReconnect;
 
   PVP.roomRef.on("value", (snap) => {
@@ -10579,6 +10672,12 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
     }
     PVP.roomData = data;
 
+    // If room returned to lobby (rematch flow), reset local battleStarted flag
+    if (data.status === "lobby" && PVP.battleStarted) {
+      PVP.battleStarted = false;
+      if (PVP.actionsRef) { try { PVP.actionsRef.off(); } catch (e) {} PVP.actionsRef = null; }
+    }
+
     // Host auto-starts when both players are ready in lobby
     if (data.status !== "playing" && PVP.mySeat === 0 && data.host && data.guest && data.host.ready && data.guest.ready) {
       const seed = Math.floor(Math.random() * 90000000) + 10000000;
@@ -10588,8 +10687,8 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
     }
 
     // Start battle when status becomes "playing"
-    if (data.status === "playing" && !battleStarted) {
-      battleStarted = true;
+    if (data.status === "playing" && !PVP.battleStarted) {
+      PVP.battleStarted = true;
       if (isReconnect && data.actions) {
         const prevSim = window.__SIM_MODE__;
         PVP.replaying = true;
@@ -10639,7 +10738,7 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
     }
 
     // Opponent online presence monitor during live battle (4s debounce + 60s grace period for mobile 4G)
-    if (battleStarted && G && !G.over) {
+    if (PVP.battleStarted && G && !G.over) {
       const oppKey = PVP.mySeat === 0 ? "guest" : "host";
       const oppOnline = data[oppKey] && data[oppKey].online !== false;
       if (!oppOnline) {
@@ -11337,6 +11436,7 @@ function menuHTML() {
 
 function builderHTML() {
   const isStoryPrepBuilder = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "storyPrep");
+  const isPvpBuilder = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "pvpLobby");
   const deckOpts = isStoryPrepBuilder ? getStoryDeckOpts() : {};
   const st = deckStats(ui.customDeck, deckOpts);
   const filtered = ALL_CARD_IDS.filter(id => ui.poolTab === "all" || CARD_DEFS[id].kind === ui.poolTab);
@@ -11388,7 +11488,7 @@ function builderHTML() {
   <div class="builder-shell">
     <div class="builder-top">
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-        <button class="icon-btn" id="btnBackMenu">${isStoryPrepBuilder ? `<span class="hide-sm">◀ 返回第${prepCh}章整備</span><span class="show-sm">◀ 整備</span>` : "◀ 返回"}</button>
+        <button class="icon-btn" id="btnBackMenu">${isStoryPrepBuilder ? `<span class="hide-sm">◀ 返回第${prepCh}章整備</span><span class="show-sm">◀ 整備</span>` : isPvpBuilder ? `<span class="hide-sm">◀ 返回對戰房</span><span class="show-sm">◀ 房間</span>` : "◀ 返回"}</button>
         ${isStoryPrepBuilder
           ? `<span class="counter-pill ok" title="請於戰前整備視窗切換故事出戰主將">📖 ${escHTML(prepHeroLabel)}</span>`
           : `<button class="btn-secondary" id="btnPickHero">👑 ${HEROES[ui.heroId].name}</button>`}
@@ -11401,7 +11501,7 @@ function builderHTML() {
         <button class="btn-gold" id="btnDeckSlots">💾 卡組${ui.savedDecks.length ? `(${ui.savedDecks.length})` : ""}</button>
         <button class="btn-secondary" id="btnPresetDeck">預組</button>
         <button class="btn-secondary" id="btnClearDeck">清空</button>
-        <button class="btn-primary" id="btnStartFromBuilder" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason)}">${isStoryPrepBuilder ? `<span class="hide-sm">✅ 完成重組・返回第${prepCh}章開戰</span><span class="show-sm">✅ 返回第${prepCh}章</span>` : "⚔️ 開戰"}</button>
+        <button class="btn-primary" id="btnStartFromBuilder" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason)}">${isStoryPrepBuilder ? `<span class="hide-sm">✅ 完成重組・返回第${prepCh}章開戰</span><span class="show-sm">✅ 返回第${prepCh}章</span>` : isPvpBuilder ? `<span class="hide-sm">✅ 完成組牌・返回對戰房</span><span class="show-sm">✅ 返回房間</span>` : "⚔️ 開戰"}</button>
       </div>
     </div>
 
@@ -12393,14 +12493,36 @@ function overlaysHTML() {
       };
       const myRoleKey = PVP.mySeat === 0 ? "host" : "guest";
       const myReady = Boolean(hasRoom && rData[myRoleKey] && rData[myRoleKey].ready);
+      const pvpHeroChoices = Object.values(HEROES).filter(h => isHeroUnlocked(h.id)).map(h => {
+        const shortNm = h.name.split(" ").pop();
+        return `<div class="prep-hero-card ${ui.heroId===h.id?"selected":""}" data-pvphero="${h.id}" style="padding:4px;">
+          <div class="prep-hero-av" style="width:36px;height:36px;">${heroPortraitHTML(h.id, shortNm)}</div>
+          <div class="prep-hero-name" style="font-size:10.5px;">${escHTML(shortNm)}</div>
+          <div class="prep-hero-hp" style="font-size:9.5px;">❤${h.maxHp}</div>
+        </div>`;
+      }).join("");
+      const pvpCloudDecks = getCurrentUserCloudDecks();
+      const pvpSetupBox = `
+        <div class="prep-deck-box" style="gap:6px;">
+          <div style="font-size:11.5px;font-weight:900;color:#2b1709;">👑 選擇出戰主將（即時同步）：</div>
+          <div class="prep-hero-grid" style="grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;">${pvpHeroChoices}</div>
+          <div class="prep-deck-row" style="margin-top:2px;">
+            <span style="font-size:11.5px;font-weight:900;color:#2b1709;">🃏 卡組：
+              <span class="counter-pill ${st.valid?"ok":"bad"}">${st.total}/20｜兵${st.units}/魔${st.spells}</span>
+            </span>
+            <button class="btn-gold" id="btnPvpEditDeck" style="padding:4px 9px;font-size:11.5px;">🃏 編輯卡組</button>
+          </div>
+          ${pvpCloudDecks.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><span style="font-size:10.5px;font-weight:800;color:#5a4128;">雲端槽：</span>${pvpCloudDecks.map(d => `<button class="menu-deck-chip" data-pvpcloud="${d.slot}">☁️${d.slot}:${escHTML(d.name)}</button>`).join("")}</div>` : ""}
+          ${!st.valid ? `<div style="font-size:11px;font-weight:800;color:#9E2724;">⚠️ ${escHTML(st.reason)}</div>` : ""}
+        </div>`;
       html += `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-box wide" onclick="event.stopPropagation()">
         <div class="modal-head">
           <h2>🌐 Firebase 真人連線對戰（PvP）</h2>
           <button class="icon-btn" id="btnClosePvpLobby">✕</button>
         </div>
-        <div class="modal-body" style="gap:10px;overflow-y:auto;">
+        <div class="modal-body" style="gap:9px;overflow-y:auto;">
           ${!hasRoom ? `
-            <div class="log-row sys">出戰主將：<strong>${escHTML(curHero.name)}</strong>｜牌組：<span class="counter-pill ${st.valid?"ok":"bad"}">${st.total}/20 張</span>${!st.valid ? `（⚠️ ${escHTML(st.reason)}）` : ""}</div>
+            ${pvpSetupBox}
             ${PVP.inviteMode && PVP.joinCodeInput ? `
               <div class="pvp-seat-card ready" style="gap:8px;">
                 <div style="font-weight:900;font-size:14px;color:#1d6b34;">📩 收到好友對戰邀請！請確認房號直接加入：</div>
@@ -12446,11 +12568,12 @@ function overlaysHTML() {
               ${renderSeatCard("host", rData.host)}
               ${renderSeatCard("guest", rData.guest)}
             </div>
-            <div style="font-size:11.5px;color:#59432d;text-align:center;font-weight:700;">雙方皆按下「準備完成」後，系統將自動以共同隨機種子開戰！</div>
+            ${pvpSetupBox}
+            <div style="font-size:11px;color:#59432d;text-align:center;font-weight:700;">選好主將與卡組後，雙方皆按「準備完成」即自動開戰！</div>
           `}
         </div>
         <div class="modal-foot">
-          ${hasRoom ? `<button class="btn-secondary" id="btnPvpLeave">🚪 離開房間</button><button class="${myReady?"btn-secondary":"btn-primary"}" id="btnPvpReady">${myReady ? "↩️ 取消準備" : "✅ 準備完成"}</button>` : `<button class="btn-secondary" id="btnClosePvpLobby2">關閉</button>`}
+          ${hasRoom ? `<button class="btn-secondary" id="btnPvpLeave">🚪 離開房間</button><button class="${myReady?"btn-secondary":"btn-primary"}" id="btnPvpReady" ${!st.valid ? "disabled" : ""}>${myReady ? "↩️ 取消準備" : "✅ 準備完成"}</button>` : `<button class="btn-secondary" id="btnClosePvpLobby2">關閉</button>`}
         </div>
       </div></div>`;
     } else if (m.type === "gameover") {
@@ -12473,7 +12596,7 @@ function overlaysHTML() {
           })()
         : "";
       const footBtns = G.mode === "pvp"
-        ? `<button class="btn-secondary" id="btnCloseModal">檢視戰場</button><button class="btn-primary" id="btnPvpBackMenu">🚪 離開房間・返回主選單</button>`
+        ? `<button class="btn-secondary" id="btnCloseModal">檢視戰場</button><button class="btn-secondary" id="btnPvpBackMenu">🚪 離開房間</button><button class="btn-primary" id="btnPvpReturnLobby">🔄 返回對戰房（再來一局）</button>`
         : isStoryWin
         ? (G.prologueTutorial === 1
             ? `<button class="btn-primary" id="btnPrologueNext2">🌟 進入序章演武 2（母親的詠唱）</button><button class="btn-secondary" id="btnPrologueToCh1">📖 直接前往第一章</button>`
@@ -12617,6 +12740,30 @@ function bindOverlays() {
   });
   const pvpBackBtn = document.getElementById("btnPvpBackMenu");
   if (pvpBackBtn) pvpBackBtn.addEventListener("click", () => pvpLeaveRoom(false));
+  const pvpReturnBtn = document.getElementById("btnPvpReturnLobby");
+  if (pvpReturnBtn) pvpReturnBtn.addEventListener("click", () => pvpReturnToLobby());
+  document.querySelectorAll("[data-pvphero]").forEach(el => el.addEventListener("click", () => {
+    const hid = el.dataset.pvphero;
+    if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
+    ui.heroId = hid;
+    savePrefs();
+    pvpSyncMySetup(true);
+    render();
+  }));
+  const pvpEditDeckBtn = document.getElementById("btnPvpEditDeck");
+  if (pvpEditDeckBtn) pvpEditDeckBtn.addEventListener("click", () => openPvpDeckBuilder());
+  document.querySelectorAll("[data-pvpcloud]").forEach(el => el.addEventListener("click", () => {
+    const slot = Number(el.dataset.pvpcloud);
+    const dk = getCloudDeckBySlot(slot);
+    if (!dk) return;
+    ui.customDeck = dk.cards.slice();
+    ui.activeDeckName = dk.name || "";
+    if (dk.heroId && isHeroUnlocked(dk.heroId)) ui.heroId = dk.heroId;
+    savePrefs();
+    pvpSyncMySetup(true);
+    showToast(`☁️ 已套用雲端槽 ${slot}（${dk.name}）！`);
+    render();
+  }));
   const pvpClose1 = document.getElementById("btnClosePvpLobby"), pvpClose2 = document.getElementById("btnClosePvpLobby2");
   if (pvpClose1) pvpClose1.addEventListener("click", () => { if (PVP.roomCode) pvpLeaveRoom(false); else { ui.modal = null; render(); } });
   if (pvpClose2) pvpClose2.addEventListener("click", () => { ui.modal = null; render(); });
@@ -12957,9 +13104,11 @@ function bindMenu() {
 
 function bindBuilder() {
   const inStoryPrep = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "storyPrep");
+  const inPvpLobby = Boolean(ui.builderReturnContext && ui.builderReturnContext.mode === "pvpLobby");
   const maybeSavePrefs = () => { if (!inStoryPrep) savePrefs(); };
   document.getElementById("btnBackMenu").addEventListener("click", () => {
     if (inStoryPrep) { exitStoryDeckBuilder(false); return; }
+    if (inPvpLobby) { exitPvpDeckBuilder(false); return; }
     ui.screen = "menu"; ui.manualSwapIdx = null; render();
   });
   const pickH = document.getElementById("btnPickHero");
@@ -12969,6 +13118,7 @@ function bindBuilder() {
   document.getElementById("btnClearDeck").addEventListener("click", () => { ui.customDeck = []; ui.manualSwapIdx = null; maybeSavePrefs(); render(); });
   document.getElementById("btnStartFromBuilder").addEventListener("click", () => {
     if (inStoryPrep) { exitStoryDeckBuilder(true); return; }
+    if (inPvpLobby) { exitPvpDeckBuilder(true); return; }
     startStandardBattle();
   });
   document.querySelectorAll("[data-ptab]").forEach(el => el.addEventListener("click", () => { ui.poolTab = el.dataset.ptab; ui.poolPage = 0; render(); }));
@@ -13140,7 +13290,29 @@ function bindBattle() {
     }
     if (G.phase === "main" && ui.selection && ui.selection.kind === "hand" && UNIT_DEFS[ui.selection.cardId]) { dispatchAction(ME, "summon", { handIdx: ui.selection.idx, row: r, col: Number(c) }); }
   }));
-  document.querySelectorAll("[data-hand]").forEach(el => el.addEventListener("click", () => {
+  document.querySelectorAll("[data-hand]").forEach(el => {
+    let handPressTimer = null, ignoreNextHandClick = false, hsx = 0, hsy = 0;
+    const clearHandPress = () => { if (handPressTimer) { clearTimeout(handPressTimer); handPressTimer = null; } };
+    el.addEventListener("pointerdown", (e) => {
+      hsx = e.clientX; hsy = e.clientY;
+      ignoreNextHandClick = false;
+      clearHandPress();
+      const idx = Number(el.dataset.hand), p = G && G.players ? G.players[ME] : null, id = p && p.hand ? p.hand[idx] : null;
+      if (!id) return;
+      handPressTimer = setTimeout(() => {
+        handPressTimer = null;
+        ignoreNextHandClick = true;
+        openCardInfoPopover(id, hsx, hsy);
+      }, 420);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (handPressTimer && (Math.abs(e.clientX - hsx) > 10 || Math.abs(e.clientY - hsy) > 10)) clearHandPress();
+    });
+    el.addEventListener("pointerup", clearHandPress);
+    el.addEventListener("pointercancel", clearHandPress);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.addEventListener("click", () => {
+    if (ignoreNextHandClick) { ignoreNextHandClick = false; return; }
     if (G.over || G.awakenBusy || G.current !== ME) return;
     if (!isPrologueGuidedClick(el)) return;
     clearHintHighlight();
@@ -13165,7 +13337,8 @@ function bindBattle() {
     if (id === "revive") { ui.modal = { type: "revive", handIdx: idx, units: [...new Set(p.discard.filter(x=>UNIT_DEFS[x] && !UNIT_DEFS[x].token))], isSkill: false }; render(); return; }
     ui.selection = (ui.selection && ui.selection.kind === "hand" && ui.selection.idx === idx) ? null : { kind: "hand", idx, cardId: id, firstSwapUid: null };
     ui.lastTicker = ui.selection ? `已選「${d.name}」：請點高亮目標` : "已取消選擇"; render();
-  }));
+    });
+  });
   document.querySelectorAll("[data-unit]").forEach(el => el.addEventListener("click", (e) => {
     e.stopPropagation(); if (G.over || G.awakenBusy || G.current !== ME) return;
     if (!isPrologueGuidedClick(el)) return;

@@ -2503,6 +2503,13 @@
     padding: 10px; display: flex; flex-direction: column; gap: 6px;
   }
   .pvp-seat-card.ready { border-color: #2f8a48; box-shadow: 0 0 0 2px rgba(47,138,72,0.22); }
+  .pvp-seat-av {
+    width: 44px; height: 44px; border-radius: 8px; overflow: hidden;
+    border: 1.5px solid #c9a76a; flex-shrink: 0; background: #2b1a0e;
+  }
+  .pvp-seat-av img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+  }
   .pvp-reconnect-bar {
     position: fixed; top: 44px; left: 50%; transform: translateX(-50%); z-index: 150;
     max-width: 92vw; pointer-events: none;
@@ -4585,10 +4592,11 @@ function triggerBrownStormSacrifice(pIdx) {
   p.hp -= 2;
   p.brownStormUsed = true;
   p.hand.push("hammer_storm");
-  spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "−2血 換風暴", "#ff8a50");
-  shakeEl(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral");
+  spawnFloat(generalSel(pIdx), "−2血 換風暴", "#ff8a50");
+  shakeEl(generalSel(pIdx));
   addLog(`🌪️ ${p.name} 自損 2 血（剩${p.hp}），獲得專屬「戰錘風暴」（每回合限一次）！`, p.isAI ? "ai" : "skill");
   playSfx("fire");
+  checkAwakeningCoinGrant(pIdx);
   return true;
 }
 function useSupply(pIdx) {
@@ -4862,11 +4870,12 @@ function playSpellEffect(pIdx, id, info = {}) {
         stolen.summonedTurn = p.turns;
         p.board[prefRow][col] = stolen;
         p.hp -= 1;
-        showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${stolen.uid}"]`, `🌀 蠱惑人心(−1血) → 奪取${def.name}`, !!p.isAI);
+        showAttackProcess(generalSel(pIdx), `[data-uid="${stolen.uid}"]`, `🌀 蠱惑人心(−1血) → 奪取${def.name}`, pIdx !== mySeatIdx());
         playSfx("curse");
-        spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "−1血", "#ff5e52");
+        spawnFloat(generalSel(pIdx), "−1血", "#ff5e52");
         spawnFloat(`[data-uid="${stolen.uid}"]`, "歸順!", "#d09eff");
         addLog(`🌀 ${p.name} 自損 1 血（剩${p.hp}）施放「蠱惑人心」，奪取了敵方 ${def.name}（保留全部加成）！`, p.isAI ? "ai" : "skill");
+        checkAwakeningCoinGrant(pIdx);
       }
     }
   }
@@ -5199,13 +5208,16 @@ function playSpell(pIdx, handIdx, info = {}) {
   const _ngWhiteShieldAfter = !!(G.mode === "story" && G.storyNgPlus && G.ngFaction === "white" && G.ngTier >= 2 && pIdx === 0);
   if (_ngWhiteShieldAfter) p.ngWhiteFirstSpellUsed = true;
   if (id !== "charm" && p.veraLockedSpells > 0) p.veraLockedSpells -= 1;
-  const logHandledSpells = new Set(["hero_sword", "iron_wall", "hammer_storm", "charm", "nameless_blade", "white_king", "black_king"]);
-  if (!logHandledSpells.has(id)) {
-    if ((id === "trap" || id === "otherworld_ward") && pIdx === 1) {
-      queueCutIn({ kind: "spell", pIdx: 1, heroId: p.heroId, cardId: "", title: "蓋放秘密卡片", desc: "敵方蓋放了一張隱藏的秘密卡片！" });
-    } else {
-      queueCutIn({ kind: "spell", pIdx, heroId: p.heroId, cardId: id, title: d.name, desc: d.desc });
-    }
+  const exclusiveCardSpells = new Set(["hero_sword", "iron_wall", "hammer_storm", "charm", "nameless_blade"]);
+  const dualKingSpells = new Set(["white_king", "black_king"]);
+  if ((id === "trap" || id === "otherworld_ward") && pIdx !== mySeatIdx()) {
+    queueCutIn({ kind: "spell", pIdx, heroId: p.heroId, cardId: "", title: "蓋放秘密卡片", desc: "敵方蓋放了一張隱藏的秘密卡片！" });
+  } else if (dualKingSpells.has(id)) {
+    queueCutIn({ kind: "special", pIdx, heroId: id === "white_king" ? "boss_white_king" : "boss_black_king", cardId: id, title: d.name, desc: d.desc });
+  } else if (exclusiveCardSpells.has(id)) {
+    queueCutIn({ kind: "card", pIdx, heroId: p.heroId, cardId: id, title: d.name, desc: d.desc });
+  } else {
+    queueCutIn({ kind: "spell", pIdx, heroId: p.heroId, cardId: id, title: d.name, desc: d.desc });
   }
   if (id === "trap") { p.trapSet = true; addLog(`${p.name} 蓋放了一張秘密卡片。`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
   if (id === "otherworld_ward") { p.heroInvuln = true; drawCard(pIdx); drawCard(pIdx); addLog(p.isAI ? `${p.name} 蓋放了一張秘密卡片，並抽了 2 張牌！` : `✨ ${p.name} 蓋放了一張秘密卡片（異界加護：主將無敵至下回合開始），並抽了 2 張牌！`, p.isAI ? "ai" : "skill"); playSfx("card"); ui.selection = null; checkGameOver(); return true; }
@@ -5223,7 +5235,7 @@ function playSpell(pIdx, handIdx, info = {}) {
   if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 5 && !p.ngCh5BloodUsed && !G.over) {
     if (id === "fireball" || id === "chain_lightning" || id === "judgment_bell" || id === "death_ward") {
       p.ngCh5BloodUsed = true;
-      if (p.hp > 1) { p.hp -= 1; spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "🩸−1血", "#ff5f6d"); }
+      if (p.hp > 1) { p.hp -= 1; spawnFloat(generalSel(pIdx), "🩸−1血", "#ff5f6d"); checkAwakeningCoinGrant(pIdx); }
       const enUnits = getAllUnits(1 - pIdx);
       if (enUnits.length > 0) {
         applyDamageToUnit(enUnits[0].unit, 1, "血月獻祭", { isMagic: true });
@@ -9065,7 +9077,7 @@ function showNextCutIn() {
   cutinActive = true;
   const hero = getHeroDef(item.heroId);
   const theme = CUTIN_THEMES[item.heroId] || CUTIN_THEMES.leo;
-  const isEnemy = item.pIdx === 1;
+  const isEnemy = item.pIdx !== mySeatIdx();
   const durMs = ui.fastMode ? (item.kind === "awaken" ? 1850 : 1700) : (item.kind === "awaken" ? 2650 : item.kind === "passive" ? 2200 : 2350);
   if (item.kind === "spell") {
     const rawSpSrc = item.cardId ? (ASSETS.spells[item.cardId] || "") : "";
@@ -9184,27 +9196,13 @@ function detectLogCutIns(gameObj) {
     } else if (txt.includes("☄️ 隕石天降發動")) {
       queueCutIn({ kind: "skill", pIdx, heroId: "vera", title: HEROES.vera.skillName, desc: HEROES.vera.skillDesc });
     }
-    // 5 Hero Exclusive Cards
-    else if (txt.includes("施放「勇者之劍」")) {
-      queueCutIn({ kind: "card", pIdx, heroId: "leo", cardId: "hero_sword", title: SPELL_DEFS.hero_sword.name, desc: SPELL_DEFS.hero_sword.desc });
-    } else if (txt.includes("銅牆鐵壁 →")) {
-      queueCutIn({ kind: "card", pIdx, heroId: "glen", cardId: "iron_wall", title: SPELL_DEFS.iron_wall.name, desc: SPELL_DEFS.iron_wall.desc });
-    } else if (txt.includes("施放「戰錘風暴」")) {
-      queueCutIn({ kind: "card", pIdx, heroId: "brown", cardId: "hammer_storm", title: SPELL_DEFS.hammer_storm.name, desc: SPELL_DEFS.hammer_storm.desc });
-    } else if (txt.includes(" 派出 信徒 ")) {
+    // Summoned token units & hero skills (spell cards are queued directly in playSpell with exact pIdx)
+    else if (txt.includes(" 派出 信徒 ")) {
       queueCutIn({ kind: "card", pIdx, heroId: "eileen", cardId: "acolyte", title: UNIT_DEFS.acolyte.name, desc: UNIT_DEFS.acolyte.desc });
     } else if (txt.includes(" 派出 亡者之骸 ")) {
       queueCutIn({ kind: "card", pIdx, heroId: "sera", cardId: "undead_remains", title: UNIT_DEFS.undead_remains.name, desc: UNIT_DEFS.undead_remains.desc });
-    } else if (txt.includes("施放「蠱惑人心」")) {
-      queueCutIn({ kind: "card", pIdx, heroId: "vera", cardId: "charm", title: SPELL_DEFS.charm.name, desc: SPELL_DEFS.charm.desc });
     } else if (txt.includes("灰燼奪王發動")) {
       queueCutIn({ kind: "skill", pIdx, heroId: "sera", title: HEROES.sera.skillName, desc: HEROES.sera.skillDesc });
-    } else if (txt.includes("施放「無名之刃」") || txt.includes("無名之刃(穿盾)")) {
-      queueCutIn({ kind: "card", pIdx, heroId: "sera", cardId: "nameless_blade", title: SPELL_DEFS.nameless_blade.name, desc: SPELL_DEFS.nameless_blade.desc });
-    } else if (txt.includes("施放「白王・自由曙光」")) {
-      queueCutIn({ kind: "special", pIdx, heroId: "boss_white_king", cardId: "white_king", title: SPELL_DEFS.white_king.name, desc: SPELL_DEFS.white_king.desc });
-    } else if (txt.includes("施放「黑王・絕對王座」")) {
-      queueCutIn({ kind: "special", pIdx, heroId: "boss_black_king", cardId: "black_king", title: SPELL_DEFS.black_king.name, desc: SPELL_DEFS.black_king.desc });
     } else if (txt.includes("【BOSS 階段二：王座降臨】")) {
       queueCutIn({ kind: "boss", pIdx: 1, heroId: "boss_black_king", title: "階段二・王座降臨", desc: "召喚盾牌手、全場 1 點魔法傷並獲得 +2 主將護盾！" });
     } else if (txt.includes("【BOSS 階段二：曙光審判】")) {
@@ -10301,6 +10299,7 @@ const PVP = {
 function isPvpAvailable() { return Boolean(window.__OFFICIAL_HOST__ && pvpDb); }
 function mySeatIdx() { return PVP.active ? PVP.mySeat : 0; }
 function oppSeatIdx() { return 1 - mySeatIdx(); }
+function generalSel(seatIdx) { return seatIdx === mySeatIdx() ? "#playerGeneral" : "#enemyGeneral"; }
 function getPvpPlayerName() {
   if (cloud && cloud.profile && cloud.profile.nickname) return cloud.profile.nickname;
   if (typeof getStoryPlayerName === "function") {
@@ -12479,7 +12478,7 @@ function overlaysHTML() {
         const hd = getHeroDef(seatData.heroId || "leo");
         return `<div class="pvp-seat-card ${seatData.ready ? "ready" : ""}">
           <div style="display:flex;align-items:center;gap:8px;">
-            <div style="width:42px;height:42px;border-radius:8px;overflow:hidden;border:1.5px solid #c9a76a;flex-shrink:0;">${heroPortraitHTML(hd.id, hd.name)}</div>
+            <div class="pvp-seat-av">${heroPortraitHTML(hd.id, hd.name)}</div>
             <div style="min-width:0;flex:1;">
               <div style="font-weight:900;font-size:13px;color:#2b1709;">${role === "host" ? "👑 房主" : "⚔️ 挑戰者"}：${escHTML(seatData.name || "玩家")}${isMe ? "（你）" : ""}</div>
               <div style="font-size:11px;color:#5a4128;">主將：<strong>${escHTML(hd.name.split(" ").pop())}</strong> ❤${hd.maxHp}</div>

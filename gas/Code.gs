@@ -20,15 +20,16 @@
 
 const SPREADSHEET_ID = "1WSwh1u-axkrhLKI9FVLa_mr78RvC_bkqAKEQKGTCHlM";
 const SERVICE_NAME = "Ancient Dawn Chronicle GAS";
-const VERSION = "1.2.3";
+const VERSION = "1.2.4";
 const API_VERSION = VERSION;
-const FEATURES = ["decks_v1", "story_v1", "scores_v1", "feedback_v1"];
+const FEATURES = ["decks_v1", "story_v1", "scores_v1", "feedback_v1", "visits_v1"];
 
 const USERS_SHEET_NAME = "Users";
 const MATCHES_SHEET_NAME = "Matches";
 const DECKS_SHEET_NAME = "Decks";
 const STORY_SAVES_SHEET_NAME = "StorySaves";
 const FEEDBACK_SHEET_NAME = "Feedback";
+const VISITS_SHEET_NAME = "Visits";
 
 const USERS_HEADERS = [
   "userId",
@@ -96,6 +97,17 @@ const FEEDBACK_HEADERS = [
   "nickname",
   "message",
   "screen",
+  "version",
+  "userAgent"
+];
+
+const VISITS_HEADERS = [
+  "timestamp",
+  "dateHK",
+  "visitorId",
+  "device",
+  "screenSize",
+  "referrer",
   "version",
   "userAgent"
 ];
@@ -221,6 +233,8 @@ function handleRequest_(params) {
       return jsonOutput_(handleSaveStorySave_(params));
     case "submitFeedback":
       return jsonOutput_(handleSubmitFeedback_(params));
+    case "recordVisit":
+      return jsonOutput_(handleRecordVisit_(params));
     default:
       throw createError_("UNKNOWN_ACTION", "不支援的 action：" + (action || "(空白)"));
   }
@@ -2122,6 +2136,37 @@ function handleSubmitFeedback_(params) {
       safeSheetText_(userAgent)
     ]);
     return { ok: true, saved: true, timestamp: nowIso };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleRecordVisit_(params) {
+  const visitorId = String(params.visitorId || "").trim().slice(0, 40) || ("V-" + Utilities.getUuid().replace(/-/g, "").slice(0, 8).toUpperCase());
+  const device = String(params.device || "Unknown").trim().slice(0, 24);
+  const screenSize = String(params.screenSize || "").trim().slice(0, 24);
+  const referrer = String(params.referrer || "direct").trim().slice(0, 200);
+  const userAgent = String(params.userAgent || "").trim().slice(0, 200);
+  const nowDate = new Date();
+  const nowIso = nowDate.toISOString();
+  const dateHK = Utilities.formatDate(nowDate, "Asia/Hong_Kong", "yyyy-MM-dd");
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = getSpreadsheet_();
+    const sheet = ensureSingleSheet_(ss, VISITS_SHEET_NAME, VISITS_HEADERS, [180, 105, 130, 90, 105, 220, 80, 260]);
+    sheet.appendRow([
+      nowIso,
+      dateHK,
+      safeSheetText_(visitorId),
+      safeSheetText_(device),
+      safeSheetText_(screenSize),
+      safeSheetText_(referrer),
+      VERSION,
+      safeSheetText_(userAgent)
+    ]);
+    return { ok: true, recorded: true, dateHK: dateHK };
   } finally {
     lock.releaseLock();
   }

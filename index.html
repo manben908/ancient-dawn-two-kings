@@ -11976,6 +11976,61 @@ function bindBattle() {
 }
 
 window.__GAME_BOOTED__ = true;
+const OWNER_EXCLUDE_KEY = "ancient_dawn_exclude_owner_v1";
+const VISITOR_ID_KEY = "ancient_dawn_visitor_id_v1";
+const LAST_VISIT_TS_KEY = "ancient_dawn_last_visit_ts_v1";
+function initPublicVisitTracker() {
+  if (window.__SIM_MODE__ || typeof location === "undefined") return;
+  try {
+    const qs = new URLSearchParams(location.search || "");
+    if (qs.get("owner") === "1") {
+      localStorage.setItem(OWNER_EXCLUDE_KEY, "1");
+      try {
+        qs.delete("owner");
+        const cleanUrl = location.pathname + (qs.toString() ? "?" + qs.toString() : "") + (location.hash || "");
+        if (typeof history !== "undefined" && history.replaceState) history.replaceState(null, "", cleanUrl);
+      } catch (e) {}
+      setTimeout(() => showToast("🛡️ 已設定為作者裝置：此瀏覽器以後永遠不會計入訪客統計！"), 600);
+      return;
+    }
+    if (qs.get("owner") === "0") {
+      localStorage.removeItem(OWNER_EXCLUDE_KEY);
+      setTimeout(() => showToast("📊 已恢復此瀏覽器的訪客統計！"), 600);
+    }
+    // Never count local dev/preview or owner-excluded devices
+    const host = String(location.hostname || "").toLowerCase();
+    if (!host || host === "localhost" || host === "127.0.0.1" || location.protocol === "file:") return;
+    if (localStorage.getItem(OWNER_EXCLUDE_KEY) === "1") return;
+    if (!isGasConfigured() || typeof fetch !== "function") return;
+
+    const now = Date.now();
+    const lastTs = Number(localStorage.getItem(LAST_VISIT_TS_KEY) || "0");
+    if (lastTs && (now - lastTs) < 24 * 60 * 60 * 1000) return; // 24h dedupe per browser
+
+    let vid = localStorage.getItem(VISITOR_ID_KEY);
+    if (!vid) {
+      vid = "V-" + Math.random().toString(36).slice(2, 10).toUpperCase();
+      localStorage.setItem(VISITOR_ID_KEY, vid);
+    }
+    localStorage.setItem(LAST_VISIT_TS_KEY, String(now));
+
+    const w = window.innerWidth || 0, h = window.innerHeight || 0;
+    const device = w <= 640 ? "Mobile" : w <= 1080 ? "Tablet" : "Desktop";
+    const ref = (typeof document !== "undefined" && document.referrer) ? document.referrer : "direct";
+    setTimeout(() => {
+      callGasPost({
+        action: "recordVisit",
+        visitorId: vid,
+        device,
+        screenSize: `${w}x${h}`,
+        referrer: ref,
+        userAgent: (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : ""
+      }).catch(() => {});
+    }, 1500);
+  } catch (e) {}
+}
+initPublicVisitTracker();
+
 if (!window.__SIM_MODE__ && typeof setTimeout === "function") {
   let alreadyPrompted = false;
   try { alreadyPrompted = localStorage.getItem(FEEDBACK_PROMPTED_KEY) === "1"; } catch (e) {}

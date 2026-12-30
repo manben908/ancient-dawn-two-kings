@@ -532,6 +532,12 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     flex-wrap: wrap; padding-top: 7px; border-top: 1.5px solid #c4a776; flex-shrink: 0;
   }
+  .menu-footer-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+  }
+  @media (max-width: 900px) {
+    .menu-footer-actions { width: 100%; justify-content: space-between; }
+  }
   .puzzle-grid {
     flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px; align-content: center;
@@ -11193,7 +11199,10 @@ function menuHTML() {
           ${Object.values(HEROES).map(h => `<option value="${h.id}" ${ui.aiHeroId===h.id?"selected":""}>對手：${h.name.split(" ").pop()}</option>`).join("")}
         </select>
       </div>
-      <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始標準對戰")}">⚔️ 開始對戰</button>
+      <div class="menu-footer-actions">
+        <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始標準對戰")}">⚔️ 開始對戰</button>
+        ${isPvpAvailable() ? `<button class="btn-primary" id="btnOpenPvpLobby" style="background:linear-gradient(180deg,#2e588d 0%,#1c385c 100%);border-color:#d4a648;color:#ffeaa8;" title="建立或加入 4 位數房號，與好友即時連線對戰">🌐 連線對戰</button>` : ""}
+      </div>
     </div>` : `
     <div class="puzzle-grid">
       <div class="puzzle-card">
@@ -11232,7 +11241,6 @@ function menuHTML() {
         <button class="tab-btn ${ui.menuTab==="standard"?"active":""}" data-mtab="standard">⚔️ 標準對戰</button>
         <button class="tab-btn" id="btnOpenStoryMode">📖 故事模式${storySave.chapter > 0 ? `（第${Math.min(6,storySave.chapter)}章）` : ""}</button>
         <button class="tab-btn ${ui.menuTab==="puzzle"?"active":""}" data-mtab="puzzle">🧩 戰術殘局</button>
-        ${isPvpAvailable() ? `<button class="tab-btn" id="btnOpenPvpLobby" style="background:linear-gradient(135deg,#2b4e7c,#1d3557);color:#ffe8a6;border-color:#d4a648;">🌐 連線對戰 (PvP)</button>` : ""}
       </div>
       ${body}
     </div>

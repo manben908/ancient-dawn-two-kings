@@ -2785,7 +2785,7 @@ const ui = {
   confirmAction: null, // "menu" | "surrender"
   savedDecks: [], // [{ id, name, heroId, cards }]
   activeDeckName: "",
-  turnTimerSec: 45,
+  turnTimerSec: 60,
   builderReturnContext: null // null | { mode: "storyPrep", ch, returnScreen, savedStdDeck, savedStdHero, savedStdName }
 };
 const STORAGE_KEY = "medieval_card_battle_v06_save";
@@ -2918,14 +2918,14 @@ function handleTurnTimeout() {
   const p = G.players[0];
   ui.selection = null; ui.popover = null; ui.sheet = null; ui.modal = null; ui.confirmAction = null;
   while (p.hand.length > 7) p.discard.push(p.hand.pop());
-  addLog("⏱️ 思考超過 45 秒未完成行動，判定為不作為，自動跳過本回合！", "sys");
-  ui.lastTicker = "⏱️ 45秒超時，判定不作為跳過本回合";
+  addLog("⏱️ 思考超過 60 秒未完成行動，判定為不作為，自動跳過本回合！", "sys");
+  ui.lastTicker = "⏱️ 60秒超時，判定不作為跳過本回合";
   finalizeEndTurn(0);
   return true;
 }
 function startTurnTimer() {
   stopTurnTimer();
-  ui.turnTimerSec = 45;
+  ui.turnTimerSec = 60;
   if (window.__SIM_MODE__ || !G || G.over || G.current !== 0 || (G.mode !== "standard" && G.mode !== "story") || G.storyDisableTimer || G.phase === "mulligan") return;
   turnTimerId = setInterval(() => {
     if (!G || G.over || G.current !== 0 || ui.screen !== "battle" || G.phase === "mulligan") { stopTurnTimer(); return; }
@@ -5683,7 +5683,7 @@ function runSelfTests() {
   mk("leo","glen"); G.mode = "standard"; G.current = 0; G.phase = "main";
   G.players[0].hand = ["sword","sword","sword","sword","shield","shield","shield","white"];
   const timedOut = handleTurnTimeout();
-  ok("40. 每回合45秒超時不作為自動跳過回合並交給對手", timedOut && G.current === 1 && G.players[0].hand.length === 7);
+  ok("40. 每回合60秒超時不作為自動跳過回合並交給對手", timedOut && G.current === 1 && G.players[0].hand.length === 7);
 
 
   // ===== v0.7 SELF TESTS (Tests 41..55 -> 58 total checks) =====
@@ -10605,7 +10605,7 @@ function battleHTML() {
       <div class="b-ticker ${tCls}">${(myTurn && G.mode==="standard" && p.hand.length===0 && p.deck.length===0) ? "⚠️ 手牌與牌庫已空！本回合未擊敗對手將在結束時戰敗" : ui.lastTicker}</div>
       <div style="display:flex;gap:4px;align-items:center;">
         ${G.isPrologueTutorial ? `<button class="icon-btn" id="btnFtueSkip" style="background:rgba(120,40,25,0.9);border-color:#e6a825;color:#ffe9a8;font-weight:800;white-space:nowrap;">⏭️ 跳過教學</button>` : ""}
-        ${myTurn && (G.mode==="standard" || (G.mode==="story" && !G.storyDisableTimer)) && G.phase!=="mulligan" ? `<span class="timer-pill ${ui.turnTimerSec<=5?"danger":ui.turnTimerSec<=10?"warn":""}" id="turnTimerBadge" title="每回合 45 秒思考時間，超時將自動跳過本回合">⏱️${ui.turnTimerSec}s</span>` : ""}
+        ${myTurn && (G.mode==="standard" || (G.mode==="story" && !G.storyDisableTimer)) && G.phase!=="mulligan" ? `<span class="timer-pill ${ui.turnTimerSec<=5?"danger":ui.turnTimerSec<=10?"warn":""}" id="turnTimerBadge" title="每回合 60 秒思考時間，超時將自動跳過本回合">⏱️${ui.turnTimerSec}s</span>` : ""}
         <button class="icon-btn" id="btnLog">📜<span class="hide-sm">戰報</span>${ui.unreadLog?`<span class="unread-dot"></span>`:""}</button>
       </div>
     </div>

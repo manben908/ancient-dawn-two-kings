@@ -128,7 +128,7 @@ const HERO_MAX_HP = {
   leo: 7,
   glen: 7,
   brown: 10,
-  eileen: 8,
+  eileen: 7,
   vera: 6,
   sera: 8,
   traveler: 8,

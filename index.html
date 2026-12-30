@@ -2545,6 +2545,40 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
+const OFFICIAL_HOSTS = [
+  "localhost",
+  "127.0.0.1",
+  "manben908.github.io",
+  "ancient-dawn.pages.dev",
+  "ancient-dawn-two-kings.pages.dev"
+];
+function isOfficialHostCheck(hostname, protocol) {
+  const h = String(hostname || "").toLowerCase();
+  if (String(protocol || "").toLowerCase() === "file:") return true;
+  return OFFICIAL_HOSTS.some(allow => h === allow || h.endsWith("." + allow));
+}
+(function enforceOfficialHost() {
+  const host = (typeof location !== "undefined" && location.hostname) ? location.hostname.toLowerCase() : "";
+  const proto = (typeof location !== "undefined" && location.protocol) ? location.protocol : "";
+  const isAllowed = isOfficialHostCheck(host, proto);
+  window.__OFFICIAL_HOST__ = isAllowed;
+  if (!isAllowed && !window.__SIM_MODE__) {
+    console.warn("偵測到非官方鏡像網域，已停用線上對戰連線：", host);
+    const mountBanner = () => {
+      if (typeof document === "undefined" || !document.body) return;
+      const bar = document.createElement("div");
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fef2f2;padding:8px 12px;text-align:center;font-size:13px;font-weight:700;";
+      bar.innerHTML = '⚠️ 此為非官方鏡像站點，線上對戰功能已停用。<a href="https://manben908.github.io/ancient-dawn-two-kings/" style="color:#fde68a;margin-left:6px;text-decoration:underline;">前往正版《上古曙光》</a>';
+      if (typeof document.body.prepend === "function") document.body.prepend(bar);
+      else document.body.appendChild(bar);
+    };
+    if (typeof document !== "undefined") {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountBanner);
+      else mountBanner();
+    }
+  }
+})();
+
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBVIV0iv13XAcDytQX_ES9sC1HjyU0rGLE",
   authDomain: "ancient-dawn-pvp.firebaseapp.com",
@@ -2557,7 +2591,7 @@ const FIREBASE_CONFIG = {
 };
 let pvpDb = null;
 try {
-  if (typeof firebase !== "undefined" && firebase && typeof firebase.initializeApp === "function") {
+  if (window.__OFFICIAL_HOST__ && typeof firebase !== "undefined" && firebase && typeof firebase.initializeApp === "function") {
     const fbApp = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     pvpDb = fbApp.database();
   }
@@ -6731,6 +6765,14 @@ function runSelfTests() {
   const t101Reset = PVP.active === false && mySeatIdx() === 0;
   ok("101. PvP 投降判定與離房後還原單機狀態(不影響單機模式)", t101Surr && t101Reset);
 
+  // Test 102: Official host whitelist enforcement (anti-mirror domain protection)
+  const t102Ok = isOfficialHostCheck("manben908.github.io", "https:")
+    && isOfficialHostCheck("ancient-dawn.pages.dev", "https:")
+    && isOfficialHostCheck("localhost", "http:")
+    && isOfficialHostCheck("", "file:")
+    && !isOfficialHostCheck("evil-mirror.example.com", "https:");
+  ok("102. 官方網域白名單防搬站：放行正式網域與本機測試、攔截未授權鏡像網域", t102Ok);
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -10228,7 +10270,7 @@ const PVP = {
   genPressTimer: null
 };
 
-function isPvpAvailable() { return Boolean(pvpDb); }
+function isPvpAvailable() { return Boolean(window.__OFFICIAL_HOST__ && pvpDb); }
 function mySeatIdx() { return PVP.active ? PVP.mySeat : 0; }
 function oppSeatIdx() { return 1 - mySeatIdx(); }
 function getPvpPlayerName() {

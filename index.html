@@ -2506,6 +2506,7 @@
   .pvp-seat-av {
     width: 44px; height: 44px; border-radius: 8px; overflow: hidden;
     border: 1.5px solid #c9a76a; flex-shrink: 0; background: #2b1a0e;
+    cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   .pvp-seat-av img {
     width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
@@ -3498,7 +3499,7 @@ function executeAwakeningPromote(pIdx, uid, targetUid = null) {
       label: `🃏 幽影狙擊手（2/4）：戰術補給，額外抽 1 張牌！`,
       fn: () => {
         if (p.deck.length > 0) drawCard(pIdx);
-        spawnFloat(pIdx === 0 ? "#playerGeneral" : "#enemyGeneral", "🃏 +1牌", "#ffd859");
+        spawnFloat(generalSel(pIdx), "🃏 +1牌", "#ffd859");
       }
     });
     steps.push({
@@ -4203,7 +4204,7 @@ function applyDamageToUnit(unit, rawDmg, label, opts = {}) {
 }
 function applyDamageToGeneral(tIdx, dmg, label, opts = {}) {
   const tp = G.players[tIdx];
-  const sel = tIdx === 1 ? "#enemyGeneral" : "#playerGeneral";
+  const sel = generalSel(tIdx);
   const pfx = opts.floatPrefix || "";
   const flCls = pfx ? "overkill" : "";
   if (pfx) spawnCardVfx(sel, "overkill");
@@ -4645,7 +4646,7 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   if (att.type === "sword" && calc.leoBonus > 0) p.leoUsed = true;
   const label = UNIT_DEFS[att.type].name + (calc.leoBonus ? "(雷歐+1)" : "") + (wasSeraStealthAtk ? "(破隱穿盾破格擋)" : "");
   const attSel = `[data-uid="${att.uid}"]`;
-  const tgtSel = tKind === "general" ? (oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral") : `[data-uid="${tUnit.uid}"]`;
+  const tgtSel = tKind === "general" ? generalSel(oppIdx) : `[data-uid="${tUnit.uid}"]`;
   const tgtName = tKind === "general" ? G.players[oppIdx].name : UNIT_DEFS[tUnit.type].name;
   showAttackProcess(attSel, tgtSel, `⚔️ ${UNIT_DEFS[att.type].name}${wasSeraStealthAtk ? "(破隱)" : ""} 攻擊 ${tgtName}`, !!p.isAI, att.type);
   if (tKind === "general") { att.generalAttacks += 1; playSfx("slash"); applyDamageToGeneral(oppIdx, calc.raw, label); }
@@ -4680,7 +4681,7 @@ function executeAttack(pIdx, attUid, tKind, tUid, splashUid = null) {
   if (opp.trapSet && !G.over) {
     opp.trapSet = false; opp.discard.push("trap");
     const trapDmg = spellDmg(oppIdx, 2);
-    showAttackProcess(oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", attSel, `🪤 反擊陷阱(${trapDmg}傷) → ${UNIT_DEFS[att.type].name}`, !!opp.isAI);
+    showAttackProcess(generalSel(oppIdx), attSel, `🪤 反擊陷阱(${trapDmg}傷) → ${UNIT_DEFS[att.type].name}`, oppIdx !== mySeatIdx());
     addLog(`🪤 觸發反擊陷阱！${UNIT_DEFS[att.type].name} 受${trapDmg}固傷${opp.heroId==="vera"?"（薇拉魔法×2）":""}！`, "skill"); playSfx("fire");
     applyDamageToUnit(att, trapDmg, opp.heroId==="vera" ? "反擊陷阱（薇拉×2）" : "反擊陷阱", { isMagic: true });
   }
@@ -4705,7 +4706,7 @@ function executeAshPierce(pIdx, attUid, col) {
   if (opp.trapSet && !G.over) {
     opp.trapSet = false; opp.discard.push("trap");
     const trapDmg = spellDmg(oppIdx, 2);
-    showAttackProcess(oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", attSel, `🪤 反擊陷阱(${trapDmg}傷) → 灰燼箭手`, !!opp.isAI);
+    showAttackProcess(generalSel(oppIdx), attSel, `🪤 反擊陷阱(${trapDmg}傷) → 灰燼箭手`, oppIdx !== mySeatIdx());
     addLog(`🪤 觸發反擊陷阱！灰燼箭手 受${trapDmg}固傷${opp.heroId==="vera"?"（薇拉魔法×2）":""}！`, "skill"); playSfx("fire");
     applyDamageToUnit(att, trapDmg, opp.heroId==="vera" ? "反擊陷阱（薇拉×2）" : "反擊陷阱", { isMagic: true });
   }
@@ -4803,12 +4804,12 @@ function playSpellEffect(pIdx, id, info = {}) {
     if (info.targetKind === "general") {
       const fbGenDmg = spellDmg(pIdx, 1);
       const opp = G.players[oppIdx];
-      showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `🔥 火球術偷家(${fbGenDmg}傷) → ${opp.name}`, !!p.isAI);
+      showAttackProcess(generalSel(pIdx), generalSel(oppIdx), `🔥 火球術偷家(${fbGenDmg}傷) → ${opp.name}`, pIdx !== mySeatIdx());
       playSfx("fire");
       applyDamageToGeneral(oppIdx, fbGenDmg, p.heroId === "vera" ? "火球術偷家（薇拉×2）" : "火球術偷家", { floatPrefix: "🔥 偷家 " });
     } else {
       const t = findUnitPos(oppIdx, info.uid).unit; const fbDmg = spellDmg(pIdx, 2);
-      showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🔥 火球術(${fbDmg}傷) → ${UNIT_DEFS[t.type].name}`, !!p.isAI);
+      showAttackProcess(generalSel(pIdx), `[data-uid="${t.uid}"]`, `🔥 火球術(${fbDmg}傷) → ${UNIT_DEFS[t.type].name}`, pIdx !== mySeatIdx());
       playSfx("fire");
       applyDamageToUnit(t, fbDmg, p.heroId==="vera" ? "火球術（薇拉×2）" : "火球術", { isMagic: true });
     }
@@ -4819,7 +4820,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     const t = tp.unit, base = getAllUnits(pIdx).length;
     const dmg = spellDmg(pIdx, base, false);
     const lbl = p.heroId==="vera" ? `祈禱的力量(${base}人×2)` : `祈禱的力量(${base}人)`;
-    showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🙏 ${lbl} → ${UNIT_DEFS[t.type].name}`, !!p.isAI);
+    showAttackProcess(generalSel(pIdx), `[data-uid="${t.uid}"]`, `🙏 ${lbl} → ${UNIT_DEFS[t.type].name}`, pIdx !== mySeatIdx());
     playSfx("heal");
     applyDamageToUnit(t, dmg, lbl, { isMagic: true });
   }
@@ -4833,7 +4834,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     const tp = findUnitPos(oppIdx, info.uid);
     if (tp) {
       const t = tp.unit;
-      showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${t.uid}"]`, `🗡️ 勇者之劍 必殺 → ${UNIT_DEFS[t.type].name}`, !!p.isAI);
+      showAttackProcess(generalSel(pIdx), `[data-uid="${t.uid}"]`, `🗡️ 勇者之劍 必殺 → ${UNIT_DEFS[t.type].name}`, pIdx !== mySeatIdx());
       playSfx("slash");
       spawnCardVfx(t.uid, "slash");
       spawnCardVfx(t.uid, "death");
@@ -5011,7 +5012,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     if (info.side === "enemy") {
       const tp = findUnitPos(oppIdx, info.uid);
       if (tp && !tp.unit.stealth) {
-        showAttackProcess(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `[data-uid="${tp.unit.uid}"]`, `🗡️ 無名之刃(穿盾−1血) → ${UNIT_DEFS[tp.unit.type].name}`, !!p.isAI);
+        showAttackProcess(generalSel(pIdx), `[data-uid="${tp.unit.uid}"]`, `🗡️ 無名之刃(穿盾−1血) → ${UNIT_DEFS[tp.unit.type].name}`, pIdx !== mySeatIdx());
         playSfx("slash");
         applyDamageToUnit(tp.unit, 1, "無名之刃(穿盾)", { pierceShield: true, trueDmg: true });
       }
@@ -5038,7 +5039,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     });
     if (!blocked && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + 1);
-      spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "+1血", "#6ee088");
+      spawnFloat(generalSel(pIdx), "+1血", "#6ee088");
     }
     const deadUnits = p.discard.filter(x => UNIT_DEFS[x] && !UNIT_DEFS[x].token);
     let extraNote = "";
@@ -5070,7 +5071,7 @@ function playSpellEffect(pIdx, id, info = {}) {
       }
     });
     p.heroShield = (p.heroShield || 0) + 2;
-    spawnFloat(pIdx === 1 ? "#enemyGeneral" : "#playerGeneral", "+2主將盾!", "#8ec5fa");
+    spawnFloat(generalSel(pIdx), "+2主將盾!", "#8ec5fa");
   }
   else if (id === "shadow_smoke") {
     const tp = findUnitPos(pIdx, info.uid);
@@ -5127,7 +5128,7 @@ function playSpellEffect(pIdx, id, info = {}) {
     if ((opp.heroShield || 0) > 0) {
       const rm = Math.min(2, opp.heroShield);
       opp.heroShield -= rm;
-      spawnFloat(oppIdx === 1 ? "#enemyGeneral" : "#playerGeneral", `−${rm}主將盾!`, "#ffe680");
+      spawnFloat(generalSel(oppIdx), `−${rm}主將盾!`, "#ffe680");
       addLog(`🕊️ 聖光破曉發動！破除敵方主將 ${rm} 點護盾！`, "skill");
     } else {
       getAllUnits(pIdx).forEach(({ unit }) => { unit.shield = Math.min(shieldCap(p), unit.shield + 1); spawnCardVfx(unit.uid, "shield_up"); spawnFloat(`[data-uid="${unit.uid}"]`, "+1盾", "#6ab7ff"); });
@@ -12479,7 +12480,7 @@ function overlaysHTML() {
         const hd = getHeroDef(seatData.heroId || "leo");
         return `<div class="pvp-seat-card ${seatData.ready ? "ready" : ""}">
           <div style="display:flex;align-items:center;gap:8px;">
-            <div class="pvp-seat-av">${heroPortraitHTML(hd.id, hd.name)}</div>
+            <div class="pvp-seat-av" data-pvpseatinfo="${hd.id}" title="長按查看 ${escHTML(hd.name)} 資料">${heroPortraitHTML(hd.id, hd.name)}</div>
             <div style="min-width:0;flex:1;">
               <div style="font-weight:900;font-size:13px;color:#2b1709;">${role === "host" ? "👑 房主" : "⚔️ 挑戰者"}：${escHTML(seatData.name || "玩家")}${isMe ? "（你）" : ""}</div>
               <div style="font-size:11px;color:#5a4128;">主將：<strong>${escHTML(hd.name.split(" ").pop())}</strong> ❤${hd.maxHp}</div>
@@ -12495,7 +12496,7 @@ function overlaysHTML() {
       const myReady = Boolean(hasRoom && rData[myRoleKey] && rData[myRoleKey].ready);
       const pvpHeroChoices = Object.values(HEROES).filter(h => isHeroUnlocked(h.id)).map(h => {
         const shortNm = h.name.split(" ").pop();
-        return `<div class="prep-hero-card ${ui.heroId===h.id?"selected":""}" data-pvphero="${h.id}" style="padding:4px;">
+        return `<div class="prep-hero-card ${ui.heroId===h.id?"selected":""}" data-pvphero="${h.id}" style="padding:4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;" title="單擊切換主將｜長按查看主將資料">
           <div class="prep-hero-av" style="width:36px;height:36px;">${heroPortraitHTML(h.id, shortNm)}</div>
           <div class="prep-hero-name" style="font-size:10.5px;">${escHTML(shortNm)}</div>
           <div class="prep-hero-hp" style="font-size:9.5px;">❤${h.maxHp}</div>
@@ -12692,10 +12693,10 @@ function bindOverlays() {
   const cs = document.getElementById("btnCloseSheet");
   if (cs) cs.addEventListener("click", () => { ui.sheet = null; render(); });
   const closeAnyModal = () => {
-    const wasCloudFromPvp = Boolean(ui.modal && ui.modal.type === "cloud" && PVP.returnToLobbyAfterCloud);
+    const wasReturnToPvp = Boolean(ui.modal && (ui.modal.type === "cloud" || ui.modal.type === "heroInfo") && PVP.returnToLobbyAfterCloud);
     ui.modal = null;
     ui.confirmAction = null;
-    if (wasCloudFromPvp) {
+    if (wasReturnToPvp) {
       PVP.returnToLobbyAfterCloud = false;
       ui.modal = { type: "pvpLobby" };
       pvpSyncMySetup(false);
@@ -12778,14 +12779,51 @@ function bindOverlays() {
   if (pvpBackBtn) pvpBackBtn.addEventListener("click", () => pvpLeaveRoom(false));
   const pvpReturnBtn = document.getElementById("btnPvpReturnLobby");
   if (pvpReturnBtn) pvpReturnBtn.addEventListener("click", () => pvpReturnToLobby());
-  document.querySelectorAll("[data-pvphero]").forEach(el => el.addEventListener("click", () => {
-    const hid = el.dataset.pvphero;
-    if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
-    ui.heroId = hid;
-    savePrefs();
-    pvpSyncMySetup(true);
-    render();
-  }));
+  document.querySelectorAll("[data-pvphero]").forEach(el => {
+    let pt = null, ignoreClick = false, sx = 0, sy = 0;
+    const clearPt = () => { if (pt) { clearTimeout(pt); pt = null; } };
+    el.addEventListener("pointerdown", (e) => {
+      sx = e.clientX; sy = e.clientY; ignoreClick = false; clearPt();
+      const hid = el.dataset.pvphero;
+      pt = setTimeout(() => {
+        pt = null; ignoreClick = true;
+        PVP.returnToLobbyAfterCloud = true;
+        ui.modal = { type: "heroInfo", heroId: hid, inBattle: false };
+        render();
+      }, 420);
+    });
+    el.addEventListener("pointermove", (e) => { if (pt && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) clearPt(); });
+    el.addEventListener("pointerup", clearPt);
+    el.addEventListener("pointercancel", clearPt);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.addEventListener("click", () => {
+      if (ignoreClick) { ignoreClick = false; return; }
+      const hid = el.dataset.pvphero;
+      if (!isHeroUnlocked(hid)) { showToast(getHeroLockReason(hid)); return; }
+      ui.heroId = hid;
+      savePrefs();
+      pvpSyncMySetup(true);
+      render();
+    });
+  });
+  document.querySelectorAll("[data-pvpseatinfo]").forEach(el => {
+    let pt = null, sx = 0, sy = 0;
+    const clearPt = () => { if (pt) { clearTimeout(pt); pt = null; } };
+    el.addEventListener("pointerdown", (e) => {
+      sx = e.clientX; sy = e.clientY; clearPt();
+      const hid = el.dataset.pvpseatinfo;
+      pt = setTimeout(() => {
+        pt = null;
+        PVP.returnToLobbyAfterCloud = true;
+        ui.modal = { type: "heroInfo", heroId: hid, inBattle: false };
+        render();
+      }, 420);
+    });
+    el.addEventListener("pointermove", (e) => { if (pt && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) clearPt(); });
+    el.addEventListener("pointerup", clearPt);
+    el.addEventListener("pointercancel", clearPt);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
   const pvpEditDeckBtn = document.getElementById("btnPvpEditDeck");
   if (pvpEditDeckBtn) pvpEditDeckBtn.addEventListener("click", () => openPvpDeckBuilder());
   const pvpApplySpecBtn = document.getElementById("btnPvpApplySpec");

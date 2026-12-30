@@ -3282,7 +3282,7 @@ function checkGrantAwakeningCoin(pIdx) {
   if (p.hp > 0 && p.hp <= p.maxHp / 2) {
     p.coinGranted = true;
     p.awakeningCoin = 1;
-    const sel = pIdx === 1 ? "#enemyGeneral" : "#playerGeneral";
+    const sel = generalSel(pIdx);
     spawnFloat(sel, "🪙 獲得醒覺幣!", "#ffd859");
     addLog(`🪙 ${p.name} 生命降至半血以下，獲得 1 枚【醒覺幣】！（0費隨時指定友軍醒覺）`, p.isAI ? "ai" : "skill");
     playSfx("heal");
@@ -4596,7 +4596,7 @@ function triggerBrownStormSacrifice(pIdx) {
   shakeEl(generalSel(pIdx));
   addLog(`🌪️ ${p.name} 自損 2 血（剩${p.hp}），獲得專屬「戰錘風暴」（每回合限一次）！`, p.isAI ? "ai" : "skill");
   playSfx("fire");
-  checkAwakeningCoinGrant(pIdx);
+  checkGrantAwakeningCoin(pIdx);
   return true;
 }
 function useSupply(pIdx) {
@@ -4875,7 +4875,7 @@ function playSpellEffect(pIdx, id, info = {}) {
         spawnFloat(generalSel(pIdx), "−1血", "#ff5e52");
         spawnFloat(`[data-uid="${stolen.uid}"]`, "歸順!", "#d09eff");
         addLog(`🌀 ${p.name} 自損 1 血（剩${p.hp}）施放「蠱惑人心」，奪取了敵方 ${def.name}（保留全部加成）！`, p.isAI ? "ai" : "skill");
-        checkAwakeningCoinGrant(pIdx);
+        checkGrantAwakeningCoin(pIdx);
       }
     }
   }
@@ -5235,7 +5235,7 @@ function playSpell(pIdx, handIdx, info = {}) {
   if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 5 && !p.ngCh5BloodUsed && !G.over) {
     if (id === "fireball" || id === "chain_lightning" || id === "judgment_bell" || id === "death_ward") {
       p.ngCh5BloodUsed = true;
-      if (p.hp > 1) { p.hp -= 1; spawnFloat(generalSel(pIdx), "🩸−1血", "#ff5f6d"); checkAwakeningCoinGrant(pIdx); }
+      if (p.hp > 1) { p.hp -= 1; spawnFloat(generalSel(pIdx), "🩸−1血", "#ff5f6d"); checkGrantAwakeningCoin(pIdx); }
       const enUnits = getAllUnits(1 - pIdx);
       if (enUnits.length > 0) {
         applyDamageToUnit(enUnits[0].unit, 1, "血月獻祭", { isMagic: true });

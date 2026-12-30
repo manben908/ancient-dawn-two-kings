@@ -11271,7 +11271,7 @@ function menuHTML() {
         </select>
       </div>
       <div class="menu-footer-actions">
-        <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始標準對戰")}">⚔️ 開始對戰</button>
+        <button class="btn-primary" id="btnStartBattle" ${(!st.valid && st.lockedCards.length === 0) ? "disabled" : ""} title="${escHTML(st.reason || "開始單人對戰")}">⚔️ 單人對戰</button>
         ${isPvpAvailable() ? `<button class="btn-primary" id="btnOpenPvpLobby" style="background:linear-gradient(180deg,#2e588d 0%,#1c385c 100%);border-color:#d4a648;color:#ffeaa8;" title="建立或加入 4 位數房號，與好友即時連線對戰">🌐 連線對戰</button>` : ""}
       </div>
     </div>` : `

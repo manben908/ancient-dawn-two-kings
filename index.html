@@ -10391,11 +10391,14 @@ function dispatchAction(seat, type, payload = {}) {
   if (!PVP.roomRef) return false;
   const nextSeq = Math.max(PVP.lastSeq, PVP.pendingSeq || 0) + 1;
   PVP.pendingSeq = nextSeq;
+  const ts = (typeof firebase !== "undefined" && firebase.database && firebase.database.ServerValue) ? firebase.database.ServerValue.TIMESTAMP : Date.now();
+  const roleKey = PVP.mySeat === 0 ? "host" : "guest";
+  PVP.roomRef.child(`${roleKey}`).update({ online: true, lastSeen: ts }).catch(() => {});
   PVP.roomRef.child(`actions/${nextSeq}`).set({
     seat,
     type,
     payload: payload || {},
-    ts: (typeof firebase !== "undefined" && firebase.database && firebase.database.ServerValue) ? firebase.database.ServerValue.TIMESTAMP : Date.now()
+    ts
   });
   return true;
 }
@@ -10528,6 +10531,7 @@ function pvpLeaveRoom(keepScreen = false) {
 
 function pvpReassertOnline() {
   if (!PVP.roomRef || !pvpDb) return;
+  try { if (typeof pvpDb.goOnline === "function") pvpDb.goOnline(); } catch (e) {}
   const roleKey = PVP.mySeat === 0 ? "host" : "guest";
   const onlineRef = PVP.roomRef.child(`${roleKey}/online`);
   const ts = (typeof firebase !== "undefined" && firebase.database && firebase.database.ServerValue) ? firebase.database.ServerValue.TIMESTAMP : Date.now();
@@ -10616,11 +10620,22 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
         const act = aSnap.val();
         if (!seq || !act || PVP.seenSeqs[seq]) return;
         PVP.seenSeqs[seq] = true;
+        // Any live action from opponent proves they are online -> cancel any stale offline countdown immediately!
+        if (act.seat !== PVP.mySeat && (PVP.oppOfflineTimer || PVP.oppOfflineDebounce)) {
+          pvpStopOfflineTimer();
+          if (!PVP.replaying) render();
+        }
         PVP.queue.push({ seq, act });
         pvpDrainQueue();
       });
     } else if (data.status !== "playing" && ui.modal && ui.modal.type === "pvpLobby") {
       render();
+    }
+
+    // Self-heal zombie onDisconnect: if an old Safari/WhatsApp background socket flipped MY online to false while I'm live, heal immediately!
+    const myKey = PVP.mySeat === 0 ? "host" : "guest";
+    if (data[myKey] && data[myKey].online === false && (typeof document === "undefined" || document.visibilityState !== "hidden")) {
+      pvpReassertOnline();
     }
 
     // Opponent online presence monitor during live battle (4s debounce + 60s grace period for mobile 4G)

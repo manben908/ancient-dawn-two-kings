@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Ancient Dawn: Two Kings｜上古曙光 v0.7.1</title>
+<title>Ancient Dawn: Two Kings｜上古曙光 v1.0</title>
+<meta name="description" content="免安裝即玩奇幻戰略卡牌對戰！6 位主將專精流派、6 章史詩雙王故事與二周目異象、4 位數房號即時真人 PvP 對戰。" />
+<meta name="theme-color" content="#1A1510" />
 <link rel="icon" type="image/png" href="./assets/logo.png" />
+<link rel="apple-touch-icon" href="./assets/logo.png" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="《上古曙光 Ancient Dawn: Two Kings》v1.0 — 奇幻戰略卡牌對戰" />
+<meta property="og:description" content="免安裝即玩！6 位主將專精流派、6 章史詩雙王故事與二周目異象、4 位數房號即時真人 PvP 對戰！" />
+<meta property="og:url" content="https://manben908.github.io/ancient-dawn-two-kings/" />
+<meta property="og:image" content="https://manben908.github.io/ancient-dawn-two-kings/assets/cover_desktop.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="《上古曙光 Ancient Dawn: Two Kings》v1.0" />
+<meta name="twitter:description" content="免安裝即玩！6 位主將專精流派、6 章史詩雙王故事、4 位數房號即時真人 PvP 對戰！" />
+<meta name="twitter:image" content="https://manben908.github.io/ancient-dawn-two-kings/assets/cover_desktop.jpg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Serif+TC:wght@500;600;700;900&display=swap" rel="stylesheet" />
@@ -2571,7 +2583,7 @@
 <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
 <div class="app" id="app">
   <div class="menu-shell">
-    <div class="menu-top"><div class="menu-brand"><span class="menu-title-en">⚔️ ANCIENT DAWN: TWO KINGS</span><span class="ver-pill">v0.7.1</span></div></div>
+    <div class="menu-top"><div class="menu-brand"><span class="menu-title-en">⚔️ ANCIENT DAWN: TWO KINGS</span><span class="ver-pill">v1.0</span></div></div>
     <div class="menu-body" style="justify-content:center;align-items:center;text-align:center;">
       <p style="font-weight:800;font-size:14px;margin:0;">載入中…</p>
       <p style="font-size:12px;color:#59432d;max-width:420px;">📱 若手機檔案預覽器未執行 JavaScript 而停留於此畫面，請先下載本 HTML 檔，再用 <strong>Safari</strong> 或電腦瀏覽器開啟。</p>
@@ -4250,9 +4262,11 @@ function checkGameOver() {
   if (G.players[0].hp <= 0 || G.players[1].hp <= 0) {
     G.over = true; clearBattleTimers();
     G.winner = G.players[1].hp <= 0 && G.players[0].hp > 0 ? 0 : G.players[0].hp <= 0 && G.players[1].hp > 0 ? 1 : -1;
-    addLog(G.winner === 0 ? "🏆 勝利！" : G.winner === 1 ? "💀 戰敗！" : "⚖️ 平手！", "sys");
-    playSfx(G.winner === 0 ? "win" : "lose");
-    if (!window.__SIM_MODE__) ui.modal = { type: "gameover" };
+    const meWon = G.winner === mySeatIdx();
+    addLog(G.winner === -1 ? "⚖️ 平手！" : meWon ? "🏆 勝利！" : "💀 戰敗！", "sys");
+    playSfx(meWon ? "win" : "lose");
+    if (G.mode === "pvp") pvpRecordSeriesWin(G.winner);
+    if (!window.__SIM_MODE__ && !PVP.replaying) ui.modal = { type: "gameover" };
     return true;
   }
   return false;
@@ -5325,6 +5339,7 @@ function finalizeEndTurn(pIdx) {
     const iWon = G.winner === mySeatIdx();
     addLog(iWon ? "🏆 對手回合結束時手牌與牌庫皆耗盡，你獲得勝利！" : "💀 回合結束時你的手牌與牌庫皆耗盡，判定戰敗！", "sys");
     playSfx(iWon ? "win" : "lose");
+    if (G.mode === "pvp") pvpRecordSeriesWin(G.winner);
     if (!window.__SIM_MODE__ && !PVP.replaying) { ui.modal = { type: "gameover" }; render(); }
     return;
   }
@@ -10277,6 +10292,7 @@ const PVP_EMOTES = [
 const PVP = {
   active: false,
   battleStarted: false,
+  scoreRecordedForMatch: false,
   roomCode: null,
   mySeat: 0,
   playerId: null,
@@ -10356,6 +10372,7 @@ function applyGameAction(seat, type, payload = {}) {
     const loser = G.players[seat];
     addLog(`🏳️ ${loser ? loser.name : "玩家"} 選擇投降！`, "sys");
     playSfx(G.winner === mySeatIdx() ? "win" : "lose");
+    pvpRecordSeriesWin(G.winner);
     if (!window.__SIM_MODE__ && !PVP.replaying) {
       ui.modal = { type: "gameover" };
       render();
@@ -10431,6 +10448,7 @@ function startPvpBattle(roomData, isReconnect = false) {
   uidSeq = 1;
   clearBattleTimers();
   PVP.active = true;
+  PVP.scoreRecordedForMatch = false;
   PVP.lastSeq = 0;
   PVP.pendingSeq = 0;
   PVP.seenSeqs = {};
@@ -10573,6 +10591,18 @@ function pvpReassertOnline() {
   } catch (e) {
     try { onlineRef.set(true); } catch (_) {}
   }
+}
+
+function pvpRecordSeriesWin(winnerSeat) {
+  if (!PVP.active || !PVP.roomRef || PVP.replaying || PVP.scoreRecordedForMatch) return;
+  if (winnerSeat !== 0 && winnerSeat !== 1) return;
+  PVP.scoreRecordedForMatch = true;
+  // Only Host commits the atomic series win increment (unless Guest won by Host disconnect!)
+  if (PVP.mySeat !== 0 && !(PVP.oppOfflineSec <= 0 && winnerSeat === 1)) return;
+  const winKey = winnerSeat === 0 ? "host" : "guest";
+  try {
+    PVP.roomRef.child(`wins/${winKey}`).transaction(v => (Number(v) || 0) + 1);
+  } catch (e) {}
 }
 
 function pvpSyncMySetup(resetReady = true) {
@@ -10785,6 +10815,7 @@ function pvpAttachRoomListeners(code, isReconnect = false) {
                   stopTurnTimer();
                   addLog("📶 對手斷線逾 60 秒未歸，判定我方獲勝！", "sys");
                   playSfx("win");
+                  pvpRecordSeriesWin(PVP.mySeat);
                   ui.modal = { type: "gameover" };
                   render();
                 }
@@ -10836,6 +10867,7 @@ async function pvpCreateRoom(mode = "specialist") {
   const payload = {
     status: "waiting",
     mode: PVP.mode,
+    wins: { host: 0, guest: 0 },
     createdAt: firebase.database.ServerValue.TIMESTAMP,
     host: {
       id: pid,
@@ -11444,7 +11476,7 @@ function menuHTML() {
         <img class="menu-logo-img" src="${ASSETS.logo}" alt="Ancient Dawn: Two Kings 上古曙光" onerror="this.style.display='none'"/>
         <div class="menu-title-wrap">
           <div class="menu-title-en">ANCIENT DAWN: TWO KINGS</div>
-          <div class="menu-title-zh"><span>上古曙光<span class="subtitle-extra"> · 雙王編年史</span></span><span class="ver-pill">v0.7.1</span></div>
+          <div class="menu-title-zh"><span>上古曙光<span class="subtitle-extra"> · 雙王編年史</span></span><span class="ver-pill">v1.0</span></div>
         </div>
       </div>
       <div class="menu-top-actions">
@@ -11844,8 +11876,8 @@ function battleHTML() {
         <div class="b-board">
           ${laneHTML(OPP, "back")}
           ${laneHTML(OPP, "front")}
-          <div class="mid-line">${G.mode === "story" && G.storyNgPlus && G.ngAnomaly
-            ? `${G.ngAnomaly.icon} ${escHTML(G.ngAnomaly.name)}${G.ngFaction && G.ngFaction !== "none" && G.ngFaction !== "neutral" ? ` ｜ ${escHTML(getNgFactionState().shortLabel)}` : ""} ｜ 前線→後線→主將`
+          <div class="mid-line" ${G.mode === "story" && G.storyNgPlus && G.ngAnomaly ? `id="btnNgMidInfo" style="cursor:pointer;" title="點擊查看二周目本章異象與陣營法則詳情"` : ""}>${G.mode === "story" && G.storyNgPlus && G.ngAnomaly
+            ? `${G.ngAnomaly.icon} ${escHTML(G.ngAnomaly.name)}${G.ngFaction && G.ngFaction !== "none" && G.ngFaction !== "neutral" ? ` ｜ ${escHTML(getNgFactionState().shortLabel)}` : ""} ⓘ`
             : (isSpecArena ? "🔥 專精烈焰戰場 ｜ 前線 → 後線 → 主將 🔥" : "⚜️ 前線 → 後線 → 主將 ⚜️")}</div>
           ${laneHTML(ME, "front")}
           ${laneHTML(ME, "back")}
@@ -12512,12 +12544,13 @@ function overlaysHTML() {
           return `<div class="pvp-seat-card" style="justify-content:center;align-items:center;min-height:100px;color:#7a6042;font-weight:800;">⏳ 等待對手輸入房號加入…</div>`;
         }
         const hd = getHeroDef(seatData.heroId || "leo");
+        const seatWins = (rData && rData.wins && Number(rData.wins[role])) || 0;
         return `<div class="pvp-seat-card ${seatData.ready ? "ready" : ""}">
           <div style="display:flex;align-items:center;gap:8px;">
             <div class="pvp-seat-av" data-pvpseatinfo="${hd.id}" title="長按查看 ${escHTML(hd.name)} 資料">${heroPortraitHTML(hd.id, hd.name)}</div>
             <div style="min-width:0;flex:1;">
               <div style="font-weight:900;font-size:13px;color:#2b1709;">${role === "host" ? "👑 房主" : "⚔️ 挑戰者"}：${escHTML(seatData.name || "玩家")}${isMe ? "（你）" : ""}</div>
-              <div style="font-size:11px;color:#5a4128;">主將：<strong>${escHTML(hd.name.split(" ").pop())}</strong> ❤${hd.maxHp}</div>
+              <div style="font-size:11px;color:#5a4128;">主將：<strong>${escHTML(hd.name.split(" ").pop())}</strong> ❤${hd.maxHp}${seatWins > 0 ? ` ｜ <strong style="color:#b5720b;">🏆 ${seatWins}勝</strong>` : ""}</div>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;">
@@ -12620,6 +12653,7 @@ function overlaysHTML() {
                 <div style="font-size:11px;opacity:.85;">房號（${rData.mode === "specialist" ? "🔥 專精烈焰場" : "⚔️ 標準場"}）</div>
                 <div class="pvp-code-num">${escHTML(PVP.roomCode)}</div>
               </div>
+              ${((rData.wins && ((Number(rData.wins.host)||0) + (Number(rData.wins.guest)||0))) > 0) ? `<div style="background:rgba(0,0,0,0.35);border:1px solid #d4a648;border-radius:8px;padding:4px 10px;text-align:center;"><div style="font-size:10px;opacity:.85;">🏆 本房連戰比分</div><div style="font-family:var(--font-display);font-size:16px;font-weight:900;color:#ffd966;">${Number(rData.wins.host)||0} － ${Number(rData.wins.guest)||0}</div></div>` : ""}
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button class="btn-gold" id="btnPvpCopyLink" data-share="${escHTML(shareUrl)}">📋 複製邀請連結</button>
               </div>
@@ -13329,6 +13363,26 @@ function bindBattle() {
     e.stopPropagation();
     PVP.emoteMuted = !PVP.emoteMuted;
     showToast(PVP.emoteMuted ? "🔇 已靜音對手表情" : "🔊 已解除靜音對手表情");
+    render();
+  });
+  const btnNgMid = document.getElementById("btnNgMidInfo");
+  if (btnNgMid) btnNgMid.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const anom = G && G.ngAnomaly;
+    const nf = getNgFactionState();
+    const bodyLines = [];
+    if (anom) bodyLines.push(`${anom.icon} 本章異象【${anom.name}】：${anom.desc}`);
+    if (nf.active && nf.faction !== "none") {
+      bodyLines.push(`⚖️ 當前陣營【${nf.label}】`);
+      bodyLines.push(`✨ 恩賜：${nf.boonText}`);
+      bodyLines.push(`⚠️ 代價：${nf.drawbackText}`);
+    }
+    ui.popover = {
+      title: "🔥 二周目戰場法則一覽",
+      body: bodyLines.join("\n"),
+      x: window.innerWidth / 2,
+      y: Math.max(80, window.innerHeight * 0.34)
+    };
     render();
   });
   document.getElementById("btnLog").addEventListener("click", () => { ui.unreadLog = false; ui.sheet = { type: "log", page: 0 }; render(); });

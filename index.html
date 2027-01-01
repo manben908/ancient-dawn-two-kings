@@ -7225,6 +7225,38 @@ function runSelfTests() {
     && !isOfficialHostCheck("evil-mirror.example.com", "https:");
   ok("102. 官方網域白名單防搬站：放行正式網域與本機測試、攔截未授權鏡像網域", t102Ok);
 
+  // Test 103: Chapter choice lock & whitePts+blackPts <= 5 invariant
+  const prevSave103 = JSON.stringify(storySave);
+  storySave = defaultStorySave();
+  applyStoryChoice(1, "white");
+  applyStoryChoice(2, "black");
+  applyStoryChoice(3, "white");
+  applyStoryChoice(4, "white");
+  applyStoryChoice(5, "black");
+  const preMemCount = storySave.lostMemories.length;
+  const preItemCount = storySave.backpackItemIds.length;
+  // Repeat challenge on Ch.1 must NOT add another point, memory, or item
+  applyStoryChoice(1, "black");
+  const counts103 = getKingWillCounts(storySave.chapterChoices);
+  const t103Ok = counts103.whiteWill === 3 && counts103.blackWill === 2
+    && storySave.whitePts === 3 && storySave.blackPts === 2
+    && (storySave.whitePts + storySave.blackPts) === 5
+    && storySave.chapterChoices[1] === "white"
+    && isStoryChapterChosen(1) === true
+    && storySave.lostMemories.length === preMemCount
+    && storySave.backpackItemIds.length === preItemCount;
+  ok("103. 重複挑戰第1~5章鎖定雙王抉擇：不可再累加雙王之念/遺物/傷痕，總和永遠<=5", t103Ok);
+
+  // Test 104: Legacy save repair when whitePts + blackPts > 5
+  const repaired104 = normalizeStorySave({ whitePts: 5, blackPts: 2, chapter: 6, lostMemories: ["a","b","c","d","e","f"] });
+  const t104Ok = (repaired104.whitePts + repaired104.blackPts) === 5
+    && repaired104.whitePts >= 3
+    && repaired104.lostMemories.length <= 5
+    && getKingWillCounts(repaired104.chapterChoices).whiteWill === repaired104.whitePts
+    && getKingWillCounts(repaired104.chapterChoices).blackWill === repaired104.blackPts;
+  ok("104. 舊存檔異常自動修復：白5+黑2自動正規化至總和5且保留多數路線", t104Ok);
+  storySave = normalizeStorySave(JSON.parse(prevSave103));
+
   G = prevG; window.__SIM_MODE__ = prevSim; return res;
 }
 
@@ -9662,6 +9694,7 @@ function defaultStorySave() {
     version: 1,
     ngPlus: false,
     chapter: 0,
+    chapterChoices: { 1: null, 2: null, 3: null, 4: null, 5: null },
     whitePts: 0,
     blackPts: 0,
     lostMemories: [],
@@ -9682,6 +9715,32 @@ function defaultStorySave() {
     storyDeck: STANDARD_DECK.slice(),
     updatedAt: ""
   };
+}
+
+// 動態計算雙王之念（確保白王之念 + 黑王之念永遠 <= 5）
+function getKingWillCounts(chapterChoices) {
+  const cc = (chapterChoices && typeof chapterChoices === "object") ? chapterChoices : {};
+  const vals = [1, 2, 3, 4, 5].map(k => cc[k] || cc[String(k)] || null);
+  return {
+    whiteWill: vals.filter(v => v === "white").length,
+    blackWill: vals.filter(v => v === "black").length
+  };
+}
+
+function syncStoryKingWillPts(saveObj) {
+  if (!saveObj || typeof saveObj !== "object") return;
+  const { whiteWill, blackWill } = getKingWillCounts(saveObj.chapterChoices);
+  saveObj.whitePts = whiteWill;
+  saveObj.blackPts = blackWill;
+}
+
+function isStoryChapterChosen(chapterNum, saveObj = storySave) {
+  const ch = Number(chapterNum);
+  if (!saveObj || ch < 1 || ch > 5) return false;
+  const cc = saveObj.chapterChoices || {};
+  if (cc[ch] === "white" || cc[ch] === "black") return true;
+  // 舊存檔向下相容：若進度已超過該章，視為該章已完成抉擇
+  return Number(saveObj.chapter || 0) > ch;
 }
 
 let storySave = defaultStorySave();
@@ -9705,10 +9764,37 @@ function normalizeStorySave(raw) {
   base.version = 1;
   base.ngPlus = Boolean(raw.ngPlus);
   base.chapter = Math.max(0, Math.min(7, Math.floor(Number(raw.chapter) || 0)));
-  base.whitePts = Math.max(0, Math.min(5, Math.floor(Number(raw.whitePts) || 0)));
-  base.blackPts = Math.max(0, Math.min(5, Math.floor(Number(raw.blackPts) || 0)));
-  base.lostMemories = Array.isArray(raw.lostMemories) ? raw.lostMemories.filter(x => typeof x === "string").slice(0, 10) : [];
-  base.backpackItemIds = Array.isArray(raw.backpackItemIds) ? raw.backpackItemIds.filter(id => !!ALL_STORY_ITEMS_MAP[id]).slice(0, 10) : [];
+  // 正規化 chapterChoices（第 1~5 章），並自動修復舊存檔總和超過 5 的異常
+  const rawCc = (raw.chapterChoices && typeof raw.chapterChoices === "object") ? raw.chapterChoices : null;
+  let hasExplicitChoices = false;
+  if (rawCc) {
+    [1, 2, 3, 4, 5].forEach(k => {
+      const v = rawCc[k] || rawCc[String(k)] || null;
+      if (v === "white" || v === "black") {
+        base.chapterChoices[k] = v;
+        hasExplicitChoices = true;
+      }
+    });
+  }
+  if (!hasExplicitChoices) {
+    let w = Math.max(0, Math.floor(Number(raw.whitePts) || 0));
+    let b = Math.max(0, Math.floor(Number(raw.blackPts) || 0));
+    if (w + b > 5) {
+      const totalRaw = w + b;
+      let scaledW = Math.round((w / totalRaw) * 5);
+      // 保留原本多數路線，避免縮放後逆轉
+      if (w > b && scaledW < 3) scaledW = 3;
+      if (b > w && scaledW > 2) scaledW = 2;
+      w = Math.max(0, Math.min(5, scaledW));
+      b = 5 - w;
+    }
+    let idx = 1;
+    for (let i = 0; i < w && idx <= 5; i++, idx++) base.chapterChoices[idx] = "white";
+    for (let i = 0; i < b && idx <= 5; i++, idx++) base.chapterChoices[idx] = "black";
+  }
+  syncStoryKingWillPts(base);
+  base.lostMemories = Array.isArray(raw.lostMemories) ? [...new Set(raw.lostMemories.filter(x => typeof x === "string"))].slice(0, 5) : [];
+  base.backpackItemIds = Array.isArray(raw.backpackItemIds) ? [...new Set(raw.backpackItemIds.filter(id => !!ALL_STORY_ITEMS_MAP[id]))].slice(0, 5) : [];
   base.tutorialEnabled = typeof raw.tutorialEnabled === "boolean" ? raw.tutorialEnabled : true;
   base.tutorialSeenSteps = Array.isArray(raw.tutorialSeenSteps) ? raw.tutorialSeenSteps.map(Number).filter(n => n >= 1 && n <= 8) : [];
   base.tutorialPrompted = Boolean(raw.tutorialPrompted);
@@ -10290,19 +10376,34 @@ function handleStoryBattleVictory(gameObj) {
 }
 
 function applyStoryChoice(chapterNum, side) {
-  const chCfg = STORY_CHOICES[chapterNum];
+  const ch = Number(chapterNum);
+  const chCfg = STORY_CHOICES[ch];
   if (!chCfg) return;
+  if (!storySave.chapterChoices || typeof storySave.chapterChoices !== "object") {
+    storySave.chapterChoices = { 1: null, 2: null, 3: null, 4: null, 5: null };
+  }
+  // 鎖定重複挑戰：已通關並完成抉擇的章節不可再改選或累加雙王之念／遺物／傷痕
+  if (isStoryChapterChosen(ch)) {
+    syncStoryKingWillPts(storySave);
+    if (!window.__SIM_MODE__) {
+      showToast("🔒 本章已完成抉擇，重複挑戰不重複累加雙王之念與遺物！");
+      ui.screen = "story_map";
+      render();
+    }
+    return;
+  }
   const prevNg = storySave.ngPlus ? getNgFactionState() : null;
-  const picked = side === "white" ? chCfg.white : chCfg.black;
-  if (side === "white") storySave.whitePts += 1;
-  else storySave.blackPts += 1;
-  if (picked.memoryKey && !storySave.lostMemories.includes(picked.memoryKey)) {
+  const normSide = side === "white" ? "white" : "black";
+  const picked = normSide === "white" ? chCfg.white : chCfg.black;
+  storySave.chapterChoices[ch] = normSide;
+  syncStoryKingWillPts(storySave);
+  if (picked.memoryKey && !storySave.lostMemories.includes(picked.memoryKey) && storySave.lostMemories.length < 5) {
     storySave.lostMemories.push(picked.memoryKey);
   }
-  if (picked.itemId && !storySave.backpackItemIds.includes(picked.itemId)) {
+  if (picked.itemId && !storySave.backpackItemIds.includes(picked.itemId) && storySave.backpackItemIds.length < 5) {
     storySave.backpackItemIds.push(picked.itemId);
   }
-  storySave.chapter = Math.max(storySave.chapter, chapterNum + 1);
+  storySave.chapter = Math.max(storySave.chapter, ch + 1);
   if (storySave.ngPlus && !window.__SIM_MODE__) {
     const nextNg = getNgFactionState();
     if (prevNg && prevNg.faction !== nextNg.faction) {
@@ -10314,7 +10415,7 @@ function applyStoryChoice(chapterNum, side) {
     }
   }
   saveStoryProgress(true);
-  openStoryScene("ch" + chapterNum, side === "white" ? "post_white" : "post_black");
+  openStoryScene("ch" + ch, normSide === "white" ? "post_white" : "post_black");
 }
 
 function renderStoryArtStage(artPath, sceneTitle, speakerId, sceneTag) {
@@ -10523,6 +10624,8 @@ function storyChoiceHTML() {
   const c = STORY_CHOICES[ch] || STORY_CHOICES[1];
   const wItem = ALL_STORY_ITEMS_MAP[c.white.itemId];
   const bItem = ALL_STORY_ITEMS_MAP[c.black.itemId];
+  const locked = isStoryChapterChosen(ch);
+  const prevChoice = storySave.chapterChoices && storySave.chapterChoices[ch];
 
   return `<div class="menu-shell">
     <div class="menu-top">
@@ -10537,7 +10640,11 @@ function storyChoiceHTML() {
 
     <div class="menu-body" style="gap:8px;">
       ${scarBarHTML()}
-      <div class="choice-prompt">${escHTML(interpStoryText(c.prompt))}</div>
+      ${locked ? `<div class="choice-prompt" style="text-align:center;">
+        <div style="font-size:15px;font-weight:900;color:#ffe69b;margin-bottom:6px;">🔒 本章已完成雙王抉擇${prevChoice ? `（已選：${prevChoice === "white" ? "☀️ 白王之念" : "👑 黑王之念"}）` : ""}</div>
+        <div style="font-size:12.5px;color:#e6d5b8;margin-bottom:12px;">重複挑戰已通關章節僅更新最高分數，不會再累加雙王之念、遺物或傷痕代價。</div>
+        <button class="btn-primary" id="btnStoryReturnMap" style="padding:8px 18px;font-size:13px;">🗺️ 返回故事地圖</button>
+      </div>` : `<div class="choice-prompt">${escHTML(interpStoryText(c.prompt))}</div>
       <div class="choice-cols">
         <div class="fate-card white">
           <div class="fate-head"><span>☀️ 白王之念 +1</span><span class="badge buff">自由・寬恕</span></div>
@@ -10556,7 +10663,7 @@ function storyChoiceHTML() {
           <div class="fate-cost">💔 ${escHTML(c.black.cost)}</div>
           <button class="btn-primary" data-storychoice="black" style="margin-top:auto;padding:8px 12px;font-size:13px;">👑 選擇黑王之念（+1）</button>
         </div>
-      </div>
+      </div>`}
     </div>
     ${overlaysHTML()}
   </div>`;
@@ -13164,6 +13271,8 @@ function overlaysHTML() {
             ? `<button class="btn-gold" id="btnPrologueToCh1">📖 進入故事模式（第一章）</button><button class="btn-primary" id="btnFtueGoStandard">⚔️ 進入標準對戰</button>`
             : G.storyIsBoss
             ? `<button class="btn-gold" id="btnStoryGoEnding">🏆 觀賞結局動畫與解鎖獎勵</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
+            : isStoryChapterChosen(G.storyChapter)
+            ? `<button class="btn-primary" id="btnStoryReturnMap">🗺️ 返回故事地圖（本章已抉擇）</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`
             : `<button class="btn-primary" id="btnStoryGoChoice">✨ 前往戰後黑白抉擇</button><button class="btn-secondary" id="btnCloseModal">檢視戰場</button>`)
         : isStoryLoss
         ? `<button class="btn-secondary" id="btnStoryReturnMap">🗺️ 返回故事地圖</button>${canCustomizeStoryPrep(G.storyChapter, G.storyNgPlus) ? `<button class="btn-gold" id="btnStoryLossPrep">🛡️ 更換主將／重組牌組</button>` : ""}<button class="btn-primary" id="btnPlayAgain">🔄 重試本章</button>`
@@ -13595,7 +13704,13 @@ function bindOverlays() {
   const btnSChoice = document.getElementById("btnStoryGoChoice");
   if (btnSChoice) btnSChoice.addEventListener("click", () => {
     if (G && G.storyPrevDiff) ui.difficulty = G.storyPrevDiff;
-    storyUI.choiceChapter = G ? G.storyChapter : 1;
+    const ch = G ? G.storyChapter : 1;
+    if (isStoryChapterChosen(ch)) {
+      showToast("🔒 本章已完成抉擇，重複挑戰不重複累加雙王之念！");
+      ui.modal = null; ui.screen = "story_map"; render();
+      return;
+    }
+    storyUI.choiceChapter = ch;
     ui.modal = null; ui.screen = "story_choice"; render();
   });
   const btnSEnd = document.getElementById("btnStoryGoEnding");

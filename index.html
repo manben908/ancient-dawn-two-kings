@@ -4221,16 +4221,19 @@ function showAttackProcess(attSel, tgtSel, label, isEnemy, vfxKeyOverride) {
   const attEl = document.querySelector(attSel);
   const tgtEl = document.querySelector(tgtSel);
   if (!layer) return;
-  const dur = ui.fastMode ? 560 : 1050;
-  const arrowDur = ui.fastMode ? 640 : 1180;
+  const inBestiaraAnim = !!(G && G.animBusy);
+  const dur = ui.fastMode ? 560 : (inBestiaraAnim ? 820 : 1050);
+  const arrowDur = ui.fastMode ? 640 : (inBestiaraAnim ? 620 : 1180);
 
-  if (attEl) {
-    attEl.classList.add("atk-lunge");
-    setTimeout(() => attEl.classList.remove("atk-lunge"), dur - 140);
-  }
-  if (tgtEl) {
-    tgtEl.classList.add("atk-target-flash");
-    setTimeout(() => tgtEl.classList.remove("atk-target-flash"), dur - 140);
+  if (!inBestiaraAnim) {
+    if (attEl) {
+      attEl.classList.add("atk-lunge");
+      setTimeout(() => attEl.classList.remove("atk-lunge"), dur - 140);
+    }
+    if (tgtEl) {
+      tgtEl.classList.add("atk-target-flash");
+      setTimeout(() => tgtEl.classList.remove("atk-target-flash"), dur - 140);
+    }
   }
 
   const banner = document.createElement("div");
@@ -4244,15 +4247,17 @@ function showAttackProcess(attSel, tgtSel, label, isEnemy, vfxKeyOverride) {
     const r1 = attEl.getBoundingClientRect();
     const r2 = tgtEl.getBoundingClientRect();
     const vfxKey = (vfxKeyOverride && CUSTOM_ATTACK_VFX[vfxKeyOverride]) ? vfxKeyOverride : detectAttackVfxKey(label);
-    const color = isEnemy ? "#ff5252" : "#ffd152";
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", window.innerWidth);
-    svg.setAttribute("height", window.innerHeight);
-    svg.style.cssText = `position:fixed;inset:0;pointer-events:none;animation:atkArrowFade ${arrowDur}ms ease-out forwards;`;
-    svg.innerHTML = `<rect x="${r1.left - 2}" y="${r1.top - 2}" width="${r1.width + 4}" height="${r1.height + 4}" rx="8" fill="none" stroke="${color}" stroke-width="3"/>
-      <rect x="${r2.left - 2}" y="${r2.top - 2}" width="${r2.width + 4}" height="${r2.height + 4}" rx="8" fill="rgba(255,60,40,0.16)" stroke="#ff4f42" stroke-width="3"/>`;
-    layer.appendChild(svg);
-    setTimeout(() => svg.remove(), arrowDur + 30);
+    if (!inBestiaraAnim) {
+      const color = isEnemy ? "#ff5252" : "#ffd152";
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", window.innerWidth);
+      svg.setAttribute("height", window.innerHeight);
+      svg.style.cssText = `position:fixed;inset:0;pointer-events:none;animation:atkArrowFade ${arrowDur}ms ease-out forwards;`;
+      svg.innerHTML = `<rect x="${r1.left - 2}" y="${r1.top - 2}" width="${r1.width + 4}" height="${r1.height + 4}" rx="8" fill="none" stroke="${color}" stroke-width="3"/>
+        <rect x="${r2.left - 2}" y="${r2.top - 2}" width="${r2.width + 4}" height="${r2.height + 4}" rx="8" fill="rgba(255,60,40,0.16)" stroke="#ff4f42" stroke-width="3"/>`;
+      layer.appendChild(svg);
+      setTimeout(() => svg.remove(), arrowDur + 30);
+    }
     spawnCustomAttackVfx(r1, r2, vfxKey, arrowDur);
   }
 }

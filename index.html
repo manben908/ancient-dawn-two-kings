@@ -5627,6 +5627,16 @@ function playSpell(pIdx, handIdx, info = {}) {
       spawnCardVfx(pick.uid, "shield_up");
       spawnFloat(`[data-uid="${pick.uid}"]`, "☀️+1盾", "#6ab7ff");
       addLog(`☀️ 【白王覺醒・自由盟約】施法共鳴！${UNIT_DEFS[pick.type].name} 獲得 +1 護盾！`, "skill");
+      queueCutIn({
+        kind: "special",
+        pIdx,
+        heroId: "boss_white_king",
+        cardId: "white_king",
+        title: "施法共鳴",
+        badgeLabel: "☀️ 二周目・白王陣營二階",
+        customTitle: "【白王覺醒・自由盟約】施法共鳴！",
+        desc: `施放「${d.name}」引發共鳴，隨機為友軍「${UNIT_DEFS[pick.type].name}」附加 +1 護盾（現 ${pick.shield} 盾）！`
+      });
     }
   }
   if (G.mode === "story" && G.storyNgPlus && G.storyChapter === 5 && !p.ngCh5BloodUsed && !G.over) {

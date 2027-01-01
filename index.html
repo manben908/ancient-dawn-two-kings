@@ -126,6 +126,53 @@
     border-color: rgba(255, 124, 68, 0.30);
     background: rgba(28, 8, 6, 0.36);
   }
+  /* ================= 2.5D BRIDGE BATTLEGROUNDS & DYNAMIC TWO-KINGS MIDLINE ================= */
+  .bg-layer.battle-25d {
+    background-color: #14100d;
+    background-image:
+      linear-gradient(180deg, rgba(12, 8, 5, 0.56) 0%, rgba(12, 8, 5, 0.14) 20%, rgba(12, 8, 5, 0.16) 76%, rgba(10, 6, 4, 0.64) 100%),
+      radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 48%, rgba(8, 5, 4, 0.44) 100%),
+      var(--battle-bg-url, url("./assets/bg/bg_ch1_leo.jpg"));
+    background-size: cover;
+    background-position: center center;
+  }
+  .bg-layer.battle-25d.specialist-arena {
+    background-image:
+      linear-gradient(180deg, rgba(24, 7, 5, 0.58) 0%, rgba(18, 6, 4, 0.14) 22%, rgba(18, 6, 4, 0.18) 76%, rgba(16, 4, 3, 0.66) 100%),
+      radial-gradient(ellipse at 50% 48%, rgba(255, 96, 38, 0.06) 44%, rgba(38, 8, 5, 0.52) 100%),
+      var(--battle-bg-url, url("./assets/bg_specialist.jpg"));
+  }
+  .bg-layer.battle-25d.theme-ch3-tint::after {
+    background-image:
+      linear-gradient(90deg, rgba(10, 32, 62, 0.62) 0%, rgba(14, 42, 74, 0.16) 24%, rgba(14, 42, 74, 0.16) 76%, rgba(10, 32, 62, 0.62) 100%);
+  }
+  .battle-shell.battle-25d .slot {
+    border: 1px dashed rgba(246, 224, 181, 0.32);
+    background: rgba(16, 12, 9, 0.24);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.22);
+  }
+  .battle-shell.battle-25d .slot.front {
+    border-color: rgba(246, 224, 181, 0.46);
+    background: rgba(26, 18, 11, 0.26);
+  }
+  .mid-line.align-white {
+    background: linear-gradient(90deg, transparent 2%, rgba(246, 224, 181, 0.72) 50%, transparent 98%);
+    color: #fffaf0;
+    text-shadow: 0 0 8px rgba(246, 224, 181, 0.9), 0 1px 3px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 0 12px rgba(246, 224, 181, 0.48);
+  }
+  .mid-line.align-black {
+    background: linear-gradient(90deg, transparent 2%, rgba(155, 93, 229, 0.78) 50%, transparent 98%);
+    color: #f3e8ff;
+    text-shadow: 0 0 8px rgba(155, 93, 229, 0.95), 0 1px 3px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 0 14px rgba(155, 93, 229, 0.56);
+  }
+  .mid-line.align-balance {
+    background: linear-gradient(90deg, transparent 2%, rgba(246, 224, 181, 0.62) 34%, rgba(155, 93, 229, 0.68) 66%, transparent 98%);
+    color: #fdf5e6;
+    text-shadow: 0 0 7px rgba(210, 175, 225, 0.85), 0 1px 3px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 0 11px rgba(185, 145, 215, 0.42);
+  }
   /* ================= PRE-BATTLE VS CLASH & VICTORY CELEBRATION VFX ================= */
   @keyframes vsBackdropFade { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes vsSlideL { 0% { opacity: 0; transform: translateX(-60px) scale(0.92); } 22% { opacity: 1; transform: translateX(0) scale(1); } 84% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-24px); } }
@@ -11371,11 +11418,64 @@ function isSpecialistArena() {
   return getBattleDiff() === "hard" || !!G.storyNgPlus;
 }
 
+const BATTLE_BG_THEMES = {
+  ch1: { url: "./assets/bg/bg_ch1_leo.jpg", tint: "" },
+  ch2: { url: "./assets/bg_specialist.jpg", tint: "" },
+  ch3: { url: "./assets/bg/bg_ch1_leo.jpg", tint: "theme-ch3-tint" },
+  ch4: { url: "./assets/bg/bg_ch4_eileen.jpg", tint: "" },
+  ch5: { url: "./assets/bg/bg_ch5_vera.jpg", tint: "" },
+  ch6: { url: "./assets/bg/bg_ch6_twokings.jpg", tint: "" }
+};
+
+function getBattleBgTheme() {
+  if (!G) return BATTLE_BG_THEMES.ch1;
+  if (G.mode === "story") {
+    if (G.storyIsBoss || G.storyChapter === 6) return BATTLE_BG_THEMES.ch6;
+    if (G.storyChapter === 5) return BATTLE_BG_THEMES.ch5;
+    if (G.storyChapter === 4) return BATTLE_BG_THEMES.ch4;
+    if (G.storyChapter === 3) return BATTLE_BG_THEMES.ch3;
+    if (G.storyChapter === 2) return BATTLE_BG_THEMES.ch2;
+    return BATTLE_BG_THEMES.ch1;
+  }
+  const opp = G.players && G.players[oppSeatIdx()];
+  const hid = (opp && opp.heroId) || "";
+  if (hid === "brown") return BATTLE_BG_THEMES.ch2;
+  if (hid === "glen") return BATTLE_BG_THEMES.ch3;
+  if (hid === "eileen") return BATTLE_BG_THEMES.ch4;
+  if (hid === "vera") return BATTLE_BG_THEMES.ch5;
+  if (hid === "sera" || hid === "boss_black_king" || hid === "boss_white_king") return BATTLE_BG_THEMES.ch6;
+  return BATTLE_BG_THEMES.ch1;
+}
+
+function getMidLineAlignClass() {
+  if (!G) return "";
+  if (G.mode === "story") {
+    const w = (storySave && storySave.whitePts) || 0;
+    const b = (storySave && storySave.blackPts) || 0;
+    if (w > b) return "align-white";
+    if (b > w) return "align-black";
+    return "align-balance";
+  }
+  return isSpecialistArena() ? "" : "align-balance";
+}
+
 function render() {
   sanitizeUnlockedSelection();
   if (ui.screen === "battle" && !G) ui.screen = "menu";
   const bgEl = document.querySelector(".bg-layer");
-  if (bgEl) bgEl.classList.toggle("specialist-arena", isSpecialistArena());
+  if (bgEl) {
+    const inBattle = ui.screen === "battle" && !!G;
+    bgEl.classList.toggle("specialist-arena", isSpecialistArena());
+    bgEl.classList.toggle("battle-25d", inBattle);
+    bgEl.classList.remove("theme-ch3-tint");
+    if (inBattle) {
+      const theme = getBattleBgTheme();
+      bgEl.style.setProperty("--battle-bg-url", `url("${theme.url}")`);
+      if (theme.tint) bgEl.classList.add(theme.tint);
+    } else {
+      bgEl.style.removeProperty("--battle-bg-url");
+    }
+  }
   const stPop = document.getElementById("statusTipPop");
   if (stPop) stPop.hidden = true;
   if (ui.screen !== "battle") {
@@ -12186,7 +12286,7 @@ function battleHTML() {
   const isSpecArena = isSpecialistArena();
   const battleHeroTag = { leo: "劍士首攻+1｜3劍獲勇者劍", glen: "盾上限4｜每2回獲銅牆", brown: "鐵錘雙濺2傷｜−2血換風暴", eileen: "白魔魔抗−2｜每2回獲信徒", vera: "魔法傷×2｜3魔獲蠱惑", sera: "破隱穿盾｜每2回獲刃/骸", traveler: "每2回主將+1血、友軍+1盾", tutor_father: "演武導師", tutor_mother: "詠唱導師", boss_black_king: "黑王 BOSS", boss_white_king: "白王 BOSS" };
   return `
-  <div class="battle-shell ${isSpecArena ? "specialist-arena" : ""}">
+  <div class="battle-shell battle-25d ${isSpecArena ? "specialist-arena" : ""}">
     <div class="b-topbar">
       <div style="display:flex;gap:4px;align-items:center;">
         <button class="icon-btn" id="btnSettings" title="設定">⚙️</button>
@@ -12242,7 +12342,7 @@ function battleHTML() {
         <div class="b-board">
           ${laneHTML(OPP, "back")}
           ${laneHTML(OPP, "front")}
-          <div class="mid-line" ${G.mode === "story" && G.storyNgPlus && G.ngAnomaly ? `id="btnNgMidInfo" style="cursor:pointer;" title="點擊查看二周目本章異象與陣營法則詳情"` : ""}>${G.mode === "story" && G.storyNgPlus && G.ngAnomaly
+          <div class="mid-line ${getMidLineAlignClass()}" ${G.mode === "story" && G.storyNgPlus && G.ngAnomaly ? `id="btnNgMidInfo" style="cursor:pointer;" title="點擊查看二周目本章異象與陣營法則詳情"` : ""}>${G.mode === "story" && G.storyNgPlus && G.ngAnomaly
             ? `${G.ngAnomaly.icon} ${escHTML(G.ngAnomaly.name)}${G.ngFaction && G.ngFaction !== "none" && G.ngFaction !== "neutral" ? ` ｜ ${escHTML(getNgFactionState().shortLabel)}` : ""} ⓘ`
             : (isSpecArena ? "🔥 專精烈焰戰場 ｜ 前線 → 後線 → 主將 🔥" : "⚜️ 前線 → 後線 → 主將 ⚜️")}</div>
           ${laneHTML(ME, "front")}
